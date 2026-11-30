@@ -10,6 +10,15 @@
    "data": "BM1xVBivQ2zbMQbjCcWY+oGqss5/HVHfAa8YfEN6Ei4F58eYdyTeRoD5c+w9RVfGHXZL+jwEkCNXL8/YLSmdZRAt8rVATEmxM8ZCB5h9aI4YD/clDJrKsTUblbraQSPXdA30XTcDduFG04GFvSGpCiD5fupH4pvZ5fDEMd7KyZ+o7JJD8pa+zeLjMQfC+Z86GME0IgbwNnaBDe9/n63woQxqPa8mv9d/",
    "pin": true,
    "c": true
+  },
+  {
+   "id": "Rose",
+   "role": "user",
+   "salt": "+0DhCXM2n/8zOnTgszkC9g==",
+   "iv": "GWRUrr39Kxyp39z/",
+   "data": "Bmqba1URhfjY8RONUBfuVIcFDZY6/NSAny225NzekEW1y+H0CBphxIWjgpZCa3NG8Q2KSTvAKvYL1/vvsbCDHxazTDMXSxVfV16RGqH6yGBXwgz/VOnFagqg6FDoFotPogckHzQzjftPyowVBdkcnUvmglrrADh4WUPruXQ1O+A2GAqDCqMXRw66CKCKl6X3WE79HjqHfUZHUFbhuLgkf0nPxjiSGlNh",
+   "pin": true,
+   "c": true
   }
  ]
 }
