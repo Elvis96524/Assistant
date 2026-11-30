@@ -64,6 +64,9 @@ dialog::backdrop{background:#0008}
  table.cards td.full{width:100%;font-weight:700}
  table.cards td[data-l]::before{content:attr(data-l) " ";font-weight:400;font-size:11px;color:var(--mut)}
  table.cards td:empty{display:none}
+ table.pk tr{gap:4px 10px}
+ table.pk td.full{width:auto;flex:1 1 150px;min-width:150px}
+ table.pk td:not(.full){flex:none;white-space:nowrap}
 }
 #fab,#side{display:none}
 @media screen and (max-width:700px){
@@ -194,7 +197,7 @@ function vPack(){
   <div class="chips">${[['all','All',''],['ready','In stock','ok'],['short','Short','bad'],['done','Packed','ok']].map(([k,t,c])=>`<button class="${c} ${packF===k?'on':''}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div>
   <div class="row fn">${o.closed?`<button class="p g" data-a="reopen">Reopen order</button>`:`<button class="p g" data-a="scan">📷 Scan item</button><button class="p g" data-a="packAll">✔ Pack all</button><button class="p g" data-a="mkpo">🛒 Order shortage</button>`}</div>
   <details class="fn"><summary>More</summary><div class="row">${o.closed?'':'<button data-a="close">Close order</button>'}<button data-a="print">🖨 Print</button><button data-a="csv">Export CSV</button><button data-a="edit">Edit order</button><button class="d" data-a="del">Delete order</button></div></details><details><summary>Order details</summary><p>Location: ${esc(o.location)}<br>Boat-run: ${esc(o.boat)}<br>POB: ${esc(o.pob)}<br>Date order: ${dmy(o.dateOrder)}</p></details></div>
-  <div class="card"><table class="cards"><thead><tr><th>Item</th><th class="n">Order</th><th class="n">Stock</th><th class="n">Packed</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  <div class="card"><table class="cards pk"><thead><tr><th>Item</th><th class="n">Order</th><th class="n">Stock</th><th class="n">Packed</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
  }
  $('#main').innerHTML=h;
  if(!o)$('#fPdf').onchange=e=>importFiles([...e.target.files]);
