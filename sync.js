@@ -1,8 +1,9 @@
 "use strict";
 /* GitHub storage, one repository.
-   Default branch (GitHub Pages): app files + users.json (token and data key, encrypted with each user's password).
+   Default branch (GitHub Pages): app files + users.json (token and data key, encrypted with each user's password
+   plus the company code, which is never uploaded).
    Branch "data": data.json, encrypted with the data key. Saving there does not rebuild the web page. */
-const BRANCH='data', API='https://api.github.com', SKEY='fsStore.session', CKEY='fsStore.cache', ITER=600000;
+const BRANCH='data', API='https://api.github.com', SKEY='fsStore.session', CKEY='fsStore.cache', CODEKEY='fsStore.code', ITER=600000;
 let session=null, sha=null, base=null, dirty=false, busy=false, pulling=false;
 function me(){return session?.id||''}
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
@@ -24,6 +25,13 @@ async function aesKey(pass,salt){const m=await crypto.subtle.importKey('raw',new
 async function seal(text,pass){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aesKey(pass,salt),new TextEncoder().encode(text));return{salt:b64(salt),iv:b64(iv),data:b64(data)}}
 async function open_(u,pass){return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(u.iv)},await aesKey(pass,unb64(u.salt)),unb64(u.data)))}
+
+/* ---------- company code: 100 random bits, kept on each device ---------- */
+const ABC='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const newCode=()=>[...crypto.getRandomValues(new Uint8Array(20))].map(b=>ABC[b&31]).join('').replace(/(.{5})(?=.)/g,'$1-');
+const normCode=c=>String(c||'').toUpperCase().replace(/O/g,'0').replace(/[IL]/g,'1').replace(/[^0-9A-Z]/g,'');
+const secret=(pass,code)=>code?pass+'|'+normCode(code):pass;
+const showCode=code=>confirm(`COMPANY CODE\n\n${code}\n\nWrite it down and keep it private. Every other phone and computer needs it once. Then press OK.`);
 
 /* ---------- GitHub API ---------- */
 async function gh(path,token,opt={}){
@@ -111,13 +119,14 @@ const freshUsers=async(cfg,token)=>JSON.parse(dec64((await gh(repoPath(cfg)+'/co
 
 /* ---------- screens ---------- */
 function screen(html){$('#nav').innerHTML='';$('#main').innerHTML=html;['bSync','bUsers','bBackup','bRestore','bOut'].forEach(i=>$('#'+i).hidden=true);$('#who').textContent=''}
-const field=(id,label,type='text',val='')=>`<label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(val)}" autocomplete="${type==='password'?'off':'on'}" autocapitalize="none" spellcheck="false">`;
+const field=(id,label,type='text',val='',attr='')=>`<label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(val)}" autocomplete="${type==='password'?'off':'on'}" autocapitalize="none" spellcheck="false" ${attr}>`;
 const val=id=>$('#'+id).value.trim();
-const checkPass=p=>{if(p.length<10)throw new Error('Password must be at least 10 characters.')};
+const PIN=/^\d{8}$/, PINATTR='inputmode="numeric" maxlength="8"';
+const checkPass=p=>{if(!PIN.test(p))throw new Error('Password must be exactly 8 digits (numbers only).')};
 async function guarded(btn,fn){const msg=$('#msg')||$('#umsg');btn.disabled=true;msg.textContent='Please wait…';try{await fn();msg.textContent=''}catch(e){msg.textContent=e.message}finally{btn.disabled=false}}
 
-/* Each user entry is the token and data key, locked with that user's password. */
-const sealFor=(pass,extra)=>seal(JSON.stringify({t:session.token,k:session.key,...extra}),pass);
+/* Each user entry is the token and data key, locked with that user's password and the company code. */
+const sealFor=async(pass,extra)=>({...await seal(JSON.stringify({t:session.token,k:session.key,...extra}),secret(pass,session.code)),pin:PIN.test(pass),c:!!session.code});
 async function ensureBranch(c,token){
  try{await gh(repoPath(c)+'/git/ref/heads/'+BRANCH,token);return}catch(e){if(e.status!==404)throw e}
  const main=(await gh(repoPath(c),token)).default_branch;
@@ -128,7 +137,7 @@ function setupScreen(){
  const g=guessRepo();
  screen(`<div class="card" style="max-width:480px;margin:auto"><h2>First-time setup (admin only)</h2>
  ${field('so','GitHub username',undefined,g.owner)}${field('sr','Repository name',undefined,g.repo)}
- ${field('su','Admin ID')}${field('sp','Admin password (10+ characters)','password')}${field('sp2','Repeat password','password')}
+ ${field('su','Admin ID')}${field('sp','Admin password (8 digits)','password','',PINATTR)}${field('sp2','Repeat password','password','',PINATTR)}
  ${field('st','GitHub token','password')}
  <p><button class="p" id="sGo">Set up</button></p><p id="msg" role="status"></p></div>`);
  $('#sGo').onclick=e=>guarded(e.target,async()=>{
@@ -138,9 +147,11 @@ function setupScreen(){
   let existing=null;try{existing=await freshUsers(cfg,token)}catch(x){if(x.status!==404)throw x}
   if(existing?.users?.length)throw new Error('Setup was already done. Wait a few minutes and reload the page to sign in.');
   await ensureBranch(cfg,token);
-  session={owner:cfg.owner,repo:cfg.repo,id,role:'admin',token,key:newKey()};sha=null;
+  session={owner:cfg.owner,repo:cfg.repo,id,role:'admin',token,key:newKey(),code:newCode()};sha=null;
   let found=true;try{await remoteSha()}catch(x){if(x.status!==404)throw x;found=false}
   if(found){session=null;throw new Error('Data from an earlier setup exists and cannot be opened with a new key. See "Problems" in README.md.')}
+  if(!showCode(session.code)){session=null;throw new Error('Setup cancelled.')}
+  store.set(CODEKEY,session.code);
   /* users first: if this is interrupted, signing in still works */
   const sealed=await sealFor(pass);cfg.users=[{id,role:'admin',...sealed}];
   await writeUsers(cfg,token,'Set up users');
@@ -149,19 +160,23 @@ function setupScreen(){
  });
 }
 function loginScreen(cfg){
- screen(`<form class="card" id="lf" style="max-width:380px;margin:auto"><h2>Sign in</h2>${field('lu','User ID')}${field('lp','Password','password')}
+ const needs=cfg.users.some(u=>u.c),saved=store.get(CODEKEY),codeField=field('lc','Company code','text','','autocapitalize="characters"');
+ screen(`<form class="card" id="lf" style="max-width:380px;margin:auto"><h2>Sign in</h2>${field('lu','User ID')}${field('lp','Password','password','',cfg.users.every(u=>u.pin)?PINATTR:'')}
+ ${!needs?'':saved?`<details><summary>Enter a new company code</summary>${codeField}</details>`:codeField}
  <details><summary>Admin: replace an expired token</summary>${field('lt','New GitHub token','password')}</details>
  <p><button class="p" id="lGo">Sign in</button></p><p id="msg" role="status"></p></form>`);
  $('#lf').onsubmit=e=>{e.preventDefault();guarded($('#lGo'),async()=>{
   const latest=await loadUsers()||cfg,u=latest.users.find(x=>x.id.toLowerCase()===val('lu').toLowerCase()),pass=$('#lp').value,fresh=val('lt');let p;
-  try{p=JSON.parse(await open_(u,pass))}catch(x){throw new Error('Wrong ID or password. A new account can take a few minutes to appear.')}
+  const code=u?.c?($('#lc')?.value.trim()||store.get(CODEKEY)||''):'';
+  if(u?.c&&!code){if(!$('#lc'))$('#lp').insertAdjacentHTML('afterend',codeField);throw new Error('Enter the company code.')}
+  try{p=JSON.parse(await open_(u,secret(pass,code)))}catch(x){throw new Error('Wrong ID, password or company code. A new account can take a few minutes to appear.')}
   if(fresh&&u.role!=='admin')throw new Error('Only the admin can replace the token.');
-  session={owner:latest.owner,repo:latest.repo,id:u.id,role:u.role,token:fresh||p.t,key:p.k,oldKey:p.o,stamp:u.data};
+  session={owner:latest.owner,repo:latest.repo,id:u.id,role:u.role,token:fresh||p.t,key:p.k,oldKey:p.o,code,stamp:u.data};
   try{
    try{await readBlob(await remoteSha())}catch(x){if(!(x.status===404&&u.role==='admin'))throw x;await ensureBranch(session,session.token);sha=null;await put(JSON.stringify(blank()));store.del(CKEY)}
    if(fresh){const c=await freshUsers(session,fresh),sealed=await sealFor(pass,{o:p.o});c.users=c.users.map(x=>x.id===u.id?{id:u.id,role:u.role,...sealed}:x);await writeUsers(c,fresh,'Replace token');session.stamp=sealed.data}
   }catch(x){session=null;throw new Error('Password accepted, but the data could not be opened. '+x.message)}
-  store.set(SKEY,session);await start();
+  if(code)store.set(CODEKEY,code);store.set(SKEY,session);await start();
  })};
 }
 async function start(){
@@ -174,25 +189,28 @@ async function start(){
  catch(e){if(!c){hideBusy();screen(`<div class="card"><p>Could not load data. ${esc(e.message)}</p><button class="p" onclick="location.reload()">Try again</button> <button onclick="signOut()">Sign out</button></div>`);return}
   toast('Offline: showing the last copy. Changes cannot be saved.')}
  hideBusy();render();
+ if(session.role==='admin'&&!session.code)alert('Security upgrade needed: open Users > "Replace token and company code".');
 }
 function signOut(){store.del(SKEY);store.del(CKEY);location.reload()}
 $('#bOut').onclick=()=>{if(confirm('Sign out on this device?'))signOut()};
 
 /* ---------- user management (admin) ---------- */
 function usersDlg(){
- modal(`<h2>Users</h2><div id="ulist">Loading…</div><h2 style="margin-top:12px">Add user or reset password</h2>
- ${field('un','User ID')}${field('up','New password (10+ characters)','password')}<label>Role</label><select id="ur"><option value="user">User</option><option value="admin">Admin</option></select>
+ modal(`<h2>Users</h2><div id="ulist">Loading…</div>${session.code?'<p class="row"><button id="cShow">Show company code</button><b id="cText"></b></p>':'<p class="tag warn">No company code yet</p>'}<h2 style="margin-top:12px">Add user or reset password</h2>
+ ${field('un','User ID')}${field('up','New password (8 digits)','password','',PINATTR)}<label>Role</label><select id="ur"><option value="user">User</option><option value="admin">Admin</option></select>
  <p class="row"><button class="p" id="uSave">Save user</button><button data-x>Close</button></p>
- <details><summary>Someone left, or the token is expiring</summary>
- ${field('rt','New GitHub token','password')}${field('rp','Your password','password')}<p><button class="d" id="rGo">Replace token and key</button></p></details><p id="umsg" role="status"></p>`);
+ <details ${session.code?'':'open'}><summary>Replace token and company code</summary><p>Use when someone leaves, a device is lost, or the token is expiring.</p>
+ ${field('rt','New GitHub token','password')}${field('rp','Your password','password')}<p><button class="d" id="rGo">Replace now</button></p></details><p id="umsg" role="status"></p>`);
  async function list(c){
   c=c||await freshUsers(session,session.token);
   $('#ulist').innerHTML=`<table>${c.users.map(u=>`<tr><td>${esc(u.id)}</td><td>${esc(u.role)}</td><td>${u.id===session.id?'(you)':`<button class="s d" data-u="${esc(u.id)}">Remove</button>`}</td></tr>`).join('')}</table>`;
-  $$('#ulist [data-u]').forEach(b=>b.onclick=()=>guarded(b,async()=>{if(!confirm(`Remove ${b.dataset.u}? To fully block this person, also use "Replace token and key".`))return;const c=await freshUsers(session,session.token);c.users=c.users.filter(u=>u.id!==b.dataset.u);await writeUsers(c,session.token,'Remove user');await list(c)}));
+  $$('#ulist [data-u]').forEach(b=>b.onclick=()=>guarded(b,async()=>{if(!confirm(`Remove ${b.dataset.u}? To fully block this person, also use "Replace token and company code".`))return;const c=await freshUsers(session,session.token);c.users=c.users.filter(u=>u.id!==b.dataset.u);await writeUsers(c,session.token,'Remove user');await list(c)}));
  }
  list().catch(e=>$('#umsg').textContent=e.message);
+ if($('#cShow'))$('#cShow').onclick=()=>$('#cText').textContent=session.code;
  $('#uSave').onclick=e=>guarded(e.target,async()=>{
   const id=val('un'),pass=$('#up').value,role=$('#ur').value;
+  if(!session.code)throw new Error('First use "Replace token and company code" below.');
   if(!id)throw new Error('Enter a user ID.');checkPass(pass);
   const self=id.toLowerCase()===session.id.toLowerCase();
   if(self&&role!=='admin')throw new Error('You cannot remove your own admin role.');
@@ -205,19 +223,21 @@ function usersDlg(){
   const token=val('rt'),pass=$('#rp').value;if(!token)throw new Error('Enter the new token.');
   if(busy)throw new Error('Wait for saving to finish.');
   const c=await freshUsers(session,token),mine=c.users.find(u=>u.id===session.id);
-  try{await open_(mine,pass)}catch(x){throw new Error('Your password is wrong.')}
+  try{await open_(mine,secret(pass,mine.c?session.code:''))}catch(x){throw new Error('Your password is wrong.')}
+  if(token===session.token&&!session.code)throw new Error('Use a NEW token for the security upgrade.');
   if(!confirm('All other users will be removed and must be added again. Continue?'))return;
   const old={...session};
   /* load the latest data with the current key before changing anything */
   session.token=token;let s,text;
   try{s=await remoteSha();text=await readBlob(s)}catch(x){session=old;throw x}
-  const next={...session,key:newKey(),oldKey:old.key};
+  const next={...session,key:newKey(),oldKey:old.key,code:newCode()};
+  if(!showCode(next.code)){session=old;throw new Error('Cancelled. Nothing was changed.')}
   session=next;let sealed;
   try{sealed=await sealFor(pass,{o:old.key});c.users=[{id:session.id,role:'admin',...sealed}];await writeUsers(c,token,'Replace token and key')}catch(x){session=old;throw x}
-  session.stamp=sealed.data;store.set(SKEY,session);
+  session.stamp=sealed.data;store.set(CODEKEY,session.code);store.set(SKEY,session);
   accept(text,s);
-  try{await put(text);store.set(CKEY,{sha,db:DB})}catch(x){throw new Error('Token and key saved, but the data was not re-encrypted: '+x.message+' Press the button again.')}
-  render();await list(c);toast('Done. Delete the old token on GitHub, then add users again.');
+  try{await put(text);store.set(CKEY,{sha,db:DB})}catch(x){throw new Error('Token and company code saved, but the data was not re-encrypted: '+x.message+' Press the button again.')}
+  render();usersDlg();toast('Done. Delete the old token on GitHub, then add users again.');
  });
 }
 $('#bUsers').onclick=usersDlg;
