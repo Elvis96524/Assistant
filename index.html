@@ -11,42 +11,42 @@
 <style>:root{--ink:#0d1a22;--mut:#2f414d;--line:#c5d0d7;--bg:#eef2f4;--card:#fff;--pri:#0a5672;--ok:#0f6b3d;--okbg:#d9f2e3;--warn:#754b00;--warnbg:#ffeab3;--bad:#9c1c12;--badbg:#fddcd8}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;font:17px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+body{margin:0;font:13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
 header>span{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-items:center}
 header{background:var(--pri);color:#fff;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-header b{font-size:19px}
+header b{font-size:16px}
 nav{display:flex;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-nav button{flex:1;border:0;border-bottom:5px solid transparent;background:none;border-radius:0;padding:8px 2px;font-weight:700;font-size:14px;color:var(--mut)}
-nav button span{display:block;font-size:24px;line-height:1.3}
+nav button{flex:1;border:0;border-bottom:4px solid transparent;background:none;border-radius:0;padding:5px 2px;font-weight:700;font-size:12px;color:var(--mut)}
+nav button span{display:block;font-size:18px;line-height:1.3}
 nav button.on{color:var(--pri);border-color:var(--pri);background:#e4f0f5}
-main{padding:12px 12px 60px;max-width:760px;margin:auto}
+main{padding:12px 12px 60px;max-width:480px;margin:auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
-h2{font-size:20px;margin:0 0 10px}
-button,.btn{font:inherit;font-weight:600;min-height:48px;border:2px solid #9fb2bd;background:#fff;color:var(--ink);border-radius:10px;padding:8px 16px;cursor:pointer}
+h2{font-size:16px;margin:0 0 8px}
+button,.btn{font:inherit;font-weight:600;min-height:36px;border:2px solid #9fb2bd;background:#fff;color:var(--ink);border-radius:8px;padding:4px 12px;cursor:pointer}
 button.p{background:var(--pri);border-color:var(--pri);color:#fff}
 button.d{color:var(--bad)}
-button.s{min-height:42px;padding:4px 14px;font-size:15px}
+button.s{min-height:32px;padding:2px 10px;font-size:12px}
 header button.s{min-height:36px;padding:2px 10px;font-size:14px}
 button:disabled{opacity:.45;cursor:default}
-input,select,textarea{font:inherit;min-height:48px;border:2px solid #9fb2bd;border-radius:10px;padding:8px 10px;width:100%;background:#fff;color:var(--ink)}
+input,select,textarea{font:inherit;min-height:36px;border:2px solid #9fb2bd;border-radius:10px;padding:8px 10px;width:100%;background:#fff;color:var(--ink)}
 input[type=checkbox]{width:26px;height:26px;min-height:0;vertical-align:middle}
-label{font-size:15px;font-weight:600;display:block;margin-top:4px}
+label{font-size:12px;font-weight:600;display:block;margin-top:4px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
 .row>.g{flex:1 1 170px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%}
 th,td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:middle}
-th{font-size:14px;background:#e9eff2;white-space:nowrap}
+th{font-size:12px;background:#e9eff2;white-space:nowrap}
 .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.tag{display:inline-block;font-size:15px;font-weight:700;border-radius:20px;padding:4px 12px;white-space:nowrap;background:#e2e9ed}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:20px;padding:4px 12px;white-space:nowrap;background:#e2e9ed}
 .ok{background:var(--okbg);color:var(--ok)}.warn{background:var(--warnbg);color:var(--warn)}.bad{background:var(--badbg);color:var(--bad)}
 .mut{color:var(--mut)}
-.lot{font-size:15px;font-weight:600;color:var(--pri)}
+.lot{font-size:12px;font-weight:600;color:var(--pri)}
 .cat td{background:#d5e6ee;font-weight:800}
 .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
-.chips button{padding:6px 2px;font-size:14px}
-.chips b{display:block;font-size:24px}
+.chips button{padding:4px 2px;font-size:12px}
+.chips b{display:block;font-size:18px}
 .chips button.on{outline:4px solid var(--pri);outline-offset:-1px}
 details{border-bottom:1px solid var(--line);padding:6px 0}summary{cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:44px;font-weight:600}
 summary b{flex:1 1 200px}
@@ -55,14 +55,14 @@ summary::before{content:"▸"}details[open]>summary::before{content:"▾"}
 dialog{border:0;border-radius:14px;padding:14px;width:min(560px,96vw);max-height:92vh}
 dialog::backdrop{background:#0008}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:17px;padding:12px 18px;border-radius:10px;display:none;z-index:99;width:max-content;max-width:92vw}
-@media screen and (max-width:700px){
+@media screen{
  table.cards,table.cards tbody,table.cards tr,table.cards td{display:block;width:100%}
  table.cards thead,table.cards tr.head{display:none}
  table.cards tr{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
  table.cards tr.cat{border:0;padding:0;margin-bottom:6px}.cat td{border-radius:8px}
  table.cards td{border:0;padding:0;width:auto;text-align:left}
  table.cards td.full{width:100%;font-weight:700}
- table.cards td[data-l]::before{content:attr(data-l) " ";font-weight:400;font-size:14px;color:var(--mut)}
+ table.cards td[data-l]::before{content:attr(data-l) " ";font-weight:400;font-size:11px;color:var(--mut)}
  table.cards td:empty{display:none}
 }
 #fab,#side{display:none}
@@ -78,7 +78,7 @@ dialog::backdrop{background:#0008}
  #toast{bottom:100px}
 }
 button.ol{display:block;width:100%;text-align:left;min-height:0;padding:8px 12px;margin-bottom:8px;font-weight:400}
-button.ol b{font-size:18px}
+button.ol b{font-size:14px}
 #print{display:none}
 @media print{
  body{background:#fff;font-size:12px}header,nav,main,#toast,dialog{display:none!important}#print{display:block}
