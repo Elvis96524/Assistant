@@ -91,6 +91,8 @@ dialog::backdrop{background:#0008}
 }
 button.ol{display:block;width:100%;text-align:left;min-height:0;padding:8px 12px;margin-bottom:8px;font-weight:400}
 button.ol b{font-size:14px}
+.hd,button.ol.hd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.hd .end{margin-left:auto}
 #print{display:none}
 @media print{
  body{background:#fff;font-size:12px;height:auto;overflow:visible;display:block}header,nav,main,#toast,dialog{display:none!important}#print{display:block}
@@ -192,7 +194,7 @@ function vPack(){
  if(!DB.orders.some(o=>o.id===curOrder))curOrder=null;
  const o=DB.orders.find(x=>x.id===curOrder);
  const newCard=`<details class="card" ${DB.orders.length?'':'open'}><summary>➕ New order</summary><label>Order PDF, photo or Excel</label><input type="file" id="fPdf" data-label="➕ New order (PDF / photo / Excel)" accept="application/pdf,image/*,.xlsx,.xls,.xlsm,.csv" multiple><div class="row"><button data-a="manual">Type manually</button><button data-a="sample">Load sample</button></div></details><p id="impMsg" role="status"></p>`;
- const listH=DB.orders.length?`<div class="card lst"><h2>Orders</h2>${[...DB.orders].sort((a,b)=>(a.closed?1:0)-(b.closed?1:0)||(a.deliver||'9999').localeCompare(b.deliver||'9999')).map(x=>{const dn=x.lines.filter(l=>packedQty(l)>=l.qty).length;return`<button class="ol" data-a="open" data-id="${x.id}"><b>${esc(x.no||'')}</b> ${x.closed?'<span class="tag">Closed</span>':dn===x.lines.length?'<span class="tag ok">✔ All packed</span>':`<span class="tag warn">${dn}/${x.lines.length} packed</span>`}<br><b class="vs">${esc(x.vessel||'—')}</b> <span class="mut">· ${esc(x.po||'No number')}${x.location?' · '+esc(x.location):''} · Deliver ${dmy(x.deliver)||'?'}</span></button>`}).join('')}</div>`:'<p class="mut">No orders yet.</p>';
+ const listH=DB.orders.length?`<div class="card lst"><h2>Orders</h2>${[...DB.orders].sort((a,b)=>(a.closed?1:0)-(b.closed?1:0)||(a.deliver||'9999').localeCompare(b.deliver||'9999')).map(x=>{const dn=x.lines.filter(l=>packedQty(l)>=l.qty).length;return`<button class="ol hd" data-a="open" data-id="${x.id}"><b>${esc(x.no||'')}</b><b class="vs">${esc(x.vessel||'—')}</b><span class="mut">${esc(x.po||'No number')}${x.location?' · '+esc(x.location):''} · Deliver ${dmy(x.deliver)||'?'}</span>${x.closed?'<span class="tag end">Closed</span>':dn===x.lines.length?'<span class="tag ok end">✔ All packed</span>':`<span class="tag warn end">${dn}/${x.lines.length} packed</span>`}</button>`}).join('')}</div>`:'<p class="mut">No orders yet.</p>';
  let h=o?'':`<div class="top">${newCard}</div>`+listH;
  if(o){
   const P=plan(),n={all:o.lines.length,short:0,ready:0,done:0};let cat=null,rows='';
@@ -205,8 +207,7 @@ function vPack(){
    const lots=[...l.picks.map(a=>['✔',a]),...(o.closed?[]:p.alloc.map(a=>['Take',a]))].map(([w,a])=>`${w} ${fq(a.qty)} · ${a.expiry?'exp '+dmy(a.expiry):'no expiry'}`).join('<br>');
    const btn=o.closed?'':[pk<l.qty&&p.avail>0?`<button class="s p" data-a="pick" data-id="${l.id}">Pick</button>`:'',pk?`<button class="s" data-a="undo" data-id="${l.id}">Undo</button>`:'',!pk&&!(p.avail>0)?`<button class="s" data-a="link" data-id="${l.id}">Match stock</button>`:''].join(' ');
    rows+=`<tr><td class="full">${esc(l.no)}. ${esc(l.name)}${lots?`<div class="lot">${lots}</div>`:''}</td><td class="n" data-l="Order">${fq(l.qty)} ${esc(l.unit)}</td><td class="n" data-l="Stock">${o.closed?'–':fq(p.avail)}</td><td class="n" data-l="Packed">${fq(pk)}</td><td>${st}</td><td>${btn}</td></tr>`});
-  h+=`<div class="card top"><div class="row" style="align-items:center;gap:8px"><button class="s" data-a="back">← All orders</button><b>${esc(o.no||'')}</b>${o.closed?' <span class="tag">Closed</span>':''}</div>
-  <p style="margin:6px 0"><b class="vs">🚢 ${esc(o.vessel)}</b> · ${esc(o.location)}<br>Order ${esc(o.po||'-')} · Deliver <b>${dmy(o.deliver)||'?'}</b> · ${esc(o.port)}</p>
+  h+=`<div class="card top"><div class="hd" style="margin-bottom:8px"><button class="s" data-a="back">← All orders</button><b>${esc(o.no||'')}</b><b class="vs">🚢 ${esc(o.vessel)}</b><span>${esc(o.location)} · Order ${esc(o.po||'-')} · Deliver <b>${dmy(o.deliver)||'?'}</b> · ${esc(o.port)}</span>${o.closed?'<span class="tag end">Closed</span>':''}</div>
   <div class="row fn" style="gap:6px;margin-bottom:6px">${o.closed?`<button class="s p" data-a="reopen">Reopen order</button>`:`<button class="s p" data-a="scan">📷 Scan item</button><button class="s p" data-a="packAll">✔ Pack all</button><button class="s p" data-a="mkpo">🛒 Order shortage</button><button class="s" data-a="close">Close order</button>`}<button class="s" data-a="print">🖨 Print</button><button class="s" data-a="csv">Export CSV</button><button class="s" data-a="edit">Edit order</button><button class="s d" data-a="del">Delete order</button></div>
   <div class="chips">${[['all','All',''],['ready','In stock','ok'],['short','Short','bad'],['done','Packed','ok']].map(([k,t,c])=>`<button class="${c} ${packF===k?'on':''}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div></div>
   <div class="card lst"><table class="cards pk"><thead><tr><th>Item</th><th class="n">Order</th><th class="n">Stock</th><th class="n">Packed</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -463,16 +464,34 @@ function poDlg(order){
   for(const[s,lines] of Object.entries(g)){const no='PO-'+String(DB.seq++).padStart(4,'0');
    DB.pos.push({id:uid(),no,date:today(),supplierId:s,needBy:$('#needBy').value,ref:order?.po||'',vessel:order?.vessel||'',port:order?.port||'',remarks:$('#rem').value.trim(),lines,closed:false});
    lines.forEach(l=>DB.items[l.k].supplierId=s)}
-  save();closeModal();tab='po';render();toast(`${Object.keys(g).length} PO created`)};
+  save();closeModal();tab='po';curPO=null;render();toast(`${Object.keys(g).length} PO created`)};
 }
 function poError(msg,field){const e=$('#poErr');e.textContent=msg;e.hidden=false;field.scrollIntoView({block:'center'});field.focus();toast(msg)}
 function poStatus(p){const got=p.lines.some(l=>l.received>0),all=p.lines.every(l=>l.received>=l.qty);return all?['Received','ok']:p.closed?[got?'Closed short':'Cancelled','bad']:got?['Part received','warn']:['Open','']}
+let curPO=null,poF='all';
 function vPO(){
- $('#main').innerHTML=`<div class="top"><div class="card fn"><div class="row"><button class="p g" data-a="new">➕ New PO</button><button class="g" data-a="sup">➕ Supplier</button></div>${DB.suppliers.length?`<details><summary>Suppliers (${DB.suppliers.length})</summary><div class="row">${DB.suppliers.map(s=>`<button class="s" data-a="es" data-id="${s.id}">${esc(s.name)} ✎</button>`).join('')}</div></details>`:''}</div></div>
- <div class="lst">${[...DB.pos].reverse().map(p=>{const[st,c]=poStatus(p),tot=p.lines.reduce((s,l)=>s+(l.price||0)*l.qty,0);return`<div class="card"><details><summary><b>${p.no}${p.vessel?` · <span class="vs">${esc(p.vessel)}</span>`:''} — ${esc(supName(p.supplierId))}</b><span class="tag ${c}">${st}</span><span>${dmy(p.date)} · ${p.lines.length} items${tot?' · RM '+money(tot):''}</span></summary><table class="cards"><tr class="head"><th>Item</th><th class="n">Ordered</th><th class="n">Received</th><th class="n">Price</th></tr>${p.lines.map(l=>`<tr><td class="full">${esc(l.name)}</td><td class="n" data-l="Ordered">${fq(l.qty)} ${esc(l.unit)}</td><td class="n" data-l="Received">${fq(l.received)}</td>${l.price==null?'<td></td>':`<td class="n" data-l="RM">${money(l.price)}</td>`}</tr>`).join('')}</table></details>
- <div class="row" style="margin-top:8px"><button data-a="print" data-id="${p.id}">Print / PDF</button>${!p.closed&&st!=='Received'?`<button class="p" data-a="recv" data-id="${p.id}">Receive</button><button data-a="close" data-id="${p.id}">${p.lines.some(l=>l.received)?'Close balance':'Cancel PO'}</button>`:''}</div></div>`}).join('')||'<p>No purchase orders</p>'}</div>`;
- const get=id=>DB.pos.find(p=>p.id===id);
- bind({new:()=>poDlg(null),sup:()=>supplierDlg('',render),es:id=>supplierDlg(id,render),print:id=>printPO(get(id)),recv:id=>{recvPO=id;tab='recv';render()},
+ if(!DB.pos.some(p=>p.id===curPO))curPO=null;
+ const p=DB.pos.find(x=>x.id===curPO),total=x=>x.lines.reduce((s,l)=>s+(l.price||0)*l.qty,0);
+ let h;
+ if(!p){
+  const open=x=>['Open','Part received'].includes(poStatus(x)[0]);
+  h=`<div class="top"><div class="card"><div class="row"><button class="p" data-a="new">➕ New PO</button><button data-a="sup">➕ Supplier</button></div>${DB.suppliers.length?`<details><summary>Suppliers (${DB.suppliers.length})</summary><div class="row">${DB.suppliers.map(s=>`<button class="s" data-a="es" data-id="${s.id}">${esc(s.name)} ✎</button>`).join('')}</div></details>`:''}</div></div>`+
+  (DB.pos.length?`<div class="card lst"><h2>Purchase Orders</h2>${[...DB.pos].reverse().sort((a,b)=>open(b)-open(a)).map(x=>{const[st,c]=poStatus(x),tot=total(x);return`<button class="ol hd" data-a="open" data-id="${x.id}"><b>${esc(x.no)}</b>${x.vessel?`<b class="vs">${esc(x.vessel)}</b>`:''}<span class="mut">${esc(supName(x.supplierId))} · ${dmy(x.date)} · ${x.lines.length} items${tot?' · RM '+money(tot):''}</span><span class="tag ${c} end">${st}</span></button>`}).join('')}</div>`:'<p class="mut">No purchase orders yet.</p>');
+ }else{
+  const[st,c]=poStatus(p),tot=total(p),n={all:p.lines.length,wait:0,done:0};
+  const info=p.lines.map(l=>{const g=l.received>=l.qty?'done':'wait';n[g]++;return{l,g}});
+  if(poF!=='all'&&!n[poF])poF='all';
+  const rows=info.filter(x=>poF==='all'||x.g===poF).map(({l,g})=>`<tr><td class="full">${p.lines.indexOf(l)+1}. ${esc(l.name)}</td><td class="n" data-l="Order">${fq(l.qty)} ${esc(l.unit)}</td><td class="n" data-l="Received">${fq(l.received)}</td>${l.price==null?'<td></td>':`<td class="n" data-l="RM">${money(l.price)}</td>`}<td>${g==='done'?'<span class="tag ok">✔ Received</span>':p.closed?'<span class="tag bad">Not received</span>':`<span class="tag warn">Waiting ${fq(poOutstanding(l))}</span>`}</td></tr>`).join('');
+  h=`<div class="card top"><div class="hd" style="margin-bottom:8px"><button class="s" data-a="back">← All PO</button><b>${esc(p.no)}</b>${p.vessel?`<b class="vs">🚢 ${esc(p.vessel)}</b>`:''}<span>${esc(supName(p.supplierId))} · ${dmy(p.date)}${p.needBy?` · Deliver by <b>${dmy(p.needBy)}</b>`:''}${tot?' · RM '+money(tot):''}</span><span class="tag ${c} end">${st}</span></div>
+  <div class="row fn" style="gap:6px;margin-bottom:6px">${!p.closed&&st!=='Received'?`<button class="s p" data-a="recv" data-id="${p.id}">📥 Receive</button>`:''}<button class="s" data-a="print" data-id="${p.id}">🖨 Print / PDF</button>${!p.closed&&st!=='Received'?`<button class="s d" data-a="close" data-id="${p.id}">${p.lines.some(l=>l.received)?'Close balance':'Cancel PO'}</button>`:''}</div>
+  <div class="chips" style="grid-template-columns:repeat(3,1fr)">${[['all','All',''],['wait',p.closed?'Not received':'Waiting','warn'],['done','Received','ok']].map(([k,t,cl])=>`<button class="${cl} ${poF===k?'on':''}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div></div>
+  <div class="card lst"><table class="cards pk"><thead><tr><th>Item</th><th class="n">Order</th><th class="n">Received</th><th class="n">Price</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+ }
+ $('#main').innerHTML=h;
+ const get=id=>DB.pos.find(x=>x.id===id);
+ bind({new:()=>poDlg(null),sup:()=>supplierDlg('',render),es:id=>supplierDlg(id,render),
+  open:id=>{curPO=id;poF='all';render()},back:()=>{curPO=null;render()},filter:k=>{poF=k;render()},
+  print:id=>printPO(get(id)),recv:id=>{recvPO=id;tab='recv';render()},
   close:id=>{if(confirm('No more goods will be received on this PO. Continue?')){get(id).closed=true;save();render()}}});
 }
 
