@@ -1,0 +1,15 @@
+{
+ "owner": "elvis96524",
+ "repo": "Assistant",
+ "users": [
+  {
+   "id": "Fusheng",
+   "role": "admin",
+   "salt": "mjL6xaqZgsJqF2oKG/eJ8w==",
+   "iv": "ahukfn6V3LOrR725",
+   "data": "BM1xVBivQ2zbMQbjCcWY+oGqss5/HVHfAa8YfEN6Ei4F58eYdyTeRoD5c+w9RVfGHXZL+jwEkCNXL8/YLSmdZRAt8rVATEmxM8ZCB5h9aI4YD/clDJrKsTUblbraQSPXdA30XTcDduFG04GFvSGpCiD5fupH4pvZ5fDEMd7KyZ+o7JJD8pa+zeLjMQfC+Z86GME0IgbwNnaBDe9/n63woQxqPa8mv9d/",
+   "pin": true,
+   "c": true
+  }
+ ]
+}
