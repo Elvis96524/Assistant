@@ -12,6 +12,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;font:13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+#state{font-size:12px;font-weight:700;cursor:pointer;background:#fff;color:var(--ok);border-radius:20px;padding:2px 9px}#state:empty{display:none}#state.bad{color:var(--bad)}
 header>span{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-items:center}
 header{background:var(--pri);color:#fff;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 header b{font-size:16px}
@@ -101,7 +102,7 @@ button.ol b{font-size:14px}
 </style>
 </head>
 <body>
-<header><b>Fu Sheng Store</b><span id="tools"><span id="who"></span> <button class="s" id="bSync" hidden>Refresh</button> <button class="s" id="bUsers" hidden>Users</button> <button class="s" id="bBackup" hidden>Backup</button> <button class="s" id="bRestore" hidden>Restore</button> <button class="s" id="bOut" hidden>Sign out</button><input type="file" id="fRestore" accept=".json" hidden></span></header>
+<header><b>Fu Sheng Store</b><span id="tools"><span id="state" role="status"></span> <span id="who"></span> <button class="s" id="bSync" hidden>Refresh</button> <button class="s" id="bUsers" hidden>Users</button> <button class="s" id="bBackup" hidden>Backup</button> <button class="s" id="bRestore" hidden>Restore</button> <button class="s" id="bOut" hidden>Sign out</button><input type="file" id="fRestore" accept=".json" hidden></span></header>
 <nav id="nav"></nav>
 <main id="main"></main>
 <dialog id="dlg"></dialog>
@@ -109,7 +110,7 @@ button.ol b{font-size:14px}
 <div class="row"><div class="g"><label>Barcode</label><input id="scanText" inputmode="numeric"></div></div></dialog>
 <button id="fab" aria-haspopup="dialog" hidden><span aria-hidden="true">☰</span>Menu</button>
 <dialog id="side" aria-label="Menu"></dialog>
-<dialog id="busy"><p class="row wbar" id="busyBtns" hidden><button class="p" id="busyRetry">Try again</button><button id="busyDrop">Discard change</button></p><p id="busyMsg"></p></dialog>
+<dialog id="busy"><p id="busyMsg"></p></dialog>
 <div id="toast"></div>
 <div id="print"></div>
 
@@ -624,6 +625,325 @@ $('#bBackup').onclick=()=>download(`fusheng-store-backup-${today()}.json`,JSON.s
 $('#bRestore').onclick=()=>$('#fRestore').click();
 $('#fRestore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d.items||!['lots','orders','pos','suppliers','moves'].every(k=>Array.isArray(d[k])))throw 0;if(!confirm('Replace ALL data on this device with this backup?'))return;DB=clean(Object.assign(blank(),d));curOrder=null;draft=null;save();render();toast('Restored')}catch(x){alert('This is not a valid backup file.')}};
 </script>
-<script src="sync.js"></script>
+<script>
+"use strict";
+/* GitHub storage, one repository.
+   Default branch (GitHub Pages): app files + users.json (token and data key, encrypted with each user's password
+   plus the company code, which is never uploaded).
+   Branch "data": data.json, encrypted with the data key. Saving there does not rebuild the web page. */
+const BRANCH='data', API='https://api.github.com', SKEY='fsStore.session', CKEY='fsStore.cache', CODEKEY='fsStore.code', ITER=600000;
+let session=null, sha=null, base=null, pulling=false;
+function me(){return session?.id||''}
+const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+
+/* Strip characters that could inject markup from anything loaded from the repo or a backup. */
+function clean(v,key){
+ if(typeof v==='string'){v=v.replace(/[<>]/g,'');return/^(id|lotId|supplierId|type|date|needBy|dateOrder|deliver|received|expiry|ts)$/.test(key)||(key==='no'&&v.startsWith('FSPO'))?v.replace(/[^\w\-:.+]/g,''):v}
+ if(Array.isArray(v))return v.map(x=>clean(x,key));
+ if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).map(([k,x])=>[k.replace(/[<>]/g,''),clean(x,k)]));
+ return v;
+}
+
+/* ---------- encoding and encryption ---------- */
+const b64=buf=>{const a=new Uint8Array(buf);let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0));
+const enc64=t=>b64(new TextEncoder().encode(t)), dec64=s=>new TextDecoder().decode(unb64(s));
+async function aesKey(pass,salt){const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:ITER,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function seal(text,pass){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aesKey(pass,salt),new TextEncoder().encode(text));return{salt:b64(salt),iv:b64(iv),data:b64(data)}}
+async function open_(u,pass){return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(u.iv)},await aesKey(pass,unb64(u.salt)),unb64(u.data)))}
+
+/* ---------- company code: 100 random bits, kept on each device ---------- */
+const ABC='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const newCode=()=>[...crypto.getRandomValues(new Uint8Array(20))].map(b=>ABC[b&31]).join('').replace(/(.{5})(?=.)/g,'$1-');
+const normCode=c=>String(c||'').toUpperCase().replace(/O/g,'0').replace(/[IL]/g,'1').replace(/[^0-9A-Z]/g,'');
+const secret=(pass,code)=>code?pass+'|'+normCode(code):pass;
+const showCode=code=>confirm(`COMPANY CODE\n\n${code}\n\nWrite it down and keep it private. Every other phone and computer needs it once. Then press OK.`);
+
+/* ---------- GitHub API ---------- */
+async function gh(path,token,opt={}){
+ const headers={Accept:opt.accept||'application/vnd.github+json'};if(token)headers.Authorization='Bearer '+token;
+ const r=await fetch(API+path,{method:opt.method||'GET',headers,body:opt.body&&JSON.stringify(opt.body),cache:'no-store'});
+ if(!r.ok){const j=await r.json().catch(()=>({}));const e=new Error(`GitHub ${r.status}: ${j.message||r.statusText}`);e.status=r.status;throw e}
+ return r.json();
+}
+const repoPath=c=>`/repos/${c.owner}/${c.repo}`;
+const dataPath=()=>repoPath(session)+'/contents/data.json';
+async function remoteSha(){return(await gh(dataPath()+'?ref='+BRANCH,session.token,{accept:'application/vnd.github.object+json'})).sha}
+const newKey=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
+const rawKey=k=>crypto.subtle.importKey('raw',unb64(k),'AES-GCM',false,['encrypt','decrypt']);
+async function lockData(text){const iv=crypto.getRandomValues(new Uint8Array(12));
+ return JSON.stringify({v:1,iv:b64(iv),data:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},await rawKey(session.key),new TextEncoder().encode(text)))})}
+async function unlockData(file){const f=JSON.parse(file);
+ for(const k of [session.key,session.oldKey]){if(!k)continue;try{return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(f.iv)},await rawKey(k),unb64(f.data)))}catch(e){}}
+ const e=new Error('The data key has changed. Sign out and sign in again.');e.status=401;throw e}
+async function readBlob(s){return unlockData(dec64((await gh(repoPath(session)+'/git/blobs/'+s,session.token)).content))}
+async function put(text){
+ const body={message:`Data update by ${me()}`,content:enc64(await lockData(text)),branch:BRANCH};if(sha)body.sha=sha;
+ const r=await gh(dataPath(),session.token,{method:'PUT',body});setSha(r.content.sha);
+}
+function accept(text,newSha){DB=clean(Object.assign(blank(),JSON.parse(text)));setSha(newSha);base=text;persist()}
+
+/* ---------- saving: instant on this device, uploaded in the background ---------- */
+let pending=false, pushing=false, timer=null, fails=0, lastSent=null, warnedFull=false;
+const oldShas=new Set();
+function setSha(s){if(sha&&sha!==s)oldShas.add(sha);sha=s}
+function persist(){if(!store.set(CKEY,{sha,db:DB,pending,...(pending&&{base})})&&!warnedFull){warnedFull=true;alert('This device cannot keep a local copy (storage full or blocked). Stay online until it shows Saved.')}}
+function setState(t,bad){const e=$('#state');e.textContent=session?t:'';e.className=bad?'bad':''}
+function save(){if(!session)return false;pending=true;persist();setState('⟳ Saving…');kick(0);return true}
+function kick(ms){clearTimeout(timer);timer=setTimeout(flush,ms)}
+/* true while replacing the data on screen would lose something the user is entering */
+function blocked(){return !!(draft||$('#dlg').open||$('#scanDlg').open||$$('.rl input, #dono').some(i=>i.type==='checkbox'?i.checked:i.value))}
+async function flush(){
+ if(pushing||!pending||!session)return;
+ pushing=true;let wait=700;
+ try{
+  const text=JSON.stringify(DB);lastSent=text;await put(text);
+  if(!session){pushing=false;return}
+  base=text;pending=JSON.stringify(DB)!==text;fails=0;persist();
+ }catch(e){
+  if(e.status===409||e.status===422){try{wait=await combine()}catch(x){e=x;wait=fail(e)}}
+  else wait=fail(e);
+ }finally{pushing=false}
+ if(pending)kick(wait);else setState('✔ Saved');
+}
+function fail(e){
+ fails++;
+ setState(e.status===401?'⚠ Not saved: sign in again':e.status===403||e.status===429?'⚠ Not saved yet: GitHub limit or access':'⚠ Offline: not saved yet',true);
+ return Math.min(30000,2000*fails);
+}
+/* Another device saved first. Combine both sets of changes, unless both changed the same record. */
+async function combine(){
+ const s=await remoteSha();if(oldShas.has(s))return 2000;
+ const t=await readBlob(s);
+ if(t===lastSent){setSha(s);base=t;pending=JSON.stringify(DB)!==t;persist();return 0}
+ if(blocked()){setState('⟳ Finish this entry to save');return 1500}
+ const remote=clean(Object.assign(blank(),JSON.parse(t))),m=merge(JSON.parse(base),DB,remote);
+ if(!m){
+  const mine=JSON.stringify(DB);
+  accept(t,s);pending=false;persist();reset();
+  if(confirm('NOT SAVED: another device changed the same item first. The latest data is now shown, so please check it and redo your change.\n\nPress OK to download a copy of your unsaved data.'))download(`unsaved-${today()}.json`,mine,'application/json');
+  return 0;
+ }
+ setSha(s);base=t;DB=m;pending=JSON.stringify(DB)!==JSON.stringify(remote);persist();render();return 0;
+}
+/* three-way merge by record; returns null on a real conflict */
+function merge(b,l,r){
+ let clash=false;const J=JSON.stringify;
+ /* Stock, orders and POs changed on both sides always clash, even if the results look alike:
+    two people each taking 6 kg from 10 kg both end at 4 kg, but 12 kg left the store. */
+ const pick=(x,y,z,sameOk)=>{if(J(y)===J(x))return z;if(J(z)===J(x)||(sameOk&&J(y)===J(z)))return y;clash=true;return z};
+ const out={...r};
+ for(const c of ['lots','orders','pos','suppliers']){
+  const map=a=>new Map(a.map(v=>[v.id,v])),B=map(b[c]),L=map(l[c]),R=map(r[c]);
+  out[c]=[...new Set([...R.keys(),...L.keys()])].map(id=>pick(B.get(id),L.get(id),R.get(id))).filter(Boolean);
+ }
+ out.items={};
+ for(const k of new Set([...Object.keys(r.items),...Object.keys(l.items)])){const v=pick(b.items[k],l.items[k],r.items[k],true);if(v)out.items[k]=v}
+ const had=new Set([...b.moves,...r.moves].map(J));
+ out.moves=[...r.moves,...l.moves.filter(v=>!had.has(J(v)))].sort((x,y)=>x.ts.localeCompare(y.ts));
+ out.seq=pick(b.seq,l.seq,r.seq);out.company=pick(b.company,l.company,r.company,true);
+ if(clash)return null;
+ const taken=new Set(r.orders.map(o=>o.no)),mine=new Set([...b.orders,...r.orders].map(o=>o.id));
+ for(const o of out.orders){if(mine.has(o.id)||!o.no)continue;if(taken.has(o.no))o.no='PL-'+String(Math.max(0,...out.orders.map(x=>+String(x.no||'').replace(/\D/g,'')||0))+1).padStart(4,'0');taken.add(o.no)}
+ return out;
+}
+function reset(){draft=null;recvPO='';if($('#dlg').open)closeModal();if($('#scanDlg').open)$('#scanDlg').close();render()}
+$('#state').onclick=()=>{if(pending)kick(0);else pull(true)};
+window.addEventListener('online',()=>{fails=0;kick(0);pull()});
+window.addEventListener('beforeunload',e=>{if(pending){e.preventDefault();e.returnValue=''}});
+
+/* ---------- refreshing ---------- */
+const typing=()=>{const a=document.activeElement;return!!a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)};
+async function pull(manual){
+ if(!session||pulling)return;
+ if(pending){kick(0);if(manual)toast('Saving your changes first');return}
+ if(!manual&&(blocked()||typing()))return;
+ if(manual&&blocked())return toast('Finish or cancel the current entry first');
+ pulling=true;
+ try{const s=await remoteSha();
+  if(s!==sha&&!oldShas.has(s)){const t=await readBlob(s);if(!pending&&!blocked()&&(manual||!typing())){accept(t,s);render()}}
+  if(!pending)setState('✔ Saved');
+  if(manual)toast('Data is up to date');
+ }catch(e){if(manual||e.status===401)toast('Could not refresh: '+e.message)}finally{pulling=false}
+}
+setInterval(()=>document.visibilityState==='visible'&&pull(),15000);
+document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'?pull():kick(0));
+window.addEventListener('focus',()=>pull());
+$('#nav').addEventListener('click',()=>setTimeout(pull,0));
+$('#bSync').onclick=()=>pull(true);
+
+/* ---------- users.json ---------- */
+function guessRepo(){const h=location.hostname;if(!h.endsWith('.github.io'))return{owner:'',repo:''};return{owner:h.split('.')[0],repo:location.pathname.split('/').filter(Boolean)[0]||h}}
+/* returns null only when the file truly does not exist */
+async function loadUsers(){
+ const g=guessRepo();
+ if(g.owner){try{return JSON.parse(dec64((await gh(repoPath(g)+'/contents/users.json')).content))}catch(e){/* rate limit or not yet found: use the published file */}}
+ const r=await fetch('users.json?t='+Date.now(),{cache:'no-store'});if(r.status===404)return null;if(!r.ok)throw new Error('Cannot read users.json ('+r.status+')');return r.json();
+}
+async function writeUsers(cfg,token,message){
+ const p=repoPath(cfg)+'/contents/users.json';let s;
+ try{s=(await gh(p,token)).sha}catch(e){if(e.status!==404)throw e}
+ await gh(p,token,{method:'PUT',body:{message,content:enc64(JSON.stringify(cfg,null,1)),...(s&&{sha:s})}});
+}
+const freshUsers=async(cfg,token)=>JSON.parse(dec64((await gh(repoPath(cfg)+'/contents/users.json',token)).content));
+
+/* ---------- loading window ---------- */
+function showBusy(msg){$('#busyMsg').textContent=msg;const d=$('#busy');if(!d.open)d.showModal()}
+const hideBusy=()=>$('#busy').close();
+$('#busy').addEventListener('cancel',e=>e.preventDefault());
+
+/* ---------- screens ---------- */
+function screen(html){$('#state').textContent='';$('#nav').innerHTML='';$('#main').innerHTML=html;['bSync','bUsers','bBackup','bRestore','bOut'].forEach(i=>$('#'+i).hidden=true);$('#who').textContent=''}
+const field=(id,label,type='text',val='',attr='')=>`<label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(val)}" autocomplete="${type==='password'?'off':'on'}" autocapitalize="none" spellcheck="false" ${attr}>`;
+const val=id=>$('#'+id).value.trim();
+const PIN=/^\d{8}$/, PINATTR='inputmode="numeric" maxlength="8"';
+const checkPass=p=>{if(!PIN.test(p))throw new Error('Password must be exactly 8 digits (numbers only).')};
+async function guarded(btn,fn){const msg=$('#msg')||$('#umsg');btn.disabled=true;msg.textContent='Please wait…';try{await fn();msg.textContent=''}catch(e){msg.textContent=e.message}finally{btn.disabled=false}}
+
+/* Each user entry is the token and data key, locked with that user's password and the company code. */
+const sealFor=async(pass,extra)=>({...await seal(JSON.stringify({t:session.token,k:session.key,...extra}),secret(pass,session.code)),pin:PIN.test(pass),c:!!session.code});
+async function ensureBranch(c,token){
+ try{await gh(repoPath(c)+'/git/ref/heads/'+BRANCH,token);return}catch(e){if(e.status!==404)throw e}
+ const main=(await gh(repoPath(c),token)).default_branch;
+ const head=(await gh(repoPath(c)+'/git/ref/heads/'+main,token)).object.sha;
+ await gh(repoPath(c)+'/git/refs',token,{method:'POST',body:{ref:'refs/heads/'+BRANCH,sha:head}});
+}
+function setupScreen(){
+ const g=guessRepo();
+ screen(`<div class="card" style="max-width:480px;margin:auto"><h2>First-time setup (admin only)</h2>
+ ${field('so','GitHub username',undefined,g.owner)}${field('sr','Repository name',undefined,g.repo)}
+ ${field('su','Admin ID')}${field('sp','Admin password (8 digits)','password','',PINATTR)}${field('sp2','Repeat password','password','',PINATTR)}
+ ${field('st','GitHub token','password')}
+ <p><button class="p" id="sGo">Set up</button></p><p id="msg" role="status"></p></div>`);
+ $('#sGo').onclick=e=>guarded(e.target,async()=>{
+  const cfg={owner:val('so'),repo:val('sr'),users:[]},id=val('su'),pass=$('#sp').value,token=val('st');
+  if(!cfg.owner||!cfg.repo||!id||!token)throw new Error('Fill in every field.');
+  checkPass(pass);if(pass!==$('#sp2').value)throw new Error('The passwords do not match.');
+  let existing=null;try{existing=await freshUsers(cfg,token)}catch(x){if(x.status!==404)throw x}
+  if(existing?.users?.length)throw new Error('Setup was already done. Wait a few minutes and reload the page to sign in.');
+  await ensureBranch(cfg,token);
+  session={owner:cfg.owner,repo:cfg.repo,id,role:'admin',token,key:newKey(),code:newCode()};sha=null;
+  let found=true;try{await remoteSha()}catch(x){if(x.status!==404)throw x;found=false}
+  if(found){session=null;throw new Error('Data from an earlier setup exists and cannot be opened with a new key. See "Problems" in README.md.')}
+  if(!showCode(session.code)){session=null;throw new Error('Setup cancelled.')}
+  store.set(CODEKEY,session.code);
+  /* users first: if this is interrupted, signing in still works */
+  const sealed=await sealFor(pass);cfg.users=[{id,role:'admin',...sealed}];
+  await writeUsers(cfg,token,'Set up users');
+  await put(JSON.stringify(blank()));
+  session.stamp=sealed.data;store.set(SKEY,session);await start();
+ });
+}
+function loginScreen(cfg){
+ const needs=cfg.users.some(u=>u.c),saved=store.get(CODEKEY),codeField=field('lc','Company code','text','','autocapitalize="characters"');
+ screen(`<form class="card" id="lf" style="max-width:380px;margin:auto"><h2>Sign in</h2>${field('lu','User ID')}${field('lp','Password','password','',cfg.users.every(u=>u.pin)?PINATTR:'')}
+ ${!needs?'':saved?`<details><summary>Enter a new company code</summary>${codeField}</details>`:codeField}
+ <details><summary>Admin: replace an expired token</summary>${field('lt','New GitHub token','password')}</details>
+ <p><button class="p" id="lGo">Sign in</button></p><p id="msg" role="status"></p></form>`);
+ $('#lf').onsubmit=e=>{e.preventDefault();guarded($('#lGo'),async()=>{
+  const latest=await loadUsers()||cfg,u=latest.users.find(x=>x.id.toLowerCase()===val('lu').toLowerCase()),pass=$('#lp').value,fresh=val('lt');let p;
+  const code=u?.c?($('#lc')?.value.trim()||store.get(CODEKEY)||''):'';
+  if(u?.c&&!code){if(!$('#lc'))$('#lp').insertAdjacentHTML('afterend',codeField);throw new Error('Enter the company code.')}
+  try{p=JSON.parse(await open_(u,secret(pass,code)))}catch(x){throw new Error('Wrong ID, password or company code. A new account can take a few minutes to appear.')}
+  if(fresh&&u.role!=='admin')throw new Error('Only the admin can replace the token.');
+  session={owner:latest.owner,repo:latest.repo,id:u.id,role:u.role,token:fresh||p.t,key:p.k,oldKey:p.o,code,stamp:u.data};
+  try{
+   try{await readBlob(await remoteSha())}catch(x){if(!(x.status===404&&u.role==='admin'))throw x;await ensureBranch(session,session.token);sha=null;await put(JSON.stringify(blank()));store.del(CKEY)}
+   if(fresh){const c=await freshUsers(session,fresh),sealed=await sealFor(pass,{o:p.o});c.users=c.users.map(x=>x.id===u.id?{id:u.id,role:u.role,...sealed}:x);await writeUsers(c,fresh,'Replace token');session.stamp=sealed.data}
+  }catch(x){session=null;throw new Error('Password accepted, but the data could not be opened. '+x.message)}
+  if(code)store.set(CODEKEY,code);store.set(SKEY,session);await start();
+ })};
+}
+async function start(){
+ $('#who').textContent=session.id;['bSync','bBackup','bOut'].forEach(i=>$('#'+i).hidden=false);
+ $('#bUsers').hidden=$('#bRestore').hidden=session.role!=='admin';
+ const c=store.get(CKEY);sha=null;base=null;pending=false;DB=blank();
+ if(c){ /* open at once from the copy on this device, then catch up */
+  DB=clean(Object.assign(blank(),c.db));sha=c.sha;pending=!!(c.pending&&c.base);base=pending?c.base:JSON.stringify(DB);
+ }else{
+  showBusy('Loading data…');
+  try{const s=await remoteSha();accept(await readBlob(s),s)}
+  catch(e){hideBusy();screen(`<div class="card"><p>Could not load data. ${esc(e.message)}</p><button class="p" onclick="location.reload()">Try again</button> <button onclick="signOut()">Sign out</button></div>`);return}
+  hideBusy();
+ }
+ render();
+ if(pending){setState('⟳ Saving…');kick(0)}else{setState('✔ Saved');if(c)pull()}
+ if(session.role==='admin'&&!session.code)alert('Security upgrade needed: open Users > "Replace token and company code".');
+}
+function signOut(){session=null;pending=false;clearTimeout(timer);store.del(SKEY);store.del(CKEY);location.reload()}
+$('#bOut').onclick=()=>{if(confirm(pending?'Some changes are NOT yet saved to GitHub and will be LOST. Sign out anyway?':'Sign out on this device?'))signOut()};
+
+/* ---------- user management (admin) ---------- */
+function usersDlg(){
+ modal(`<h2>Users</h2><div id="ulist">Loading…</div>${session.code?'<p class="row"><button id="cShow">Show company code</button><b id="cText"></b></p>':'<p class="tag warn">No company code yet</p>'}<h2 style="margin-top:12px">Add user or reset password</h2>
+ ${field('un','User ID')}${field('up','New password (8 digits)','password','',PINATTR)}<label>Role</label><select id="ur"><option value="user">User</option><option value="admin">Admin</option></select>
+ <p class="row"><button class="p" id="uSave">Save user</button><button data-x>Close</button></p>
+ <details ${session.code?'':'open'}><summary>Replace token and company code</summary><p>Use when someone leaves, a device is lost, or the token is expiring.</p>
+ ${field('rt','New GitHub token','password')}${field('rp','Your password','password')}<p><button class="d" id="rGo">Replace now</button></p></details><p id="umsg" role="status"></p>`);
+ async function list(c){
+  c=c||await freshUsers(session,session.token);
+  $('#ulist').innerHTML=`<table>${c.users.map(u=>`<tr><td>${esc(u.id)}</td><td>${esc(u.role)}</td><td>${u.id===session.id?'(you)':`<button class="s d" data-u="${esc(u.id)}">Remove</button>`}</td></tr>`).join('')}</table>`;
+  $$('#ulist [data-u]').forEach(b=>b.onclick=()=>guarded(b,async()=>{if(!confirm(`Remove ${b.dataset.u}? To fully block this person, also use "Replace token and company code".`))return;const c=await freshUsers(session,session.token);c.users=c.users.filter(u=>u.id!==b.dataset.u);await writeUsers(c,session.token,'Remove user');await list(c)}));
+ }
+ list().catch(e=>$('#umsg').textContent=e.message);
+ if($('#cShow'))$('#cShow').onclick=()=>$('#cText').textContent=session.code;
+ $('#uSave').onclick=e=>guarded(e.target,async()=>{
+  const id=val('un'),pass=$('#up').value,role=$('#ur').value;
+  if(!session.code)throw new Error('First use "Replace token and company code" below.');
+  if(!id)throw new Error('Enter a user ID.');checkPass(pass);
+  const self=id.toLowerCase()===session.id.toLowerCase();
+  if(self&&role!=='admin')throw new Error('You cannot remove your own admin role.');
+  const c=await freshUsers(session,session.token),sealed=await sealFor(pass,self?{o:session.oldKey}:{});
+  c.users=c.users.filter(u=>u.id.toLowerCase()!==id.toLowerCase()).concat({id:self?session.id:id,role,...sealed});
+  await writeUsers(c,session.token,'Save user');if(self){session.stamp=sealed.data;store.set(SKEY,session)}
+  $('#un').value=$('#up').value='';toast('User saved');await list(c);
+ });
+ $('#rGo').onclick=e=>guarded(e.target,async()=>{
+  const token=val('rt'),pass=$('#rp').value;if(!token)throw new Error('Enter the new token.');
+  if(pending||pushing)throw new Error('Wait until it shows Saved.');
+  const c=await freshUsers(session,token),mine=c.users.find(u=>u.id===session.id);
+  try{await open_(mine,secret(pass,mine.c?session.code:''))}catch(x){throw new Error('Your password is wrong.')}
+  if(token===session.token&&!session.code)throw new Error('Use a NEW token for the security upgrade.');
+  if(!confirm('All other users will be removed and must be added again. Continue?'))return;
+  const old={...session};
+  /* load the latest data with the current key before changing anything */
+  session.token=token;let s,text;
+  try{s=await remoteSha();text=await readBlob(s)}catch(x){session=old;throw x}
+  const next={...session,key:newKey(),oldKey:old.key,code:newCode()};
+  if(!showCode(next.code)){session=old;throw new Error('Cancelled. Nothing was changed.')}
+  session=next;let sealed;
+  try{sealed=await sealFor(pass,{o:old.key});c.users=[{id:session.id,role:'admin',...sealed}];await writeUsers(c,token,'Replace token and key')}catch(x){session=old;throw x}
+  session.stamp=sealed.data;store.set(CODEKEY,session.code);store.set(SKEY,session);
+  accept(text,s);
+  try{await put(text);persist()}catch(x){throw new Error('Token and company code saved, but the data was not re-encrypted: '+x.message+' Press the button again.')}
+  render();usersDlg();toast('Done. Delete the old token on GitHub, then add users again.');
+ });
+}
+$('#bUsers').onclick=usersDlg;
+
+/* sign out if the account was removed or its password was reset (checked against GitHub, not the cached page) */
+async function checkAccount(saved){
+ let c=null;try{c=await freshUsers(saved,saved.token)}catch(e){try{c=await freshUsers(saved)}catch(x){}}
+ if(!c||session!==saved)return;
+ const u=c.users.find(x=>x.id===saved.id);if(!u||u.data!==saved.stamp)return signOut();
+ if(u.role!==session.role){session.role=u.role;$('#bUsers').hidden=$('#bRestore').hidden=u.role!=='admin'}
+}
+
+/* ---------- start ---------- */
+(async function boot(){
+ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('service-worker.js').catch(()=>{});
+ if(!window.crypto?.subtle){screen('<div class="card">Open this app from its https:// web address.</div>');return}
+ const saved=store.get(SKEY);
+ if(saved){
+  session=saved;
+  await start();checkAccount(saved);return;
+ }
+ screen('<div class="card">Loading…</div>');
+ try{const c=await loadUsers();c?.users?.length?loginScreen(c):setupScreen()}
+ catch(e){screen(`<div class="card"><p>${esc(e.message)}</p><button class="p" onclick="location.reload()">Try again</button></div>`)}
+})();
+</script>
 </body>
 </html>
