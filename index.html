@@ -124,7 +124,8 @@ const keyOf=(n,u)=>cleanName(n)+'|'+String(u).trim().toUpperCase();
 function item(name,unit){const k=keyOf(name,unit);if(!DB.items[k])DB.items[k]={name:cleanName(name),unit:String(unit).trim().toUpperCase(),barcodes:[],supplierId:''};return k}
 const iname=k=>DB.items[k]?.name||k.split('|')[0], iunit=k=>DB.items[k]?.unit||k.split('|')[1];
 const byBarcode=c=>Object.keys(DB.items).find(k=>DB.items[k].barcodes.includes(c));
-function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3500)}
+const toastEl=$('#toast');
+function toast(m){const t=toastEl;const top=['#scanDlg','#dlg'].map(s=>$(s)).find(d=>d.open);(top||document.body).appendChild(t);t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3500)}
 function modal(html){const d=$('#dlg');d.innerHTML=html;if(!d.open)d.showModal();d.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>d.close())}
 const closeModal=()=>$('#dlg').close();
 function download(name,text,type='text/csv'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
@@ -390,26 +391,28 @@ function poDlg(order){
  if(!DB.suppliers.length)return supplierDlg('',()=>poDlg(order));
  const P=plan();let src=[];
  if(order){const m={};order.lines.forEach(l=>{const q=P[l.id]?.toOrder||0;if(q>0){m[l.k]=m[l.k]||{k:l.k,qty:0};m[l.k].qty=r3(m[l.k].qty+q)}});src=Object.values(m);
-  if(!src.length)return toast('Nothing to order: stock and open POs cover this order')}
+  if(!src.length){const open=DB.pos.filter(p=>!p.closed&&p.lines.some(l=>poOutstanding(l)>0&&order.lines.some(x=>x.k===l.k))).map(p=>p.no);return alert('Nothing to order. Stock'+(open.length?' and open PO '+open.join(', '):'')+' already cover this order.')}}
  else src=Object.keys(DB.items).sort().map(k=>({k,qty:''}));
  if(!src.length)return toast('Import an order or add stock first');
+ const only=DB.suppliers.length===1?DB.suppliers[0].id:'';
  modal(`<h2>${order?'PO for shortage — '+esc(order.po):'New purchase order'}</h2>
- <div class="row"><div class="g"><label>Set supplier for all</label><select id="allSup">${supOpts('')}</select></div><button id="newSup">+ Supplier</button><div class="g"><label>Required delivery date</label><input type="date" id="needBy" value="${order?.deliver||''}"></div></div>
+ <div class="row"><div class="g"><label>Set supplier for all</label><select id="allSup">${supOpts(only)}</select></div><button id="newSup">+ Supplier</button><div class="g"><label>Required delivery date</label><input type="date" id="needBy" value="${order?.deliver||''}"></div></div>
  ${order?'':'<p><input id="pf" placeholder="Search item"></p>'}
- <table class="cards"><tr class="head"><th>Item</th><th>Qty</th><th>Price (RM)</th><th>Supplier</th></tr>${src.map(r=>`<tr class="pl" data-k="${esc(r.k)}"><td class="full">${esc(iname(r.k))} (${esc(iunit(r.k))})</td><td data-l="Qty"><input type="number" step="any" min="0" class="q" value="${r.qty}" style="min-width:75px"></td><td data-l="RM"><input type="number" step="any" min="0" class="pr" style="min-width:80px"></td><td><select class="sp" style="min-width:140px">${supOpts(DB.items[r.k]?.supplierId)}</select></td></tr>`).join('')}</table>
- <label>Remarks</label><input id="rem"><p class="row"><button class="p" id="poOk">Create PO</button><button data-x>Cancel</button></p>`);
+ <table class="cards"><tr class="head"><th>Item</th><th>Qty</th><th>Price (RM)</th><th>Supplier</th></tr>${src.map(r=>`<tr class="pl" data-k="${esc(r.k)}"><td class="full">${esc(iname(r.k))} (${esc(iunit(r.k))})</td><td data-l="Qty"><input type="number" step="any" min="0" class="q" value="${r.qty}" style="min-width:75px"></td><td data-l="RM"><input type="number" step="any" min="0" class="pr" style="min-width:80px"></td><td><select class="sp" style="min-width:140px">${supOpts(DB.suppliers.some(s=>s.id===DB.items[r.k]?.supplierId)?DB.items[r.k].supplierId:only)}</select></td></tr>`).join('')}</table>
+ <label>Remarks</label><input id="rem"><p id="poErr" class="tag bad" role="alert" style="white-space:normal" hidden></p><p class="row"><button class="p" id="poOk">Create PO</button><button data-x>Cancel</button></p>`);
  $('#allSup').onchange=e=>$$('#dlg .sp').forEach(s=>s.value=e.target.value);
  $('#newSup').onclick=()=>supplierDlg('',()=>poDlg(order));
  if($('#pf'))$('#pf').oninput=e=>$$('#dlg .pl').forEach(t=>t.hidden=!t.dataset.k.includes(e.target.value.toUpperCase()));
  $('#poOk').onclick=()=>{
-  const g={};for(const t of $$('#dlg .pl')){const q=r3(t.querySelector('.q').value||0);if(!(q>0))continue;const s=t.querySelector('.sp').value,k=t.dataset.k;if(!s)return toast('Choose a supplier for '+iname(k));
+  const g={};for(const t of $$('#dlg .pl')){const q=r3(t.querySelector('.q').value||0);if(!(q>0))continue;const s=t.querySelector('.sp').value,k=t.dataset.k;if(!s){const miss=$$('#dlg .pl').filter(x=>+x.querySelector('.q').value>0&&!x.querySelector('.sp').value);return poError(`Choose a supplier (${miss.length} item${miss.length>1?'s':''} missing). Use “Set supplier for all” at the top.`,$('#allSup'))}
    (g[s]=g[s]||[]).push({id:uid(),k,name:iname(k),unit:iunit(k),qty:q,price:t.querySelector('.pr').value===''?null:+t.querySelector('.pr').value,received:0})}
-  if(!Object.keys(g).length)return toast('Enter at least one quantity');
+  if(!Object.keys(g).length)return poError('Enter at least one quantity',$('#dlg .q'));
   for(const[s,lines] of Object.entries(g)){const no=`FSPO-${today().slice(2,7).replace('-','')}-${String(DB.seq++).padStart(3,'0')}`;
    DB.pos.push({id:uid(),no,date:today(),supplierId:s,needBy:$('#needBy').value,ref:order?.po||'',vessel:order?.vessel||'',port:order?.port||'',remarks:$('#rem').value.trim(),lines,closed:false});
    lines.forEach(l=>DB.items[l.k].supplierId=s)}
   save();closeModal();tab='po';render();toast(`${Object.keys(g).length} PO created`)};
 }
+function poError(msg,field){const e=$('#poErr');e.textContent=msg;e.hidden=false;field.scrollIntoView({block:'center'});field.focus();toast(msg)}
 function poStatus(p){const got=p.lines.some(l=>l.received>0),all=p.lines.every(l=>l.received>=l.qty);return all?['Received','ok']:p.closed?[got?'Closed short':'Cancelled','bad']:got?['Part received','warn']:['Open','']}
 function vPO(){
  $('#main').innerHTML=`<div class="card fn"><div class="row"><button class="p g" data-a="new">➕ New PO</button><button class="g" data-a="sup">➕ Supplier</button></div>${DB.suppliers.length?`<details><summary>Suppliers (${DB.suppliers.length})</summary><div class="row">${DB.suppliers.map(s=>`<button class="s" data-a="es" data-id="${s.id}">${esc(s.name)} ✎</button>`).join('')}</div></details>`:''}</div>
