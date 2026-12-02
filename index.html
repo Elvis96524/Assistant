@@ -165,8 +165,11 @@ button.ol b{font-size:14px}
 #print .cg small{display:block;font:400 2.6mm/3mm Arial,sans-serif}
 #print .rw{flex:1;display:grid;grid-template-rows:repeat(10,1fr);min-height:0;margin-top:1mm}
 #print .r{display:flex;align-items:flex-end;gap:2mm;border-bottom:.25mm solid #555;padding-bottom:.6mm;min-height:0}
-#print .cb{width:5mm;height:5mm;border:.35mm solid #444;flex:none;margin-bottom:.3mm}
+#print .cb{width:5.5mm;height:5.5mm;border:.35mm solid #444;flex:none;margin-bottom:.3mm;display:flex;align-items:center;justify-content:center;font:700 3mm/1 Arial,sans-serif;overflow:hidden}
+#print .cb.n3{font-size:2.3mm}
 #print .tx{font:3.1mm/3.3mm Arial,sans-serif;overflow:hidden;max-height:6.8mm;min-width:0}
+#print .tx.t2{font:2.7mm/2.9mm Arial,sans-serif;max-height:5.9mm}
+#print .tx.t3{font:2.4mm/2.65mm Arial,sans-serif;max-height:8mm}
 #print .ft{display:flex;gap:2mm;height:25mm;flex:none;border-top:.5mm solid #1d3fbf;padding-top:1mm}
 #print .fl{flex:1;font:3mm/5.2mm Arial,sans-serif;min-width:0}
 #print .fl span{display:block;border-bottom:.2mm solid #666;white-space:nowrap;overflow:hidden}
@@ -1216,7 +1219,7 @@ function qrModules(text){
 }
 
 const boxQty=n=>String(r3(n));
-const boxItems=(o,b)=>b.items.map(i=>{const l=o.lines.find(x=>x.id===i.lid);return l?{name:l.name,unit:l.unit,qty:i.qty}:null}).filter(Boolean);
+const boxItems=(o,b)=>b.items.map(i=>{const l=o.lines.find(x=>x.id===i.lid);return l?{no:l.no,name:l.name,unit:l.unit,qty:i.qty}:null}).filter(Boolean);
 const boxWhen=b=>b.loadedAt?new Date(b.loadedAt).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
 const boxLink=(o,b)=>location.origin+location.pathname+'#box='+o.id+'.'+b.id;
 const boxFrom=t=>{const m=String(t||'').match(/box=([\w-]+)\.([\w-]+)/);return m?{o:m[1],b:m[2]}:null};
@@ -1267,7 +1270,8 @@ async function printLabels2(o,boxes,start){
  boxes.forEach(b=>{const it=boxItems(o,b),pages=Math.max(1,Math.ceil(it.length/10)),qr=labelQr(boxLink(o,b));
   for(let p=0;p<pages;p++)cells.push({b,qr,items:it.slice(p*10,p*10+10),part:pages>1?` (${p+1}/${pages})`:''})});
  const label=c=>{if(!c)return'<div class="lb"></div>';
-  const rows=Array.from({length:10},(_,i)=>{const x=c.items[i];return`<div class="r"><span class="cb"></span><span class="tx">${x?`<b>${esc(boxQty(x.qty))} ${esc(x.unit)}</b> ${esc(x.name)}`:''}</span></div>`}).join('');
+  const rows=Array.from({length:10},(_,i)=>{const x=c.items[i];const full=x?`${boxQty(x.qty)} ${x.unit} ${x.name}`:'',nm=x&&full.length>160?x.name.slice(0,Math.max(10,x.name.length-(full.length-155)))+'…':x?.name;/* long names: smaller text, up to 3 lines, then cut with … */
+  return`<div class="r"><span class="cb${String(x?.no??'').length>2?' n3':''}">${x?esc(x.no):''}</span><span class="tx${full.length>90?' t3':full.length>50?' t2':''}">${x?`${esc(nm)} <b>${esc(boxQty(x.qty))} ${esc(x.unit)}</b>`:''}</span></div>`}).join('');
   return`<div class="lb"><div class="fr"><div class="in"><div class="hh"><div class="logo">FSe</div><div class="hr"><div class="bar">Packing Slip</div><div class="cg"><b>Consignee:</b><div>${esc(o.vessel||'')}<small>${esc([o.location,o.port].filter(Boolean).join(' · '))}</small></div></div></div></div>
    <div class="rw">${rows}</div>
    <div class="ft"><div class="fl"><span>Pack &amp; Chk by:</span><span>Date: ${dmy(today())}</span><span>Ref #: ${esc(o.no||o.po||'')} · BOX ${c.b.n}/${N}${esc(c.part)}</span><span>Notes: ${esc(o.po||'')}</span></div><div class="qr">${c.qr}Scan = loaded</div></div></div></div></div>`};
