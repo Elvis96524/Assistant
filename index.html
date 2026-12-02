@@ -1247,8 +1247,10 @@ async function unlockData(file){const f=JSON.parse(file);
  for(const k of [session.key,session.oldKey]){if(!k)continue;try{return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(f.iv)},await rawKey(k),unb64(f.data)))}catch(e){}}
  const e=new Error('The data key has changed. Sign out and sign in again.');e.status=401;throw e}
 async function readBlob(s){return unlockData(dec64((await gh(repoPath(session)+'/git/blobs/'+s,session.token)).content))}
+/* saves show a neutral label instead of a person's name in the GitHub history */
+const WHO={author:{name:'Fu Sheng Store',email:'store@users.noreply.github.com'},committer:{name:'Fu Sheng Store',email:'store@users.noreply.github.com'}};
 async function put(text){
- const body={message:`Data update by ${me()}`,content:enc64(await lockData(text)),branch:BRANCH};if(sha)body.sha=sha;
+ const body={message:'Update',...WHO,content:enc64(await lockData(text)),branch:BRANCH};if(sha)body.sha=sha;
  const r=await gh(dataPath(),session.token,{method:'PUT',body});setSha(r.content.sha);
 }
 function accept(text,newSha){DB=clean(Object.assign(blank(),JSON.parse(text)));setSha(newSha);base=text;persist()}
@@ -1355,7 +1357,7 @@ async function loadUsers(){
 async function writeUsers(cfg,token,message){
  const p=repoPath(cfg)+'/contents/users.json';let s;
  try{s=(await gh(p,token)).sha}catch(e){if(e.status!==404)throw e}
- await gh(p,token,{method:'PUT',body:{message,content:enc64(JSON.stringify(cfg,null,1)),...(s&&{sha:s})}});
+ await gh(p,token,{method:'PUT',body:{message,...WHO,content:enc64(JSON.stringify(cfg,null,1)),...(s&&{sha:s})}});
 }
 const freshUsers=async(cfg,token)=>JSON.parse(dec64((await gh(repoPath(cfg)+'/contents/users.json',token)).content));
 
