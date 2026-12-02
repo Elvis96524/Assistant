@@ -119,6 +119,8 @@ fieldset.perm input{width:22px;height:22px;flex:none}
 .polist{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .pochip{font-size:12px;font-weight:700;padding:3px 10px;min-height:0;border-radius:99px;border:1px solid #14824a;background:#dcf2e4;color:#0d5c34}
 .pochip.wait{border-color:#d58f00;background:#fff0c2;color:#6b4a00}
+.pochip.over{border-color:#b3261e;background:#fde4e1;color:#7a1510}
+.xtra{margin:8px 0 0}.xtra>summary{cursor:pointer;font-weight:700;color:#7a1510}
 @media screen and (max-width:700px){.mdk{display:none}.mph{display:inline}}
 #fab,#side{display:none}
 @media screen and (max-width:700px){
@@ -145,6 +147,31 @@ button.ol b{font-size:14px}
 #print table:not(.pg) th,#print table:not(.pg) td{border:0;border-right:1px solid #333;border-bottom:1px solid #333;padding:2px 5px;color:#000}
 #print h1{font-size:18px;text-align:center;margin:0}#print .c{text-align:center}
 #print .signw{break-inside:avoid;padding-top:14mm}.sign{display:flex;justify-content:space-between;gap:30px}.sign div{flex:1;border-top:1px solid #000;padding-top:4px}
+
+/* box labels: A4 sheet, 4 stickers (2 x 2) */
+#print .sh{width:210mm;height:296.5mm;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;break-after:page;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#000}
+#print .sh:last-child{break-after:auto}
+#print .sh,#print .sh *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
+#print .lb{padding:3mm;min-height:0}
+#print .fr{width:100%;height:100%;padding:3.2mm;background:repeating-linear-gradient(135deg,#1d3fbf 0 1.6mm,#fff 1.6mm 3.2mm)}
+#print .in{width:100%;height:100%;background:#fff;border:.4mm solid #1d3fbf;display:flex;flex-direction:column;padding:1.5mm 2mm}
+#print .hh{display:flex;gap:1.5mm;height:19mm;flex:none}
+#print .logo{width:17mm;border:.5mm solid #1d3fbf;font:700 7mm Georgia,'Times New Roman',serif;color:#1d3fbf;display:flex;align-items:center;justify-content:center}
+#print .hr{flex:1;display:flex;flex-direction:column;min-width:0}
+#print .bar{background:#1d3fbf;color:#fff;font:700 5mm/7mm Arial,sans-serif;text-align:center;height:7mm}
+#print .cg{display:flex;gap:1mm;margin-top:1.2mm;flex:1;min-height:0}
+#print .cg b{font:700 3.4mm Arial,sans-serif;align-self:center}
+#print .cg div{flex:1;border:.3mm solid #333;padding:.4mm 1mm;overflow:hidden;font:700 3.3mm/3.6mm Arial,sans-serif}
+#print .cg small{display:block;font:400 2.6mm/3mm Arial,sans-serif}
+#print .rw{flex:1;display:grid;grid-template-rows:repeat(10,1fr);min-height:0;margin-top:1mm}
+#print .r{display:flex;align-items:flex-end;gap:2mm;border-bottom:.25mm solid #555;padding-bottom:.6mm;min-height:0}
+#print .cb{width:5mm;height:5mm;border:.35mm solid #444;flex:none;margin-bottom:.3mm}
+#print .tx{font:3.1mm/3.3mm Arial,sans-serif;overflow:hidden;max-height:6.8mm;min-width:0}
+#print .ft{display:flex;gap:2mm;height:25mm;flex:none;border-top:.5mm solid #1d3fbf;padding-top:1mm}
+#print .fl{flex:1;font:3mm/5.2mm Arial,sans-serif;min-width:0}
+#print .fl span{display:block;border-bottom:.2mm solid #666;white-space:nowrap;overflow:hidden}
+#print .qr{width:22mm;flex:none;text-align:center;font:2.4mm/2.6mm Arial,sans-serif}
+#print .qr svg{width:21mm;height:21mm;display:block;margin:0 auto}
 @media print{
  @page{size:A4;margin:0}
  body{background:#fff;font-size:12px;height:auto;overflow:visible;display:block}header,nav,main,#toast,dialog{display:none!important}#print{display:block}
@@ -354,7 +381,11 @@ function linePOs(o,l,P){
   if(p.closed&&!hit.some(x=>x.received>0))return[];
   if(!mine&&!(!p.closed&&hit.some(x=>coming.has(x.k)&&poOutstanding(x)>0)))return[];
   const wait=p.closed?[]:hit.filter(x=>poOutstanding(x)>0);
-  return[{id:p.id,no:p.no,wait:wait.length>0,text:wait.length?'waiting '+wait.map(x=>`${fq(poOutstanding(x))} ${x.unit}`).join(' + '):hit.every(x=>poOutstanding(x)<=0)?'received':'closed'}];
+  /* how much came in against this PO, and how much of it is more than the PO asked for */
+  const recv=hit.filter(x=>x.received>0).map(x=>`${fq(x.received)} ${x.unit}`).join(' + '),over=hit.filter(x=>r3(x.received-x.qty)>0).map(x=>`${fq(r3(x.received-x.qty))} ${x.unit}`).join(' + ');
+  let text=wait.length?'waiting '+wait.map(x=>`${fq(poOutstanding(x))} ${x.unit}`).join(' + ')+(recv?' · received '+recv:''):(hit.every(x=>poOutstanding(x)<=0)?'received':'closed')+(recv?' '+recv:'');
+  if(over)text+=' · +'+over+' over PO';
+  return[{id:p.id,no:p.no,wait:wait.length>0,over:!!over,text}];
  });
 }
 function vPack(){
@@ -378,10 +409,10 @@ function vPack(){
    const btn=o.closed?'':[pk<l.qty&&p.avail>0?`<button class="s p" data-a="pick" data-id="${l.id}">Pick</button>`:'',pk?`<button class="s" data-a="undo" data-id="${l.id}">Undo pick</button>`:'',].join(' ');
    /* the match buttons sit beside the item name on a computer and with the other buttons on a phone */
    const match=o.closed||!can('pack.pick')?'':`<button class="s" data-a="link" data-id="${l.id}">Match stock</button>${named?` <button class="s d" data-a="unmatch" data-id="${l.id}">Undo match</button>`:''}`;
-   const pos=linePOs(o,l,P[l.id]),poTags=pos.map(x=>{const t=`🛒 ${esc(x.no)} · ${esc(x.text)}`,c=`pochip ${x.wait?'wait':''}`;return can('po.view')?`<button class="${c}" data-a="gopo" data-id="${x.id}">${t}</button>`:`<span class="${c}">${t}</span>`}).join(' ');
+   const pos=linePOs(o,l,P[l.id]),poTags=pos.map(x=>{const t=`🛒 ${esc(x.no)} · ${esc(x.text)}`,c=`pochip ${x.over?'over':x.wait?'wait':''}`;return can('po.view')?`<button class="${c}" data-a="gopo" data-id="${x.id}">${t}</button>`:`<span class="${c}">${t}</span>`}).join(' ');
    rows+=`<tr data-q="${qText([l.no+'.',l.name,l.cat,...pos.map(x=>x.no),...(named?partsOf(l).map(x=>iname(x.k)):[]),...(DB.items[l.k]?.barcodes||[])])}"><td class="full">${esc(l.no)}. ${esc(l.name)}${match?` <span class="mdk">${match}</span>`:''}${poTags?`<div class="polist">${poTags}</div>`:''}${chosen?`<div class="lot">${chosen}</div>`:''}${lots?`<div class="lot">${lots}</div>`:''}</td><td class="n" data-l="Order">${fq(l.qty)} ${esc(l.unit)}</td><td class="n" data-l="Stock">${o.closed?'–':fq(p.avail)}</td><td class="n" data-l="Packed">${fq(pk)}</td><td>${st}</td><td>${btn}${match?` <span class="mph">${match}</span>`:''}</td></tr>`});
   h+=`<div class="card top"><div class="hd" style="margin-bottom:8px"><button class="s" data-a="back">← All orders</button><b>${esc(o.no||'')}</b><b class="vs">🚢 ${esc(o.vessel)}</b><span>${esc(o.location)} · Order ${esc(o.po||'-')} · Deliver <b>${dmy(o.deliver)||'?'}</b> · ${esc(o.port)}</span>${o.closed?'<span class="tag end">Closed</span>':''}</div>
-  <div class="row fn" style="gap:6px;margin-bottom:6px">${o.closed?`<button class="s p" data-a="reopen">Reopen order</button>`:`<button class="s p" data-a="scan">📷 Scan item</button><button class="s p" data-a="packAll">✔ Pack all</button><button class="s p" data-a="mkpo">🛒 Order shortage</button><button class="s" data-a="close">Close order</button>`}<button class="s" data-a="print">🖨 Print</button><button class="s" data-a="csv">Export CSV</button><button class="s" data-a="edit">Edit order</button><button class="s d" data-a="del">Delete order</button></div>
+  <div class="row fn" style="gap:6px;margin-bottom:6px">${o.closed?`<button class="s p" data-a="reopen">Reopen order</button>`:`<button class="s p" data-a="scan">📷 Scan item</button><button class="s p" data-a="packAll">✔ Pack all</button><button class="s p" data-a="mkpo">🛒 Order shortage</button><button class="s" data-a="close">Close order</button>`}<button class="s" data-a="print">🖨 Print</button><button class="s" data-a="labels">${(()=>{const bx=o.boxes||[];return'🏷 Box labels'+(bx.length?` (${bx.filter(x=>x.loaded).length}/${bx.length} loaded)`:'')})()}</button><button class="s" data-a="csv">Export CSV</button><button class="s" data-a="edit">Edit order</button><button class="s d" data-a="del">Delete order</button></div>
   <div class="chips">${[['all','All',''],['ready','In stock','ok'],['short','Short','bad'],['done','Packed','ok']].map(([k,t,c])=>`<button class="${c} ${packF===k?'on':''}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div>${searchBox('Search item in this order',packLQ)}</div>
   <div class="card lst">${NOHIT}<table class="cards pk"><thead><tr><th>Item</th><th class="n">Order</th><th class="n">Stock</th><th class="n">Packed</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
  }
@@ -403,13 +434,14 @@ function vPack(){
   scan:()=>scan(c=>{const k=byBarcode(c);if(!k)return toast('Barcode not linked to any item. Link it in Stock Balance or when receiving.');const P=plan(),l=o.lines.find(x=>P[x.id]?.parts.some(p=>p.k===k&&p.need>0));if(!l)return toast(`${iname(k)} is not outstanding on this order`);pickDlg(o,l.id)}),
   packAll:async()=>{if(!await ask('Deduct all available stock (earliest expiry first) for this order?'))return;const P=plan();let n=0;o.lines.forEach(l=>{const p=P[l.id];if(!p)return;p.alloc.forEach(a=>{const lot=DB.lots.find(x=>x.id===a.lotId);lot.qty=r3(lot.qty-a.qty);l.picks.push({...a});move('PACK',a.k,-a.qty,lot,o.po)});if(p.alloc.length)n++});save();render();toast(`${n} items picked`)},
   mkpo:()=>poDlg(o),
+  labels:()=>labelDlg(o),
   close:async()=>{const n=o.lines.filter(l=>packedQty(l)<l.qty).length;if(n&&!await ask(`${n} items are not fully packed. Close anyway?`))return;o.closed=true;save();render()},
   reopen:()=>{o.closed=false;save();render()},
   print:()=>printPacking(o),
   csv:()=>{const P=plan();download(`packing-${o.po.replace(/\W+/g,'-')}.csv`,csv([['No','Category','Particular','Ordered','Unit','Packed','Available','Short','Lots picked (qty@expiry)'],...o.lines.map(l=>[l.no,l.cat,l.name,l.qty,l.unit,packedQty(l),P[l.id]?.avail??'',P[l.id]?.short??'',l.picks.map(a=>`${isMatched(l)?iname(pickKey(l,a))+' ':''}${a.qty}@${a.expiry||'-'}`).join('; ')])]))},
   edit:()=>{draft=JSON.parse(JSON.stringify(o));draft.editing=o.id;draft.warn=[];render()},
   del:async()=>{if(!await ask('Delete this order? Picked stock will be returned.'))return;if(!o.closed)o.lines.forEach(l=>unpick(o,l));else if(!await ask('This order is closed. Delete the record only (stock is NOT returned)?'))return;DB.orders=DB.orders.filter(x=>x!==o);curOrder=null;save();render()}
- },{manual:'pack.edit',sample:'pack.edit',close:'pack.edit',reopen:'pack.edit',edit:'pack.edit',del:'pack.edit',pick:'pack.pick',undo:'pack.pick',link:'pack.pick',unmatch:'pack.pick',scan:'pack.pick',packAll:'pack.pick',mkpo:'po.create'});
+ },{manual:'pack.edit',sample:'pack.edit',close:'pack.edit',reopen:'pack.edit',edit:'pack.edit',del:'pack.edit',pick:'pack.pick',undo:'pack.pick',link:'pack.pick',unmatch:'pack.pick',scan:'pack.pick',packAll:'pack.pick',mkpo:'po.create',labels:'pack.pick'});
  if(!o)return wireSearch(v=>packQ=v,()=>listSearch(packQ));
  /* a category heading shows only when one of its items does */
  wireSearch(v=>packLQ=v,()=>{let n=0,cat=null,any=false;const close=()=>{if(cat)cat.hidden=!any};
@@ -731,19 +763,19 @@ function vPO(){
   bind({new:()=>poDlg(null),sups:()=>{poView='sup';render()},open:id=>{curPO=id;poF='all';poLQ='';render()}},{new:'po.create'});
   return wireSearch(v=>poQ=v,()=>listSearch(poQ));
  }
- const[st,c]=poStatus(p),tot=total(p),live=isOpen(p),n={all:p.lines.length,wait:p.lines.filter(l=>poOutstanding(l)>0).length};n.done=n.all-n.wait;
+ const[st,c]=poStatus(p),tot=total(p),live=isOpen(p),recvOk=!p.closed&&can('po.receive'),n={all:p.lines.length,wait:p.lines.filter(l=>poOutstanding(l)>0).length};n.done=n.all-n.wait;
  $('#main').innerHTML=`<div class="card top"><div class="hd" style="margin-bottom:8px"><button class="s" data-a="back">← All PO</button><b>${esc(p.no)}</b>${p.vessel?`<b class="vs">🚢 ${esc(p.vessel)}</b>`:''}<span>${esc(supName(p.supplierId))} · ${dmy(p.date)}${p.needBy?` · Deliver by <b>${dmy(p.needBy)}</b>`:''}${tot?' · RM '+money(tot):''}</span><span class="tag ${c} end">${st}</span></div>
- ${poHold(p)}${live&&can('po.receive')?`<div class="row" style="gap:6px;margin-bottom:6px"><div class="g"><input id="dono" placeholder="Supplier DO / invoice no" aria-label="Supplier DO or invoice number"></div><button class="s p" data-a="ok">✔ Confirm receipt</button></div>`:''}
- <div class="row fn" style="gap:6px">${live?'<button class="s p" data-a="scan">📷 Scan barcode</button>':''}<button class="s" data-a="print">🖨 Print / PDF</button>${live?`<button class="s d" data-a="close">${p.lines.some(l=>l.received)?'Close balance':'Cancel PO'}</button>`:''}</div>
+ ${poHold(p)}${recvOk?`<div class="row" style="gap:6px;margin-bottom:6px"><div class="g"><input id="dono" placeholder="Supplier DO / invoice no" aria-label="Supplier DO or invoice number"></div><button class="s p" data-a="ok">✔ Confirm receipt</button></div>`:''}
+ <div class="row fn" style="gap:6px">${!p.closed?'<button class="s p" data-a="scan">📷 Scan barcode</button>':''}<button class="s" data-a="print">🖨 Print / PDF</button>${live?`<button class="s d" data-a="close">${p.lines.some(l=>l.received)?'Close balance':'Cancel PO'}</button>`:''}</div>
  <div class="chips" style="grid-template-columns:repeat(3,1fr);margin-bottom:0">${[['all','All',''],['wait',p.closed?'Not received':'Waiting','warn'],['done','Received','ok']].map(([k,t,cl])=>`<button class="${cl}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div>${searchBox('Search item or barcode on this PO',poLQ)}</div>
- <div class="card lst">${NOHIT}${p.lines.map((l,i)=>{const w=poOutstanding(l),entry=live&&w>0&&can('po.receive'),tag=w<=0?'<span class="tag ok">✔ Received</span>':p.closed?'<span class="tag bad">Not received</span>':`<span class="tag warn">Waiting ${fq(w)}</span>`;
-  const head=`<div class="hd"><b>${i+1}. ${esc(l.name)}</b><span class="end">Order <b>${fq(l.qty)} ${esc(l.unit)}</b> · Received <b>${fq(l.received)}</b>${l.price==null?'':' · RM <b>'+money(l.price)+'</b>'}</span>${tag}</div>`;
-  return`<div class="rline ${w>0?'wait':'done'}${entry?' rl':''}" ${entry?`data-l="${l.id}"`:''} data-q="${qText([(i+1)+'.',l.name,...(DB.items[l.k]?.barcodes||[])])}">${head}${entry?`<div class="lots">${lotRow()}</div><p class="row" style="margin:8px 0 0"><button class="s" data-a="split" data-id="${l.id}">➕ Expiry date</button><span class="g bcl">${DB.items[l.k]?.barcodes.length?'Barcode: '+DB.items[l.k].barcodes.map(esc).join(', '):''}</span><button class="s" data-a="bc" data-id="${l.id}">Add barcode</button></p>`:''}</div>`}).join('')}</div>`;
+ <div class="card lst">${NOHIT}${p.lines.map((l,i)=>{const w=poOutstanding(l),ov=r3(l.received-l.qty),entry=recvOk,tag=w<=0?'<span class="tag ok">✔ Received</span>'+(ov>0?`<span class="tag bad">+${fq(ov)} over PO</span>`:''):p.closed?'<span class="tag bad">Not received</span>':`<span class="tag warn">Waiting ${fq(w)}</span>`;
+  const head=`<div class="hd"><b>${i+1}. ${esc(l.name)}</b><span class="end">Order <b>${fq(l.qty)} ${esc(l.unit)}</b> · Received <b>${fq(l.received)}</b>${ov>0?` (<b>+${fq(ov)}</b> over)`:''}${l.price==null?'':' · RM <b>'+money(l.price)+'</b>'}</span>${tag}</div>`;
+  return`<div class="rline ${w>0?'wait':'done'}${entry?' rl':''}" ${entry?`data-l="${l.id}"`:''} data-q="${qText([(i+1)+'.',l.name,...(DB.items[l.k]?.barcodes||[])])}">${head}${entry?(()=>{const body=`<div class="lots">${lotRow()}</div><p class="row" style="margin:8px 0 0"><button class="s" data-a="split" data-id="${l.id}">➕ Expiry date</button><span class="g bcl">${DB.items[l.k]?.barcodes.length?'Barcode: '+DB.items[l.k].barcodes.map(esc).join(', '):''}</span><button class="s" data-a="bc" data-id="${l.id}">Add barcode</button></p>`;return w>0?body:`<details class="xtra"><summary>➕ Receive extra (more than the PO)</summary>${body}</details>`})():''}</div>`}).join('')}</div>`;
  const card=id=>$(`.rl[data-l="${id}"]`),typed=()=>$$('.rl input, #dono').some(i=>i.type==='checkbox'?i.checked:i.value);
  /* filtering only hides lines, so typed quantities are kept */
  const filter=k=>{poF=k;let shown=0;$$('.rline').forEach(e=>{e.hidden=(k!=='all'&&!e.classList.contains(k))||!hit(e,poLQ);if(!e.hidden)shown++});$('#nohit').hidden=!!shown;$$('.chips button').forEach(b=>b.classList.toggle('on',b.dataset.id===k))};
  /* a scanned item is shown even if the search or filter was hiding it */
- const show=id=>{poLQ=$('#find').value='';filter(poF==='done'?'wait':poF);focusLine(id)};
+ const show=id=>{poLQ=$('#find').value='';const c=card(id);if(!c)return;filter(poF==='all'||c.classList.contains(poF)?poF:'all');const d=c.querySelector('details');if(d)d.open=true;focusLine(id)};
  const linked=(x,code)=>{if(linkBarcode(x.k,code)){card(x.id).querySelector('.bcl').textContent='Barcode: '+DB.items[x.k].barcodes.join(', ');return true}};
  filter(poF!=='all'&&!n[poF]?'all':poF);
  wireSearch(v=>poLQ=v,()=>filter(poF));
@@ -756,10 +788,10 @@ function vPO(){
   close:async()=>{if(await ask('No more goods will be received on this PO. Continue?')){p.closed=true;save();render()}},
   split:id=>card(id).querySelector('.lots').insertAdjacentHTML('beforeend',lotRow()),
   bc:id=>{const l=p.lines.find(x=>x.id===id);scan(code=>linked(l,code))},
-  scan:()=>scan(code=>{const k=byBarcode(code);const l=k&&p.lines.find(x=>x.k===k&&poOutstanding(x)>0);
+  scan:()=>scan(code=>{const k=byBarcode(code);const l=k&&(p.lines.find(x=>x.k===k&&poOutstanding(x)>0)||p.lines.find(x=>x.k===k));
     if(l)return show(l.id);
-    if(k)return toast(`${iname(k)} is not outstanding on this PO`);
-    modal(`<h2>New barcode ${esc(code)}</h2><label>Which item is it?</label><select id="bsel">${p.lines.filter(x=>poOutstanding(x)>0).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select><p class="row"><button class="p" id="bOk">Link</button><button data-x>Cancel</button></p>`);
+    if(k)return toast(`${iname(k)} is not on this PO`);
+    modal(`<h2>New barcode ${esc(code)}</h2><label>Which item is it?</label><select id="bsel">${p.lines.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select><p class="row"><button class="p" id="bOk">Link</button><button data-x>Cancel</button></p>`);
     $('#bOk').onclick=()=>{const x=p.lines.find(y=>y.id===$('#bsel').value);if(linked(x,code)){closeModal();show(x.id)}}}),
   ok:async()=>{
    const got=[];
@@ -771,7 +803,7 @@ function vPO(){
    if(!got.length)return await tell('Enter at least one received quantity.');
    const tot={};got.forEach(g=>tot[g.l.id]=r3((tot[g.l.id]||0)+g.q));
    const over=p.lines.filter(l=>tot[l.id]>poOutstanding(l));
-   if(over.length&&!await ask('More than ordered: '+over.map(l=>l.name).join(', ')+'. Accept?'))return;
+   if(over.length&&!await ask('More than the PO'+(p.vessel?' for '+p.vessel:'')+': '+over.map(l=>`${l.name} +${fq(r3(tot[l.id]-poOutstanding(l)))} ${l.unit}`).join(', ')+'. Accept?'))return;
    const ex=got.filter(g=>g.e&&g.e<=today());
    if(ex.length&&!await ask('Expired or expiring today: '+ex.map(g=>g.l.name).join(', ')+'. Receive anyway?'))return;
    const ref=p.no+($('#dono').value.trim()?' / '+$('#dono').value.trim():'');
@@ -1142,9 +1174,87 @@ function doPrint(html,sign){
   fill=Math.max(0,Math.round(fill));
  }catch(e){fill=0}
  box.classList.remove('pm');box.innerHTML=make(fill);window.print()}
-function printPacking(o){let cat=null;doPrint(head('PACKING LIST')+`<table style="margin-bottom:8px"><tr><td>Location: ${esc(o.location)}<br>Vessel: ${esc(o.vessel)}<br>Boat-run: ${esc(o.boat)}<br>Port: ${esc(o.port)}</td><td>Packing no: <b>${esc(o.no||'')}</b><br>Order no: ${esc(o.po)}<br>POB: ${esc(o.pob)}<br>Date order: ${dmy(o.dateOrder)}<br>Date deliver: ${dmy(o.deliver)}</td></tr></table><table><thead><tr><th>No</th><th>Particular</th><th>Ordered</th><th>Unit</th><th>Packed</th><th>Expiry</th><th>Check</th></tr></thead><tbody>${o.lines.map(l=>{let h='';if(l.cat!==cat){cat=l.cat;if(cat)h=`<tr><th colspan="7">${esc(cat)}</th></tr>`}return h+`<tr><td>${esc(l.no)}</td><td>${esc(l.name)}${isMatched(l)?partsOf(l).map(x=>`<br>- ${esc(iname(x.k))}: ${fq(x.qty)} ${esc(l.unit)}`).join(''):''}</td><td class="n">${fq(l.qty)}</td><td>${esc(l.unit)}</td><td class="n">${l.picks.length?fq(packedQty(l)):''}</td><td>${l.picks.map(a=>a.expiry?(isMatched(l)?esc(iname(pickKey(l,a)))+' ':'')+dmy(a.expiry)+' ('+fq(a.qty)+')':'').filter(Boolean).join('<br>')}</td><td></td></tr>`}).join('')}</tbody></table>`,['Packed by','Checked by','Received by'])}
+function printPacking(o){let cat=null;doPrint(head('PACKING LIST')+`<table style="margin-bottom:8px"><tr><td>Location: ${esc(o.location)}<br>Vessel: ${esc(o.vessel)}<br>Boat-run: ${esc(o.boat)}<br>Port: ${esc(o.port)}</td><td>Packing no: <b>${esc(o.no||'')}</b><br>Order no: ${esc(o.po)}<br>POB: ${esc(o.pob)}<br>Date order: ${dmy(o.dateOrder)}<br>Date deliver: ${dmy(o.deliver)}</td></tr></table><table><thead><tr><th>No</th><th>Particular</th><th>Ordered</th><th>Unit</th><th>Packed</th><th>Expiry</th><th>Check</th></tr></thead><tbody>${o.lines.map(l=>{let h='';if(l.cat!==cat){cat=l.cat;if(cat)h=`<tr><th colspan="7">${esc(cat)}</th></tr>`}return h+`<tr><td>${esc(l.no)}</td><td>${esc(l.name)}${isMatched(l)?partsOf(l).map(x=>`<br>- ${esc(iname(x.k))}: ${fq(x.qty)} ${esc(l.unit)}`).join(''):''}${linePOs(o,l,null).filter(x=>x.over).map(x=>`<br><i>${esc(x.no)}: ${esc(x.text)}</i>`).join('')}</td><td class="n">${fq(l.qty)}</td><td>${esc(l.unit)}</td><td class="n">${l.picks.length?fq(packedQty(l)):''}</td><td>${l.picks.map(a=>a.expiry?(isMatched(l)?esc(iname(pickKey(l,a)))+' ':'')+dmy(a.expiry)+' ('+fq(a.qty)+')':'').filter(Boolean).join('<br>')}</td><td></td></tr>`}).join('')}</tbody></table>`,['Packed by','Checked by','Received by'])}
 function printPO(p){const s=DB.suppliers.find(x=>x.id===p.supplierId)||{},tot=p.lines.reduce((a,l)=>a+(l.price||0)*l.qty,0),full=p.lines.every(l=>l.price!=null);
  doPrint(head('PURCHASE ORDER')+`<table style="margin-bottom:8px"><tr><td>To: <b>${esc(s.name)}</b><br>${esc(s.address)}<br>Attn: ${esc(s.contact)} ${esc(s.phone)}<br>${esc(s.email)}</td><td>PO no: <b>${p.no}</b><br>Date: ${dmy(p.date)}<br>Deliver by: ${dmy(p.needBy)}</td></tr></table><table><thead><tr><th>No</th><th>Particular</th><th>Qty</th><th>Unit</th><th>Price (RM)</th><th>Amount (RM)</th></tr></thead><tbody>${p.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.name)}</td><td class="n">${fq(l.qty)}</td><td>${esc(l.unit)}</td><td class="n">${l.price==null?'':money(l.price)}</td><td class="n">${l.price==null?'':money(l.price*l.qty)}</td></tr>`).join('')}${tot?`<tr><th colspan="5">${full?'TOTAL':'SUBTOTAL (priced items only)'}</th><td class="n"><b>${money(tot)}</b></td></tr>`:''}</tbody></table>${p.remarks?`<p>Remarks: ${esc(p.remarks)}</p>`:''}`,['Prepared by','Approved by','Supplier acknowledgement'])}
+
+
+/* ---------- Box labels (A4 sheet of 4 stickers) + QR to tick "loaded into container" ---------- */
+const QRLIB='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+const boxQty=n=>String(r3(n));
+const boxItems=(o,b)=>b.items.map(i=>{const l=o.lines.find(x=>x.id===i.lid);return l?{name:l.name,unit:l.unit,qty:i.qty}:null}).filter(Boolean);
+const boxWhen=b=>b.loadedAt?new Date(b.loadedAt).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+const boxLink=(o,b)=>location.origin+location.pathname+'#box='+o.id+'.'+b.id;
+const boxFrom=t=>{const m=String(t||'').match(/box=([\w-]+)\.([\w-]+)/);return m?{o:m[1],b:m[2]}:null};
+let pendingBox=boxFrom(location.hash);
+function qrSvg(text){const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),m=1;let d='';
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+m} ${r+m}h1v1h-1z`;
+ return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n+2*m} ${n+2*m}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}
+
+function labelDlg(o){
+ const bx=o.boxes||[];
+ modal(`<h2>🏷 Box labels</h2><p class="mut">${esc(o.no||'')} · ${esc(o.vessel||'')} · ${esc(o.po||'')}</p>
+ <p class="row"><button class="p" id="bxPrint" ${bx.length?'':'disabled'}>🖨 Print ticked labels</button><button data-x>Close</button></p>
+ <div id="bxl">${bx.map(b=>{const it=boxItems(o,b);return`<div class="rline ${b.loaded?'done':'wait'}"><div class="hd"><label><input type="checkbox" data-bp="${b.id}" checked> <b>Box ${b.n}</b></label><span class="tag ${b.loaded?'ok':'warn'} end">${b.loaded?'✔ Loaded '+esc(boxWhen(b))+(b.loadedBy?' · '+esc(b.loadedBy):''):'Not loaded'}</span></div>
+  <div class="mut">${it.length} item(s): ${it.map(x=>esc(boxQty(x.qty)+' '+x.unit+' '+x.name)).join(' · ')||'—'}</div>
+  <div class="row" style="gap:6px;margin-top:6px"><button class="s" data-be="${b.id}">Edit items</button><button class="s" data-bl="${b.id}">${b.loaded?'Undo loaded':'Mark loaded'}</button><button class="s d" data-bd="${b.id}">Delete</button></div></div>`}).join('')||'<p>No boxes yet. Add a box and choose the items that go inside.</p>'}</div>
+ <p class="row"><button class="s p" id="bxAdd">➕ Add box</button><button class="s" id="bxScan">📷 Scan label QR to tick loaded</button></p>
+ <label for="bxPos">Start printing at sticker (to reuse a part-used sheet)</label><select id="bxPos"><option value="1">1 · top left</option><option value="2">2 · top right</option><option value="3">3 · bottom left</option><option value="4">4 · bottom right</option></select>`);
+ const d=$('#dlg');
+ $('#bxAdd').onclick=()=>boxEdit(o,'');
+ $('#bxScan').onclick=()=>{closeModal();scan(code=>{const r=boxFrom(code);r?openBox(r):toast('This is not a box label QR code')})};
+ $('#bxPrint').onclick=()=>{const ids=[...d.querySelectorAll('[data-bp]:checked')].map(x=>x.dataset.bp),sel=bx.filter(b=>ids.includes(b.id));
+  if(!sel.length)return toast('Tick at least one box');printLabels(o,sel,+$('#bxPos').value)};
+ d.querySelectorAll('[data-be]').forEach(b=>b.onclick=()=>boxEdit(o,b.dataset.be));
+ d.querySelectorAll('[data-bl]').forEach(b=>b.onclick=()=>{const x=o.boxes.find(y=>y.id===b.dataset.bl);x.loaded=!x.loaded;x.loadedBy=x.loaded?me():'';x.loadedAt=x.loaded?new Date().toISOString():'';save();render();labelDlg(o)});
+ d.querySelectorAll('[data-bd]').forEach(b=>b.onclick=async()=>{const x=o.boxes.find(y=>y.id===b.dataset.bd);if(!await ask(`Delete Box ${x.n}? Its printed label will no longer work.`))return;o.boxes=o.boxes.filter(y=>y!==x);save();render();labelDlg(o)});
+}
+function boxEdit(o,id){
+ const b=(o.boxes||[]).find(x=>x.id===id),inBoxes=l=>r3((o.boxes||[]).filter(x=>x.id!==id).reduce((t,x)=>t+x.items.filter(i=>i.lid===l.id).reduce((a,i)=>a+i.qty,0),0)),
+  mine=l=>b?.items.find(i=>i.lid===l.id),total=l=>packedQty(l)||l.qty;
+ modal(`<h2>${b?'Edit Box '+b.n:'New box'}</h2><p class="mut">Tick the items that go in this box and check the quantity.</p>
+ <input id="bxq" type="search" placeholder="Search item" autocomplete="off" aria-label="Search item">
+ <div id="bxLines">${o.lines.map(l=>{const m=mine(l),od=inBoxes(l);return`<label class="rline ck" data-q="${qText([l.no+'.',l.name])}"><input type="checkbox" data-bi="${l.id}" ${m?'checked':''}><span><b>${esc(l.no)}. ${esc(l.name)}</b><br>Qty <input type="number" class="bq" step="any" min="0" style="width:6em" value="${m?m.qty:Math.max(0,r3(total(l)-od))}"> ${esc(l.unit)} <span class="mut">of ${fq(total(l))}${od?' · '+fq(od)+' already in other boxes':''}</span></span></label>`}).join('')}</div>
+ <p class="row"><button class="p" id="bxSave">Save box</button><button id="bxBack">Back</button></p>`);
+ $('#bxBack').onclick=()=>labelDlg(o);
+ $('#bxq').oninput=e=>{const w=e.target.value.toUpperCase().split(/\s+/).filter(Boolean);$$('#bxLines label').forEach(x=>x.hidden=!w.every(k=>x.dataset.q.includes(esc(k))))};
+ $('#bxSave').onclick=async()=>{
+  const items=[...$$('#bxLines label')].filter(x=>x.querySelector('[data-bi]').checked).map(x=>({lid:x.querySelector('[data-bi]').dataset.bi,qty:r3(x.querySelector('.bq').value)}));
+  if(!items.length)return await tell('Tick at least one item for this box.');
+  if(items.some(i=>!(i.qty>0)))return await tell('Each ticked item needs a quantity above 0.');
+  if(b)b.items=items;else{o.boxes=o.boxes||[];o.boxes.push({id:uid(),n:Math.max(0,...o.boxes.map(x=>x.n))+1,items,loaded:false,loadedBy:'',loadedAt:''})}
+  save();render();labelDlg(o)};
+}
+async function printLabels(o,boxes,start){
+ try{await script(QRLIB)}catch(e){return tell(e.message)}
+ if(typeof qrcode!=='function')return tell('The QR code library did not load. Check the internet connection and try again.');
+ const N=o.boxes.length,cells=Array(Math.max(0,start-1)).fill(null);
+ boxes.forEach(b=>{const it=boxItems(o,b),pages=Math.max(1,Math.ceil(it.length/10)),qr=qrSvg(boxLink(o,b));
+  for(let p=0;p<pages;p++)cells.push({b,qr,items:it.slice(p*10,p*10+10),part:pages>1?` (${p+1}/${pages})`:''})});
+ const label=c=>{if(!c)return'<div class="lb"></div>';
+  const rows=Array.from({length:10},(_,i)=>{const x=c.items[i];return`<div class="r"><span class="cb"></span><span class="tx">${x?`<b>${esc(boxQty(x.qty))} ${esc(x.unit)}</b> ${esc(x.name)}`:''}</span></div>`}).join('');
+  return`<div class="lb"><div class="fr"><div class="in"><div class="hh"><div class="logo">FSe</div><div class="hr"><div class="bar">Packing Slip</div><div class="cg"><b>Consignee:</b><div>${esc(o.vessel||'')}<small>${esc([o.location,o.port].filter(Boolean).join(' · '))}</small></div></div></div></div>
+   <div class="rw">${rows}</div>
+   <div class="ft"><div class="fl"><span>Pack &amp; Chk by:</span><span>Date: ${dmy(today())}</span><span>Ref #: ${esc(o.no||o.po||'')} · BOX ${c.b.n}/${N}${esc(c.part)}</span><span>Notes: ${esc(o.po||'')}</span></div><div class="qr">${c.qr}Scan = loaded</div></div></div></div></div>`};
+ let h='';for(let i=0;i<cells.length;i+=4)h+=`<div class="sh">${[0,1,2,3].map(j=>label(cells[i+j])).join('')}</div>`;
+ closeModal();$('#print').innerHTML=h;window.print();
+}
+/* a scanned label QR: show the box and tick it as loaded */
+async function openBox(r){
+ if(!session)return;
+ const find=()=>{const o=DB.orders.find(x=>x.id===r.o);return[o,o?.boxes?.find(x=>x.id===r.b)]};
+ let[o,b]=find();
+ if(!b){try{await pull(true)}catch(e){}[o,b]=find()}
+ if(!b)return tell('This box was not found. Press Sync and scan the label again. If the box was deleted, print its label again.');
+ tab='pack';curOrder=o.id;render();
+ const it=boxItems(o,b),list=`<ul style="margin:6px 0;padding-left:20px;text-align:left">${it.map(x=>`<li>${esc(boxQty(x.qty)+' '+x.unit+' '+x.name)}</li>`).join('')}</ul>`,head=`${o.no||o.po} · ${o.vessel||''}\nBox ${b.n} of ${o.boxes.length}`;
+ if(!can('pack.pick'))return tell(head+'\nYour account cannot tick boxes as loaded.');
+ if(b.loaded){if(await ask(head+`\nAlready loaded ${boxWhen(b)}${b.loadedBy?' by '+b.loadedBy:''}. Undo this?`,'Keep loaded',list)){b.loaded=false;b.loadedBy='';b.loadedAt='';save();render();toast('Box '+b.n+' set to not loaded')}return}
+ if(!await ask(head+'\nConfirm this box is loaded into the container?','Cancel',list))return;
+ b.loaded=true;b.loadedBy=me();b.loadedAt=new Date().toISOString();save();render();
+ const left=o.boxes.filter(x=>!x.loaded).length;toast(left?`✔ Box ${b.n} loaded · ${left} box(es) left`:'✔ All boxes loaded');
+}
+addEventListener('hashchange',()=>{const r=boxFrom(location.hash);if(r&&session){history.replaceState(null,'',location.pathname+location.search);openBox(r)}});
 
 /* ---------- Phone side menu: mirrors the page's function buttons ---------- */
 function menuItems(){
@@ -1451,6 +1561,7 @@ async function start(){
  }
  render();
  if(pending){setState('⟳ Saving…');kick(0)}else{setState('✔ Saved');if(c)pull()}
+ if(pendingBox){const r=pendingBox;pendingBox=null;history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>openBox(r),300)}
  if(session.role==='admin'&&!session.code)tell('Security upgrade needed: open Users > "Replace token and setup QR code".');
 }
 function signOut(){session=null;pending=false;clearTimeout(timer);store.del(SKEY);store.del(CKEY);location.reload()}
