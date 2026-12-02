@@ -113,6 +113,13 @@ fieldset.perm label{display:flex;align-items:center;gap:8px;font-size:13px;margi
 fieldset.perm label.sub{padding-left:24px;font-weight:500}
 fieldset.perm input{width:22px;height:22px;flex:none}
 #find{margin-top:12px;background:#fff}.top:not(.card)>#find{margin:0 0 10px}
+#ask{width:min(420px,92vw)}#ask .msg{white-space:pre-line;overflow-wrap:anywhere;font-size:15px;margin:10px 0 16px}#ask button{min-width:96px;min-height:44px}
+.qr{display:block;width:min(260px,100%);margin:8px auto;border:1px solid #9db6c4;border-radius:8px}.key{font:700 16px monospace;overflow-wrap:anywhere;user-select:all}#ask details{margin-bottom:12px}
+.ck{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.ck input{width:22px;height:22px;flex:none;margin:2px 0 0}.rem{display:flex;gap:10px;align-items:center;margin:10px 0;font-weight:600;color:inherit}.rem[hidden]{display:none}.rem input{width:22px;height:22px;flex:none;margin:0}.mph{display:none}.mdk{display:inline-block;margin-left:8px;vertical-align:middle}
+.polist{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.pochip{font-size:12px;font-weight:700;padding:3px 10px;min-height:0;border-radius:99px;border:1px solid #14824a;background:#dcf2e4;color:#0d5c34}
+.pochip.wait{border-color:#d58f00;background:#fff0c2;color:#6b4a00}
+@media screen and (max-width:700px){.mdk{display:none}.mph{display:inline}}
 #fab,#side{display:none}
 @media screen and (max-width:700px){
  .fn,#tools button{display:none!important}
@@ -130,12 +137,17 @@ button.ol{display:block;width:100%;text-align:left;min-height:0;padding:8px 12px
 button.ol b{font-size:14px}
 .hd,button.ol.hd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
 .hd .end{margin-left:auto}
-#print{display:none}
+#print{display:none;font-size:12px}
+#print.pm{display:block;position:absolute;left:-10000px;top:0;width:210mm;background:#fff}
+#print .pg{width:100%;border-collapse:collapse}#print .pg>*>tr>td{border:0;padding:0 10mm}#print .pg>tbody>tr{break-inside:auto}#print .gap{height:10mm}
+/* separate borders: every cell draws its right and bottom line, so no line goes missing at a page break */
+#print table:not(.pg){font-size:11px;border-collapse:separate;border-spacing:0;border-top:1px solid #333;border-left:1px solid #333}
+#print table:not(.pg) th,#print table:not(.pg) td{border:0;border-right:1px solid #333;border-bottom:1px solid #333;padding:2px 5px;color:#000}
+#print h1{font-size:18px;text-align:center;margin:0}#print .c{text-align:center}
+#print .signw{break-inside:avoid;padding-top:14mm}.sign{display:flex;justify-content:space-between;gap:30px}.sign div{flex:1;border-top:1px solid #000;padding-top:4px}
 @media print{
+ @page{size:A4;margin:0}
  body{background:#fff;font-size:12px;height:auto;overflow:visible;display:block}header,nav,main,#toast,dialog{display:none!important}#print{display:block}
- #print table{font-size:11px}#print th,#print td{border:1px solid #333;padding:2px 5px}#print th{color:#000}
- #print h1{font-size:18px;text-align:center;margin:0}#print .c{text-align:center}
- .sign{display:flex;justify-content:space-between;margin-top:45px;gap:30px}.sign div{flex:1;border-top:1px solid #000;padding-top:4px}
  thead{display:table-header-group}tr{break-inside:avoid}
 }
 </style>
@@ -149,13 +161,14 @@ button.ol b{font-size:14px}
 <div class="row"><div class="g"><label>Barcode</label><input id="scanText" inputmode="numeric"></div></div></dialog>
 <button id="fab" aria-haspopup="dialog" hidden><span aria-hidden="true">☰</span>Menu</button>
 <dialog id="side" aria-label="Menu"></dialog>
+<dialog id="ask" aria-label="Message"></dialog>
 <dialog id="busy"><p id="busyMsg"></p></dialog>
 <div id="toast"></div>
 <div id="print"></div>
 
 <script>
 "use strict";
-const blank=()=>({items:{},lots:[],moves:[],orders:[],suppliers:[],pos:[],approvals:[],petty:[],access:{},seq:1,company:{name:'FU SHENG OFFSHORE SUPPLY SDN BHD',address:'LOT1890, 2ND FLOOR, JALAN MS2/1, MARINA SQUARE 2, MARINA PARKCITY,\nJALAN TEMENGGONG DATUK OYONG LAWAI JAU,\n98000 MIRI, SARAWAK'}});
+const blank=()=>({items:{},lots:[],moves:[],orders:[],suppliers:[],pos:[],approvals:[],petty:[],pettySums:[],access:{},seq:1,company:{name:'FU SHENG OFFSHORE SUPPLY SDN BHD',address:'LOT1890, 2ND FLOOR, JALAN MS2/1, MARINA SQUARE 2, MARINA PARKCITY,\nJALAN TEMENGGONG DATUK OYONG LAWAI JAU,\n98000 MIRI, SARAWAK'}});
 let DB=blank();
 let packF='all',tab='pack',curOrder=null,draft=null,stockQ='',stockF='all';
 
@@ -178,9 +191,20 @@ function item(name,unit){const k=keyOf(name,unit);if(!DB.items[k])DB.items[k]={n
 const iname=k=>DB.items[k]?.name||k.split('|')[0], iunit=k=>DB.items[k]?.unit||k.split('|')[1];
 const byBarcode=c=>Object.keys(DB.items).find(k=>DB.items[k].barcodes.includes(c));
 const toastEl=$('#toast');
-function toast(m){const t=toastEl;const top=['#scanDlg','#dlg'].map(s=>$(s)).find(d=>d.open);(top||document.body).appendChild(t);t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3500)}
+function toast(m){const t=toastEl;const top=['#ask','#scanDlg','#dlg'].map(s=>$(s)).find(d=>d.open);(top||document.body).appendChild(t);t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3500)}
 function modal(html){const d=$('#dlg');d.innerHTML=html;{const x=d.querySelector('[data-x]'),bar=x&&x.closest('.row,p');if(bar&&bar.parentElement===d){bar.classList.add('wbar');d.prepend(bar)}}if(!d.open)d.showModal();d.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>d.close())}
 const closeModal=()=>$('#dlg').close();
+/* Questions and messages in the app's own window: the browser's pop-ups show the web address. */
+let askChain=Promise.resolve();
+function ask(msg,cancel='Cancel',extra=''){
+ const show=()=>new Promise(done=>{const d=$('#ask');let yes=false;
+  d.innerHTML=`<h2>Fu Sheng Store</h2><p class="msg"></p>${extra}<div class="row"><button class="p" id="askOk" autofocus>OK</button>${cancel?`<button id="askNo">${cancel}</button>`:''}</div>`;
+  d.querySelector('.msg').textContent=msg;
+  d.querySelector('#askOk').onclick=()=>{yes=true;d.close()};if(cancel)d.querySelector('#askNo').onclick=()=>d.close();
+  d.onclose=()=>done(yes);d.showModal()});
+ return askChain=askChain.then(show);
+}
+const tell=msg=>ask(msg,'');
 function download(name,text,type='text/csv'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 const csv=rows=>'﻿'+rows.map(r=>r.map(v=>{let s=String(v??'');if(/^[=+\-@]/.test(s)&&isNaN(s))s="'"+s;return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s}).join(',')).join('\r\n');
 function move(type,k,qty,lot,ref){DB.moves.push({ts:new Date().toISOString(),type,k,qty:r3(qty),expiry:lot?.expiry||'',ref:ref||'',by:me()})}
@@ -193,6 +217,8 @@ const pickKey=(l,p)=>p.k||l.k, pickQty=p=>p.qty*(p.per||1);
 const packedQty=l=>r3(l.picks.reduce((s,p)=>s+pickQty(p),0));
 const ownKey=l=>keyOf(l.name,l.unit);
 const isMatched=l=>!!l.parts?.length||l.k!==ownKey(l);
+/* A remembered name: the stock item that an order name and unit should use on new orders. Kept on the ordered item. */
+function aliasOf(own){const a=DB.items[own]?.alias;return a&&a.k!==own&&DB.items[a.k]?a:null}
 /* Stock items that supply a line. Anything not given to a chosen item stays with the ordered item. */
 function partsOf(l){
  if(!l.parts?.length)return[{k:l.k,per:1,qty:l.qty}];
@@ -201,33 +227,60 @@ function partsOf(l){
  return out;
 }
 const poOutstanding=l=>Math.max(0,r3(l.qty-l.received));
-/* Shares stock and incoming PO quantity between open orders, earliest delivery first. */
+/* Goods bought on a PO made from a packing list are held for that list (lot.res = order id), unless the PO was made for general stock.
+   Whatever the list does not need is shared again, and a hold ends by itself when the list is closed or deleted. */
+function poOrder(p){
+ if(p.forStock)return null;
+ const m=p.orderId?DB.orders.filter(o=>o.id===p.orderId):p.ref?DB.orders.filter(o=>o.po===p.ref&&(o.vessel||'')===(p.vessel||'')):[];
+ return m.length===1&&!m[0].closed?m[0]:null;
+}
+const dueFrom=o=>o.deliver&&o.deliver>today()?o.deliver:today();
+/* what a line still needs from each stock item, in order units */
+function needsOf(ln){
+ let lineLeft=Math.max(0,r3(ln.qty-packedQty(ln)));
+ return partsOf(ln).map(pt=>{
+  const done=ln.picks.filter(p=>pickKey(ln,p)===pt.k).reduce((s,p)=>s+pickQty(p),0);
+  const need=Math.max(0,r3(Math.min(pt.qty-done,lineLeft)));lineLeft=r3(lineLeft-need);
+  return{...pt,need}});
+}
+/* Shares stock and incoming PO quantity: each list's own goods first, then the rest by earliest delivery. */
 function plan(){
  const lots=DB.lots.filter(l=>l.qty>0).sort(fefo).map(l=>({...l}));
- const inc={};DB.pos.filter(p=>!p.closed).forEach(p=>p.lines.forEach(l=>inc[l.k]=r3((inc[l.k]||0)+poOutstanding(l))));
- const out={};
+ const inc=DB.pos.filter(p=>!p.closed).flatMap(p=>{const o=poOrder(p)?.id;return p.lines.map(l=>({po:p.id,o,k:l.k,left:poOutstanding(l)}))}).filter(x=>x.left>0);
+ const out={},jobs=[];
  DB.orders.filter(o=>!o.closed).sort((a,b)=>(a.deliver||'9999').localeCompare(b.deliver||'9999')||a.created.localeCompare(b.created)).forEach(o=>{
-  const minDate=o.deliver&&o.deliver>today()?o.deliver:today();
   o.lines.forEach(ln=>{
-   let lineLeft=Math.max(0,r3(ln.qty-packedQty(ln)));
-   const parts=partsOf(ln).map(pt=>{
-    const done=ln.picks.filter(p=>pickKey(ln,p)===pt.k).reduce((s,p)=>s+pickQty(p),0);
-    const need=Math.max(0,r3(Math.min(pt.qty-done,lineLeft)));lineLeft=r3(lineLeft-need);
-    let left=need;const alloc=[];
-    for(const l of lots){if(left<=0)break;if(l.k!==pt.k||l.qty<=0||(l.expiry&&l.expiry<minDate))continue;
-     /* stock in another unit is taken in whole units */
-     const q=r3(Math.min(l.qty,pt.per===1?left:Math.ceil(left/pt.per-1e-6)));l.qty=r3(l.qty-q);left=Math.max(0,r3(left-q*pt.per));alloc.push({lotId:l.id,expiry:l.expiry,qty:q,k:pt.k,per:pt.per})}
-    const onPO=r3(Math.min(left,(inc[pt.k]||0)*pt.per));inc[pt.k]=r3((inc[pt.k]||0)-onPO/pt.per);
-    return{k:pt.k,per:pt.per,qty:pt.qty,need,avail:r3(need-left),short:left,onPO,toOrder:r3(left-onPO),alloc}});
-   const sum=f=>r3(parts.reduce((s,p)=>s+p[f],0));
-   out[ln.id]={need:sum('need'),avail:sum('avail'),short:sum('short'),onPO:sum('onPO'),toOrder:sum('toOrder'),alloc:parts.flatMap(p=>p.alloc),parts};
-  })});
+   const parts=needsOf(ln).map(x=>({k:x.k,per:x.per,qty:x.qty,need:x.need,left:x.need,onPO:0,alloc:[]}));
+   out[ln.id]={parts};parts.forEach(pt=>jobs.push({o,pt}))})});
+ const fromStock=own=>jobs.forEach(({o,pt})=>{
+  for(const l of lots){if(pt.left<=0)break;if(l.k!==pt.k||l.qty<=0||(l.expiry&&l.expiry<dueFrom(o))||(own&&l.res!==o.id))continue;
+   /* stock in another unit is taken in whole units */
+   const q=r3(Math.min(l.qty,pt.per===1?pt.left:Math.ceil(pt.left/pt.per-1e-6)));l.qty=r3(l.qty-q);pt.left=Math.max(0,r3(pt.left-q*pt.per));
+   pt.alloc.push({lotId:l.id,expiry:l.expiry,qty:q,k:pt.k,per:pt.per,...(own&&{held:1})})}});
+ const fromPO=own=>jobs.forEach(({o,pt})=>{
+  for(const e of inc){if(pt.left<=0)break;if(e.k!==pt.k||e.left<=0||(own&&e.o!==o.id))continue;
+   const q=r3(Math.min(pt.left,e.left*pt.per));e.left=Math.max(0,r3(e.left-q/pt.per));pt.left=Math.max(0,r3(pt.left-q));pt.onPO=r3(pt.onPO+q)}});
+ fromStock(true);fromStock(false);
+ jobs.forEach(({pt})=>{pt.short=pt.left;pt.avail=r3(pt.need-pt.left)});
+ fromPO(true);fromPO(false);
+ jobs.forEach(({pt})=>{pt.toOrder=pt.left;delete pt.left});
+ for(const id in out){const parts=out[id].parts,sum=f=>r3(parts.reduce((s,p)=>s+p[f],0));
+  out[id]={need:sum('need'),avail:sum('avail'),short:sum('short'),onPO:sum('onPO'),toOrder:sum('toOrder'),alloc:parts.flatMap(p=>p.alloc),parts}}
  return out;
 }
-/* Deduct qty from lots, earliest expiry first. */
-function takeFEFO(k,qty,minDate,type,ref){let left=r3(qty);const picks=[];
- for(const l of lotsOf(k)){if(left<=0)break;if(l.expiry&&l.expiry<minDate)continue;const q=r3(Math.min(l.qty,left));l.qty=r3(l.qty-q);left=r3(left-q);picks.push({lotId:l.id,expiry:l.expiry,qty:q});move(type,k,-q,l,ref)}
- return picks}
+/* lot id -> {qty, by:{list no: qty}} of stock held for lists, leaving out one list if given */
+function holds(P,except){
+ const m=new Map();
+ DB.orders.forEach(o=>{if(o.id!==except)o.lines.forEach(l=>(P[l.id]?.alloc||[]).forEach(a=>{if(!a.held)return;const h=m.get(a.lotId)||{qty:0,by:{}},n=o.no||o.po;h.qty=r3(h.qty+a.qty);h.by[n]=r3((h.by[n]||0)+a.qty);m.set(a.lotId,h)}))});
+ return m;
+}
+/* Deduct qty from stock: this list's own held goods first, then free stock, then (after the person agreed) stock held for others; earliest expiry first. */
+function takeFEFO(k,qty,minDate,type,ref,own='',kept=new Map()){
+ const lots=lotsOf(k).filter(l=>!(l.expiry&&l.expiry<minDate)),got=new Map();let left=r3(qty);
+ for(const max of [l=>l.res===own&&own?l.qty:0,l=>r3(l.qty-(kept.get(l.id)?.qty||0)),l=>l.qty])
+  for(const l of lots){if(left<=0)break;const q=r3(Math.min(max(l),l.qty,left));if(!(q>0))continue;l.qty=r3(l.qty-q);left=r3(left-q);got.set(l,r3((got.get(l)||0)+q))}
+ return[...got].map(([l,q])=>{move(type,k,-q,l,ref);return{lotId:l.id,expiry:l.expiry,qty:q}});
+}
 function addLot(k,qty,expiry,ref,batch){const l={id:uid(),k,qty:r3(qty),expiry:expiry||'',received:today(),ref:ref||'',batch:batch||''};DB.lots.push(l);return l}
 
 /* ---------- permissions: the admin ticks what each user may do ---------- */
@@ -246,10 +299,29 @@ const tabOk=k=>k==='acc'?can('ap.view')||can('petty.view'):can(k+'.view');
 
 /* ---------- navigation ---------- */
 const TABS=[['pack','Packing List','📋'],['po','Purchase','🛒'],['acc','Account','💰'],['stock','Stock','📦']];
-const nextPL=()=>'PL-'+String(Math.max(0,...DB.orders.map(o=>+String(o.no||'').replace(/\D/g,'')||0))+1).padStart(4,'0');
+/* Numbers look like FSPO/2612/0001 (PO), FSPL/2612/0001 (packing list), FSPC/2612/0001 (petty cash summary): year+month, then a count that restarts each month. */
+const ymOf=d=>{d=/^\d{4}-\d\d/.test(d||'')?d:today();return d.slice(2,4)+d.slice(5,7)};
+function nextNo(prefix,nos,date){const p=`${prefix}/${ymOf(date)}/`,mx=Math.max(0,...nos.filter(n=>String(n||'').startsWith(p)).map(n=>+String(n).slice(p.length)||0));return p+String(mx+1).padStart(4,'0')}
+const nextPL=()=>nextNo('FSPL',DB.orders.map(o=>o.no));
 function ensureNos(){const miss=DB.orders.filter(o=>!o.no);if(!miss.length)return;miss.sort((a,b)=>String(a.created).localeCompare(String(b.created))).forEach(o=>o.no=nextPL());if(typeof save==='function')save()}
+/* One-time (admin device): old numbers such as PO-0001, PL-0003 or FSPO-2611-001 become the new format, oldest first, and every record that quotes them follows. */
+const okNo=(p,n)=>new RegExp('^'+p+'/\\d{4}/\\d+$').test(n||'');
+function migrateNos(){
+ if(typeof session==='undefined'||!session||session.role!=='admin')return;
+ if(!DB.pos.some(p=>!okNo('FSPO',p.no))&&!DB.orders.some(o=>o.no&&!okNo('FSPL',o.no)))return;
+ const renum=(arr,prefix,when)=>{const map={},cnt={};
+  arr.forEach(x=>{if(okNo(prefix,x.no)){const[,m,n]=x.no.split('/');cnt[m]=Math.max(cnt[m]||0,+n)}});
+  [...arr].sort((a,b)=>when(a).localeCompare(when(b))).forEach(x=>{if(!x.no||okNo(prefix,x.no))return;
+   const m=ymOf(when(x));cnt[m]=(cnt[m]||0)+1;const nn=`${prefix}/${m}/${String(cnt[m]).padStart(4,'0')}`;map[x.no]=nn;x.no=nn});
+  return map};
+ const pm=renum(DB.pos,'FSPO',p=>p.date||'');
+ renum(DB.orders,'FSPL',o=>o.created?new Date(new Date(o.created)-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10):'');
+ const fix=r=>{if(typeof r!=='string')return r;const[h,...t]=r.split(' / ');return pm[h]?[pm[h],...t].join(' / '):r};
+ DB.moves.forEach(m=>m.ref=fix(m.ref));DB.lots.forEach(l=>l.ref=fix(l.ref));DB.approvals.forEach(a=>{if(pm[a.poNo])a.poNo=pm[a.poNo]});
+ if(typeof save==='function')save();
+}
 function render(){
- ensureNos();
+ ensureNos();migrateNos();
  if(draft&&!can('pack.edit'))draft=null;
  if(typeof session!=='undefined'&&session)$('#bBackup').hidden=!can('backup');
  const mine=TABS.filter(t=>tabOk(t[0]));
@@ -273,6 +345,18 @@ function wireSearch(set,apply){const i=$('#find');if(!i)return;i.oninput=()=>{se
 function listSearch(q){let n=0;$$('#main button.ol').forEach(b=>{b.hidden=!hit(b,q);if(!b.hidden)n++});if($('#nohit'))$('#nohit').hidden=!!n}
 
 /* ---------- Packing list ---------- */
+/* PO numbers for a packing line: POs made for this order, plus any open PO whose goods this line is waiting on */
+function linePOs(o,l,P){
+ const keys=new Set([l.k,...partsOf(l).map(x=>x.k)]),coming=new Set((P?.parts||[]).filter(x=>x.onPO>0).map(x=>x.k));
+ return DB.pos.flatMap(p=>{
+  const hit=p.lines.filter(x=>keys.has(x.k));if(!hit.length)return[];
+  const mine=p.orderId?p.orderId===o.id:!!p.ref&&p.ref===o.po&&(p.vessel||'')===(o.vessel||'');
+  if(p.closed&&!hit.some(x=>x.received>0))return[];
+  if(!mine&&!(!p.closed&&hit.some(x=>coming.has(x.k)&&poOutstanding(x)>0)))return[];
+  const wait=p.closed?[]:hit.filter(x=>poOutstanding(x)>0);
+  return[{id:p.id,no:p.no,wait:wait.length>0,text:wait.length?'waiting '+wait.map(x=>`${fq(poOutstanding(x))} ${x.unit}`).join(' + '):hit.every(x=>poOutstanding(x)<=0)?'received':'closed'}];
+ });
+}
 function vPack(){
  if(draft)return vDraft();
  if(!DB.orders.some(o=>o.id===curOrder))curOrder=null;
@@ -288,11 +372,14 @@ function vPack(){
   info.filter(x=>packF==='all'||x.g===packF).forEach(({l,pk,p,g})=>{
    const st=g==='done'?'<span class="tag ok">✔ Packed</span>':o.closed?'<span class="tag bad">Not complete</span>':g==='ready'?'<span class="tag ok">In stock</span>':p.toOrder<=0?`<span class="tag warn">Short ${fq(p.short)} · on PO</span>`:`<span class="tag bad">Short ${fq(p.short)}</span>`;
    if(l.cat!==cat){cat=l.cat;if(cat)rows+=`<tr class="cat"><td colspan="6">${esc(cat)}</td></tr>`}
-   const named=isMatched(l),line=(w,a)=>`${w} ${named?esc(iname(a.k||l.k))+' ':''}${fq(a.qty)}${named?' '+esc(iunit(a.k||l.k)):''} · ${a.expiry?'exp '+dmy(a.expiry):'no expiry'}`;
+   const named=isMatched(l),line=(w,a)=>`${w} ${named?esc(iname(a.k||l.k))+' ':''}${fq(a.qty)}${named?' '+esc(iunit(a.k||l.k)):''} · ${a.expiry?'exp '+dmy(a.expiry):'no expiry'}${a.held?' · 🔒 held for this list':''}`;
    const lots=[...l.picks.map(a=>line('✔',a)),...(o.closed?[]:p.alloc.map(a=>line('Take',a)))].join('<br>');
-   const chosen=named?partsOf(l).map(x=>`↪ ${esc(iname(x.k))}: ${fq(x.qty)} ${esc(l.unit)}`).join('<br>'):'';
-   const btn=o.closed?'':[pk<l.qty&&p.avail>0?`<button class="s p" data-a="pick" data-id="${l.id}">Pick</button>`:'',pk?`<button class="s" data-a="undo" data-id="${l.id}">Undo pick</button>`:'',`<button class="s" data-a="link" data-id="${l.id}">Match stock</button>`,named?`<button class="s d" data-a="unmatch" data-id="${l.id}">Undo match</button>`:''].join(' ');
-   rows+=`<tr data-q="${qText([l.no+'.',l.name,l.cat,...(named?partsOf(l).map(x=>iname(x.k)):[]),...(DB.items[l.k]?.barcodes||[])])}"><td class="full">${esc(l.no)}. ${esc(l.name)}${chosen?`<div class="lot">${chosen}</div>`:''}${lots?`<div class="lot">${lots}</div>`:''}</td><td class="n" data-l="Order">${fq(l.qty)} ${esc(l.unit)}</td><td class="n" data-l="Stock">${o.closed?'–':fq(p.avail)}</td><td class="n" data-l="Packed">${fq(pk)}</td><td>${st}</td><td>${btn}</td></tr>`});
+   const chosen=named?partsOf(l).map(x=>`↪ ${esc(iname(x.k))}: ${fq(x.qty)} ${esc(l.unit)}${aliasOf(ownKey(l))?.k===x.k?' ⭐ remembered':''}`).join('<br>'):'';
+   const btn=o.closed?'':[pk<l.qty&&p.avail>0?`<button class="s p" data-a="pick" data-id="${l.id}">Pick</button>`:'',pk?`<button class="s" data-a="undo" data-id="${l.id}">Undo pick</button>`:'',].join(' ');
+   /* the match buttons sit beside the item name on a computer and with the other buttons on a phone */
+   const match=o.closed||!can('pack.pick')?'':`<button class="s" data-a="link" data-id="${l.id}">Match stock</button>${named?` <button class="s d" data-a="unmatch" data-id="${l.id}">Undo match</button>`:''}`;
+   const pos=linePOs(o,l,P[l.id]),poTags=pos.map(x=>{const t=`🛒 ${esc(x.no)} · ${esc(x.text)}`,c=`pochip ${x.wait?'wait':''}`;return can('po.view')?`<button class="${c}" data-a="gopo" data-id="${x.id}">${t}</button>`:`<span class="${c}">${t}</span>`}).join(' ');
+   rows+=`<tr data-q="${qText([l.no+'.',l.name,l.cat,...pos.map(x=>x.no),...(named?partsOf(l).map(x=>iname(x.k)):[]),...(DB.items[l.k]?.barcodes||[])])}"><td class="full">${esc(l.no)}. ${esc(l.name)}${match?` <span class="mdk">${match}</span>`:''}${poTags?`<div class="polist">${poTags}</div>`:''}${chosen?`<div class="lot">${chosen}</div>`:''}${lots?`<div class="lot">${lots}</div>`:''}</td><td class="n" data-l="Order">${fq(l.qty)} ${esc(l.unit)}</td><td class="n" data-l="Stock">${o.closed?'–':fq(p.avail)}</td><td class="n" data-l="Packed">${fq(pk)}</td><td>${st}</td><td>${btn}${match?` <span class="mph">${match}</span>`:''}</td></tr>`});
   h+=`<div class="card top"><div class="hd" style="margin-bottom:8px"><button class="s" data-a="back">← All orders</button><b>${esc(o.no||'')}</b><b class="vs">🚢 ${esc(o.vessel)}</b><span>${esc(o.location)} · Order ${esc(o.po||'-')} · Deliver <b>${dmy(o.deliver)||'?'}</b> · ${esc(o.port)}</span>${o.closed?'<span class="tag end">Closed</span>':''}</div>
   <div class="row fn" style="gap:6px;margin-bottom:6px">${o.closed?`<button class="s p" data-a="reopen">Reopen order</button>`:`<button class="s p" data-a="scan">📷 Scan item</button><button class="s p" data-a="packAll">✔ Pack all</button><button class="s p" data-a="mkpo">🛒 Order shortage</button><button class="s" data-a="close">Close order</button>`}<button class="s" data-a="print">🖨 Print</button><button class="s" data-a="csv">Export CSV</button><button class="s" data-a="edit">Edit order</button><button class="s d" data-a="del">Delete order</button></div>
   <div class="chips">${[['all','All',''],['ready','In stock','ok'],['short','Short','bad'],['done','Packed','ok']].map(([k,t,c])=>`<button class="${c} ${packF===k?'on':''}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div>${searchBox('Search item in this order',packLQ)}</div>
@@ -307,20 +394,21 @@ function vPack(){
   back:()=>{curOrder=null;render()},
   filter:k=>{packF=k;render()},
   pick:id=>pickDlg(o,id),
-  undo:id=>{const l=o.lines.find(x=>x.id===id);if(!confirm(`Return ${fq(packedQty(l))} ${l.unit} of ${l.name} to stock?`))return;unpick(o,l);save();render()},
+  undo:async id=>{const l=o.lines.find(x=>x.id===id);if(!await ask(`Return ${fq(packedQty(l))} ${l.unit} of ${l.name} to stock?`))return;unpick(o,l);save();render()},
   link:id=>linkDlg(o,id),
-  unmatch:id=>{const l=o.lines.find(x=>x.id===id),other=l.picks.some(p=>pickKey(l,p)!==ownKey(l));
-   if(!confirm(other?`Remove the match for ${l.name}? Stock already picked for this line will be returned.`:`Remove the match for ${l.name}?`))return;
-   if(other)unpick(o,l);l.picks.forEach(p=>{p.k=ownKey(l);p.per=1});delete l.parts;l.k=item(l.name,l.unit);save();render()},
+  gopo:id=>{tab='po';curPO=id;poF='all';poLQ='';render()},
+  unmatch:async id=>{const l=o.lines.find(x=>x.id===id),other=l.picks.some(p=>pickKey(l,p)!==ownKey(l));
+   if(!await ask(other?`Remove the match for ${l.name}? Stock already picked for this line will be returned.`:`Remove the match for ${l.name}?`))return;
+   if(other)unpick(o,l);l.picks.forEach(p=>{p.k=ownKey(l);p.per=1});delete l.parts;l.k=item(l.name,l.unit);save();render();await forgetName(l.k)},
   scan:()=>scan(c=>{const k=byBarcode(c);if(!k)return toast('Barcode not linked to any item. Link it in Stock Balance or when receiving.');const P=plan(),l=o.lines.find(x=>P[x.id]?.parts.some(p=>p.k===k&&p.need>0));if(!l)return toast(`${iname(k)} is not outstanding on this order`);pickDlg(o,l.id)}),
-  packAll:()=>{if(!confirm('Deduct all available stock (earliest expiry first) for this order?'))return;const P=plan();let n=0;o.lines.forEach(l=>{const p=P[l.id];if(!p)return;p.alloc.forEach(a=>{const lot=DB.lots.find(x=>x.id===a.lotId);lot.qty=r3(lot.qty-a.qty);l.picks.push({...a});move('PACK',a.k,-a.qty,lot,o.po)});if(p.alloc.length)n++});save();render();toast(`${n} items picked`)},
+  packAll:async()=>{if(!await ask('Deduct all available stock (earliest expiry first) for this order?'))return;const P=plan();let n=0;o.lines.forEach(l=>{const p=P[l.id];if(!p)return;p.alloc.forEach(a=>{const lot=DB.lots.find(x=>x.id===a.lotId);lot.qty=r3(lot.qty-a.qty);l.picks.push({...a});move('PACK',a.k,-a.qty,lot,o.po)});if(p.alloc.length)n++});save();render();toast(`${n} items picked`)},
   mkpo:()=>poDlg(o),
-  close:()=>{const n=o.lines.filter(l=>packedQty(l)<l.qty).length;if(n&&!confirm(`${n} items are not fully packed. Close anyway?`))return;o.closed=true;save();render()},
+  close:async()=>{const n=o.lines.filter(l=>packedQty(l)<l.qty).length;if(n&&!await ask(`${n} items are not fully packed. Close anyway?`))return;o.closed=true;save();render()},
   reopen:()=>{o.closed=false;save();render()},
   print:()=>printPacking(o),
   csv:()=>{const P=plan();download(`packing-${o.po.replace(/\W+/g,'-')}.csv`,csv([['No','Category','Particular','Ordered','Unit','Packed','Available','Short','Lots picked (qty@expiry)'],...o.lines.map(l=>[l.no,l.cat,l.name,l.qty,l.unit,packedQty(l),P[l.id]?.avail??'',P[l.id]?.short??'',l.picks.map(a=>`${isMatched(l)?iname(pickKey(l,a))+' ':''}${a.qty}@${a.expiry||'-'}`).join('; ')])]))},
   edit:()=>{draft=JSON.parse(JSON.stringify(o));draft.editing=o.id;draft.warn=[];render()},
-  del:()=>{if(!confirm('Delete this order? Picked stock will be returned.'))return;if(!o.closed)o.lines.forEach(l=>unpick(o,l));else if(!confirm('This order is closed. Delete the record only (stock is NOT returned)?'))return;DB.orders=DB.orders.filter(x=>x!==o);curOrder=null;save();render()}
+  del:async()=>{if(!await ask('Delete this order? Picked stock will be returned.'))return;if(!o.closed)o.lines.forEach(l=>unpick(o,l));else if(!await ask('This order is closed. Delete the record only (stock is NOT returned)?'))return;DB.orders=DB.orders.filter(x=>x!==o);curOrder=null;save();render()}
  },{manual:'pack.edit',sample:'pack.edit',close:'pack.edit',reopen:'pack.edit',edit:'pack.edit',del:'pack.edit',pick:'pack.pick',undo:'pack.pick',link:'pack.pick',unmatch:'pack.pick',scan:'pack.pick',packAll:'pack.pick',mkpo:'po.create'});
  if(!o)return wireSearch(v=>packQ=v,()=>listSearch(packQ));
  /* a category heading shows only when one of its items does */
@@ -329,18 +417,27 @@ function vPack(){
 }
 function unpick(o,l){l.picks.forEach(a=>{let lot=DB.lots.find(x=>x.id===a.lotId);if(!lot){lot=addLot(pickKey(l,a),0,a.expiry,'Returned');lot.id=a.lotId}lot.qty=r3(lot.qty+a.qty);move('RETURN',lot.k,a.qty,lot,o.po)});l.picks=[]}
 function pickDlg(o,id){
- const l=o.lines.find(x=>x.id===id),p=plan()[id];
+ const l=o.lines.find(x=>x.id===id),PL=plan(),p=PL[id];
  if(!p||p.avail<=0)return toast(`No usable stock for ${l.name}`);
  const minDate=o.deliver&&o.deliver>today()?o.deliver:today();
  const parts=p.parts.filter(x=>x.avail>0).map(x=>({...x,take:r3(x.alloc.reduce((s,a)=>s+a.qty,0)),usable:r3(lotsOf(x.k).filter(a=>!a.expiry||a.expiry>=minDate).reduce((s,a)=>s+a.qty,0))}));
  modal(`<h2>Pick: ${esc(l.name)}</h2><p>Still needed <b>${fq(p.need)} ${esc(l.unit)}</b></p>${parts.map((x,i)=>`<div class="rline"><b>${esc(iname(x.k))}</b><div>${x.alloc.map(a=>`Take ${fq(a.qty)} · ${a.expiry?'exp '+dmy(a.expiry):'no expiry'}`).join('<br>')}</div><label for="pq${i}">Actual quantity packed (${esc(iunit(x.k))}${x.per!==1?`, 1 = ${fq(x.per)} ${esc(l.unit)}`:''})</label><input type="number" step="any" min="0" class="pq" id="pq${i}" value="${x.take}"></div>`).join('')}<div class="row"><button class="p" id="pOk">Confirm pick</button><button data-x>Cancel</button></div>`);
- $('#pOk').onclick=()=>{
+ $('#pOk').onclick=async()=>{
   const q=parts.map((x,i)=>r3($('#pq'+i).value||0));
   if(q.some(v=>v<0)||!q.some(v=>v>0))return toast('Enter a quantity');
   const bad=parts.findIndex((x,i)=>q[i]>x.usable);if(bad>=0)return toast(`Only ${fq(parts[bad].usable)} ${iunit(parts[bad].k)} of ${iname(parts[bad].k)} usable`);
-  if(parts.some((x,i)=>q[i]>x.take)&&!confirm('This uses stock reserved for another order or exceeds the quantity needed. Continue?'))return;
-  parts.forEach((x,i)=>{if(q[i]>0)l.picks.push(...takeFEFO(x.k,q[i],minDate,'PACK',o.po).map(a=>({...a,k:x.k,per:x.per})))});
+  const H=holds(PL,o.id),free=x=>r3(lotsOf(x.k).filter(a=>!a.expiry||a.expiry>=minDate).reduce((s,a)=>s+(a.res===o.id?a.qty:Math.max(0,a.qty-(H.get(a.id)?.qty||0))),0));
+  const heldBy=parts.map(x=>[...new Set(lotsOf(x.k).flatMap(a=>Object.keys(H.get(a.id)?.by||{})))]).flat();
+  if(parts.some((x,i)=>q[i]>free(x))&&!await ask(`This uses stock held for ${heldBy.join(', ')||'another packing list'}. Continue?`))return;
+  if(parts.some((x,i)=>q[i]>x.take)&&!parts.some((x,i)=>q[i]>free(x))&&!await ask('This is more than the quantity needed. Continue?'))return;
+  parts.forEach((x,i)=>{if(q[i]>0)l.picks.push(...takeFEFO(x.k,q[i],minDate,'PACK',o.po,o.id,holds(plan(),o.id)).map(a=>({...a,k:x.k,per:x.per})))});
   save();closeModal();render()};
+}
+/* after a match is removed, offer to stop applying it to new orders */
+async function forgetName(own){
+ const a=aliasOf(own);if(!a)return;
+ if(!await ask(`Also stop matching ${iname(own)} to ${iname(a.k)} on future orders?`,'Keep remembering'))return;
+ if(DB.items[own]){delete DB.items[own].alias;save();render()}
 }
 function linkDlg(o,id){
  const l=o.lines.find(x=>x.id===id),own=ownKey(l);
@@ -350,28 +447,34 @@ function linkDlg(o,id){
  /* every item with a balance in Stock Balance */
  const stock=Object.keys(DB.items).map(k=>{const lots=lotsOf(k),sum=a=>r3(a.reduce((s,x)=>s+x.qty,0));return{k,lots,total:sum(lots),valid:sum(lots.filter(x=>!x.expiry||x.expiry>=minDate))}}).filter(x=>x.total>0).sort((a,b)=>iname(a.k).localeCompare(iname(b.k)));
  modal(`<h2>Choose stock</h2><p><b>${esc(l.name)}</b> · order ${fq(l.qty)} ${esc(l.unit)}</p><div class="row"><button class="p" id="lOk">Save</button><button data-x>Cancel</button></div>
- <div id="lsel"></div><p id="lsum" role="status"></p><p id="lerr" class="tag bad" role="alert" style="white-space:normal" hidden></p>
+ <div id="lsel"></div><p id="lsum" role="status"></p><label id="lremL" class="rem" hidden><input type="checkbox" id="lrem"> Remember this name for future orders</label><p id="lerr" class="tag bad" role="alert" style="white-space:normal" hidden></p>
  <label for="ls">Add stock (choose one or more)</label><input id="ls" type="search" placeholder="Type item name or barcode" autocomplete="off"><div id="lres" class="pickl"></div>`);
  const total=()=>r3(sel.reduce((s,x)=>s+(+x.qty||0),0));
+ /* remembering needs exactly one stock item; the tick belongs to the item it was set for */
+ let tick=null;
+ const remember=()=>{const one=sel.length===1&&sel[0].k!==own;$('#lremL').hidden=!one;if(!one)return;
+  $('#lrem').checked=tick?.k===sel[0].k?tick.on:aliasOf(own)?.k===sel[0].k;$('#lrem').onchange=e=>tick={k:sel[0].k,on:e.target.checked}};
  const summary=()=>{const rest=r3(l.qty-total());$('#lsum').innerHTML=!sel.length?'':rest>0?`Chosen <b>${fq(total())}</b> · Remaining <b>${fq(rest)} ${esc(l.unit)}</b> stays as ${esc(l.name)}`:rest<0?`<span class="tag warn">Chosen ${fq(total())} is more than ordered</span>`:`<span class="tag ok">All ${fq(l.qty)} ${esc(l.unit)} chosen</span>`};
  const chosen=()=>{$('#lsel').innerHTML=sel.map((x,i)=>{const got=pickedIn(x.k),diff=iunit(x.k)!==l.unit;return`<div class="rline" data-i="${i}"><div class="hd"><b>${esc(iname(x.k))}</b>${got?`<span class="tag ok">Picked ${fq(got)} ${esc(iunit(x.k))}</span>`:`<button class="s d end" data-rm="${i}">✕ Remove</button>`}</div><div class="row"><div class="g"><label>Quantity (${esc(l.unit)})</label><input type="number" step="any" min="0" data-f="qty" value="${x.qty}"></div>${diff?`<div class="g"><label>1 ${esc(iunit(x.k))} = how many ${esc(l.unit)}?</label><input type="number" step="any" min="0" data-f="per" value="${x.per||''}" ${got?'disabled':''}></div>`:''}</div></div>`}).join('');
   $$('#lsel [data-f]').forEach(e=>e.oninput=()=>{sel[e.closest('[data-i]').dataset.i][e.dataset.f]=e.value;summary()});
-  $$('#lsel [data-rm]').forEach(b=>b.onclick=()=>{sel.splice(+b.dataset.rm,1);chosen();list()});summary()};
+  $$('#lsel [data-rm]').forEach(b=>b.onclick=()=>{sel.splice(+b.dataset.rm,1);chosen();list()});summary();remember()};
  const list=()=>{const words=$('#ls').value.trim().toUpperCase().split(/\s+/).filter(Boolean);
   const hit=stock.filter(x=>words.every(w=>iname(x.k).includes(w)||DB.items[x.k].barcodes.some(b=>b.toUpperCase()===w)));
   $('#lres').innerHTML=hit.map(x=>{const on=sel.some(y=>y.k===x.k),u=esc(iunit(x.k));return`<button class="ol hd ${on?'on':''}" data-k="${esc(x.k)}" ${on||!x.valid?'disabled':''}><b>${esc(iname(x.k))}</b><span class="tag ${x.valid?'ok':'bad'} end">${fq(x.total)} ${u}</span><span style="width:100%">${x.lots.map(a=>`${fq(a.qty)} · ${a.expiry?'exp '+dmy(a.expiry):'no expiry'}${a.expiry&&a.expiry<minDate?' <b>(expires before delivery)</b>':''}`).join('<br>')}${on?'<br><b>✔ Chosen</b>':''}</span></button>`}).join('')||`<p><b>${stock.length?'No stock matches your search':'No stock in Stock Balance'}</b></p>`;
   $$('#lres [data-k]').forEach(b=>b.onclick=()=>{const x=stock.find(y=>y.k===b.dataset.k),same=iunit(x.k)===l.unit,rest=Math.max(0,r3(l.qty-total()));
    sel.push({k:x.k,qty:rest?(same?Math.min(rest,x.valid):rest):'',per:same?1:''});$('#ls').value='';chosen();list()})};
  $('#ls').oninput=list;
- $('#lOk').onclick=()=>{
+ $('#lOk').onclick=async()=>{
   const err=m=>{const e=$('#lerr');e.textContent=m;e.hidden=false;toast(m)};
   const parts=sel.map(x=>({k:x.k,qty:r3(x.qty||0),per:iunit(x.k)===l.unit?1:r3(x.per||0)}));
   for(const x of parts){if(!(x.qty>0))return err('Enter a quantity for '+iname(x.k));if(!(x.per>0))return err(`Enter how many ${l.unit} are in 1 ${iunit(x.k)} of ${iname(x.k)}`);
    if(x.qty<r3(pickedIn(x.k)*x.per))return err(`${iname(x.k)}: quantity is less than already picked`)}
-  if(r3(parts.reduce((s,x)=>s+x.qty,0))>l.qty&&!confirm('The chosen quantity is more than ordered. Only the ordered quantity will be planned. Save?'))return;
+  if(r3(parts.reduce((s,x)=>s+x.qty,0))>l.qty&&!await ask('The chosen quantity is more than ordered. Only the ordered quantity will be planned. Save?'))return;
+  const one=!$('#lremL').hidden,on=$('#lrem').checked;
   l.picks.forEach(p=>{p.k=pickKey(l,p);p.per=p.per||1});
   l.k=item(l.name,l.unit);if(parts.length)l.parts=parts;else delete l.parts;
-  save();closeModal();render()};
+  if(one){const x=parts[0];if(on)DB.items[own].alias={k:x.k,per:x.per};else if(DB.items[own].alias?.k===x.k)delete DB.items[own].alias}
+  save();closeModal();render();if(!parts.length)await forgetName(own)};
  chosen();list();
 }
 
@@ -388,23 +491,28 @@ function vDraft(){
   rm:i=>{d.lines.splice(+i,1);render()},
   add:()=>{const last=d.lines.at(-1);d.lines.push({no:(+last?.no||0)+1,cat:last?.cat||'',name:'',qty:'',unit:'KG'});render()},
   cancel:()=>{draft=null;render()},
-  ok:()=>{
+  ok:async()=>{
    const lines=d.lines.filter(l=>String(l.name).trim()||l.qty);
    const bad=lines.find(l=>!String(l.name).trim()||!(+String(l.qty).replace(/,/g,'')>0)||!String(l.unit).trim());
-   if(bad)return alert(`Item no ${bad.no}: particular, quantity above 0 and unit are required.`);
-   if(!lines.length)return alert('No items.');
+   if(bad)return await tell(`Item no ${bad.no}: particular, quantity above 0 and unit are required.`);
+   if(!lines.length)return await tell('No items.');
    const low=lines.find(l=>l.picks?.length&&+String(l.qty).replace(/,/g,'')<packedQty(l));
-   if(low)return alert(`Item ${low.no}: quantity is less than already packed. Undo the pick first.`);
-   if(!d.editing&&d.po&&DB.orders.some(o=>o.po===d.po)&&!confirm(`Order ${d.po} already exists. Save a second copy?`))return;
+   if(low)return await tell(`Item ${low.no}: quantity is less than already packed. Undo the pick first.`);
+   if(!d.editing&&d.po&&DB.orders.some(o=>o.po===d.po)&&!await ask(`Order ${d.po} already exists. Save a second copy?`))return;
    const old=DB.orders.find(o=>o.id===d.editing);
-   if(old){const removed=old.lines.filter(l=>l.picks.length&&!lines.some(x=>x.id===l.id));if(removed.length)return alert('Undo picks before removing those rows.')}
+   if(old){const removed=old.lines.filter(l=>l.picks.length&&!lines.some(x=>x.id===l.id));if(removed.length)return await tell('Undo picks before removing those rows.')}
    const o={id:d.editing||uid(),no:old?.no||nextPL(),created:old?.created||new Date().toISOString(),closed:old?.closed||false};
    ['po','location','vessel','boat','pob','dateOrder','deliver','port'].forEach(k=>o[k]=String(d[k]||'').trim());
+   let auto=0;
    o.lines=lines.map(l=>{const prev=old?.lines.find(x=>x.id===l.id);const name=String(l.name).trim().toUpperCase(),unit=String(l.unit).trim().toUpperCase();
     const same=prev&&prev.name===name&&prev.unit===unit,k=same?prev.k:item(name,unit);
-    return{id:l.id||uid(),no:l.no,cat:String(l.cat||'').trim(),name,qty:r3(String(l.qty).replace(/,/g,'')),unit,k,...(same&&prev.parts&&{parts:prev.parts}),picks:l.picks||[]}});
+    const qty=r3(String(l.qty).replace(/,/g,'')),a=aliasOf(keyOf(name,unit));let parts=same?prev.parts:null;
+    if(!same&&a){parts=[{k:a.k,qty,per:a.per}];auto++}
+    /* a remembered match that covered the whole line follows a changed quantity */
+    else if(a&&parts?.length===1&&parts[0].k===a.k&&parts[0].qty===prev.qty)parts=[{...parts[0],qty}];
+    return{id:l.id||uid(),no:l.no,cat:String(l.cat||'').trim(),name,qty,unit,k,...(parts&&{parts}),picks:l.picks||[]}});
    if(old)DB.orders[DB.orders.indexOf(old)]=o;else DB.orders.push(o);
-   curOrder=o.id;draft=null;save();render()}
+   curOrder=o.id;draft=null;save();render();if(auto)toast(`${auto} item${auto>1?'s':''} matched to stock by remembered name`)}
  });
 }
 function parseLines(lines,d){
@@ -564,31 +672,48 @@ function supplierDlg(id,after){
 }
 /* order = shortage of one order; no order = blank/manual PO */
 function poDlg(order){
- if(!DB.suppliers.length&&!can('po.sup'))return alert('There are no suppliers yet. Ask someone who can add suppliers.');
+ if(!DB.suppliers.length&&!can('po.sup'))return tell('There are no suppliers yet. Ask someone who can add suppliers.');
  if(!DB.suppliers.length){tab='po';curPO=null;poView='sup';render();toast('Add a supplier first');return supplierDlg('',render)}
  const P=plan();let src=[];
  if(order){const m={};order.lines.forEach(l=>(P[l.id]?.parts||[]).forEach(x=>{if(x.toOrder>0){const q=x.per===1?x.toOrder:Math.ceil(x.toOrder/x.per-1e-6);m[x.k]=m[x.k]||{k:x.k,qty:0};m[x.k].qty=r3(m[x.k].qty+q)}}));src=Object.values(m);
-  if(!src.length){const open=DB.pos.filter(p=>!p.closed&&p.lines.some(l=>poOutstanding(l)>0&&order.lines.some(x=>partsOf(x).some(y=>y.k===l.k)))).map(p=>p.no);return alert('Nothing to order. Stock'+(open.length?' and open PO '+open.join(', '):'')+' already cover this order.')}}
+  if(!src.length){const open=DB.pos.filter(p=>!p.closed&&p.lines.some(l=>poOutstanding(l)>0&&order.lines.some(x=>partsOf(x).some(y=>y.k===l.k)))).map(p=>p.no);return tell('Nothing to order. Stock'+(open.length?' and open PO '+open.join(', '):'')+' already cover this order.')}}
  else src=Object.keys(DB.items).sort().map(k=>({k,qty:''}));
  if(!src.length)return toast('Import an order or add stock first');
  const only=DB.suppliers.length===1?DB.suppliers[0].id:'';
+ const row=r=>`<tr class="pl" data-k="${esc(r.k)}"><td class="full">${esc(iname(r.k))} (${esc(iunit(r.k))})</td><td data-l="Qty"><input type="number" step="any" min="0" class="q" value="${r.qty}" style="min-width:75px"></td><td data-l="RM"><input type="number" step="any" min="0" class="pr" style="min-width:80px"></td><td><select class="sp" style="min-width:140px">${supOpts($('#allSup')?.value||(DB.suppliers.some(s=>s.id===DB.items[r.k]?.supplierId)?DB.items[r.k].supplierId:only))}</select></td></tr>`;
  modal(`<h2>${order?'PO for shortage — '+esc(order.po):'New purchase order'}</h2>
  <div class="row"><div class="g"><label>Set supplier for all</label><select id="allSup">${supOpts(only)}</select></div><div class="g"><label>Required delivery date</label><input type="date" id="needBy" value="${order?.deliver||''}"></div></div>
- ${order?'':'<p><input id="pf" placeholder="Search item"></p>'}
- <table class="cards"><tr class="head"><th>Item</th><th>Qty</th><th>Price (RM)</th><th>Supplier</th></tr>${src.map(r=>`<tr class="pl" data-k="${esc(r.k)}"><td class="full">${esc(iname(r.k))} (${esc(iunit(r.k))})</td><td data-l="Qty"><input type="number" step="any" min="0" class="q" value="${r.qty}" style="min-width:75px"></td><td data-l="RM"><input type="number" step="any" min="0" class="pr" style="min-width:80px"></td><td><select class="sp" style="min-width:140px">${supOpts(DB.suppliers.some(s=>s.id===DB.items[r.k]?.supplierId)?DB.items[r.k].supplierId:only)}</select></td></tr>`).join('')}</table>
+ ${order?'':'<details class="card" style="margin:8px 0"><summary>➕ Item not in stock yet</summary><div class="row"><div class="g"><label for="nn">New item name</label><input id="nn" autocomplete="off"></div><div class="g"><label for="nu">Unit</label><input id="nu" value="KG"></div><button class="s p" id="nAdd" type="button">Add to PO</button></div></details>'}
+ ${order?`<label for="forWho">These goods are for</label><select id="forWho"><option value="">This packing list only (${esc(order.no||order.po)}) — held for it when received</option><option value="stock">General stock — shared with all packing lists</option></select>`:'<p><input id="pf" placeholder="Search item"></p>'}
+ <table class="cards" id="plt"><tr class="head"><th>Item</th><th>Qty</th><th>Price (RM)</th><th>Supplier</th></tr>${src.map(row).join('')}</table>
  <label>Remarks</label><input id="rem"><p id="poErr" class="tag bad" role="alert" style="white-space:normal" hidden></p><p class="row"><button class="p" id="poOk">Create PO</button><button data-x>Cancel</button></p>`);
+ if($('#nAdd'))$('#nAdd').onclick=()=>{const n=cleanName($('#nn').value),u=$('#nu').value.trim();
+  if(!n||!u)return poError('Enter the item name and unit',$('#nn'));
+  const k=keyOf(n,u),old=$$('#dlg .pl').find(t=>t.dataset.k===k);
+  if(old){old.hidden=false;old.querySelector('.q').focus();return toast('Already in the list')}
+  /* the item is registered (with no stock) so the PO and later receiving can use it */
+  item(n,u);$('#plt').insertAdjacentHTML('beforeend',row({k,qty:''}));$('#pf').value='';$$('#dlg .pl').forEach(t=>t.hidden=false);
+  $('#nn').value='';const t=$$('#dlg .pl').at(-1);t.scrollIntoView({block:'center'});t.querySelector('.q').focus();$('#poErr').hidden=true};
  $('#allSup').onchange=e=>$$('#dlg .sp').forEach(s=>s.value=e.target.value);
  if($('#pf'))$('#pf').oninput=e=>$$('#dlg .pl').forEach(t=>t.hidden=!t.dataset.k.includes(e.target.value.toUpperCase()));
  $('#poOk').onclick=()=>{
   const g={};for(const t of $$('#dlg .pl')){const q=r3(t.querySelector('.q').value||0);if(!(q>0))continue;const s=t.querySelector('.sp').value,k=t.dataset.k;if(!s){const miss=$$('#dlg .pl').filter(x=>+x.querySelector('.q').value>0&&!x.querySelector('.sp').value);return poError(`Choose a supplier (${miss.length} item${miss.length>1?'s':''} missing). Use “Set supplier for all” at the top.`,$('#allSup'))}
    (g[s]=g[s]||[]).push({id:uid(),k,name:iname(k),unit:iunit(k),qty:q,price:t.querySelector('.pr').value===''?null:+t.querySelector('.pr').value,received:0})}
   if(!Object.keys(g).length)return poError('Enter at least one quantity',$('#dlg .q'));
-  for(const[s,lines] of Object.entries(g)){const no='PO-'+String(DB.seq++).padStart(4,'0');
-   DB.pos.push({id:uid(),no,date:today(),supplierId:s,needBy:$('#needBy').value,ref:order?.po||'',vessel:order?.vessel||'',port:order?.port||'',remarks:$('#rem').value.trim(),lines,closed:false});
+  for(const[s,lines] of Object.entries(g)){DB.seq++;const no=nextNo('FSPO',DB.pos.map(x=>x.no));
+   DB.pos.push({id:uid(),no,date:today(),supplierId:s,needBy:$('#needBy').value,ref:order?.po||'',orderId:order?.id||'',forStock:order?$('#forWho').value==='stock':true,vessel:order?.vessel||'',port:order?.port||'',remarks:$('#rem').value.trim(),lines,closed:false});
    lines.forEach(l=>DB.items[l.k].supplierId=s)}
   save();closeModal();tab='po';curPO=null;poView='';render();toast(`${Object.keys(g).length} PO created`)};
 }
 function poError(msg,field){const e=$('#poErr');e.textContent=msg;e.hidden=false;field.scrollIntoView({block:'center'});field.focus();toast(msg)}
+/* a line under a PO saying who the goods are held for, with a button to release them to general stock */
+function poHold(p){
+ if(!p.orderId&&!p.ref)return'';
+ const o=poOrder(p),od=DB.orders.find(x=>x.id===p.orderId);
+ if(o)return`<p class="row" style="margin:0 0 6px"><span class="tag ok">🔒 Held for ${esc(o.no||o.po)} (${esc(o.vessel||'')}) when received</span>${can('po.create')&&!p.closed?'<button class="s" data-a="stockify">Change to general stock</button>':''}</p>`;
+ if(p.forStock&&od&&!od.closed)return`<p class="row" style="margin:0 0 6px"><span class="tag">General stock — shared</span>${can('po.create')&&!p.closed?`<button class="s" data-a="holdit">Hold for ${esc(od.no||od.po)}</button>`:''}</p>`;
+ return'';
+}
 function poStatus(p){const got=p.lines.some(l=>l.received>0),all=p.lines.every(l=>l.received>=l.qty);return all?['Received','ok']:p.closed?[got?'Closed short':'Cancelled','bad']:got?['Part received','warn']:['Open','']}
 let curPO=null,poF='all',poView='';
 function vSuppliers(){
@@ -608,7 +733,7 @@ function vPO(){
  }
  const[st,c]=poStatus(p),tot=total(p),live=isOpen(p),n={all:p.lines.length,wait:p.lines.filter(l=>poOutstanding(l)>0).length};n.done=n.all-n.wait;
  $('#main').innerHTML=`<div class="card top"><div class="hd" style="margin-bottom:8px"><button class="s" data-a="back">← All PO</button><b>${esc(p.no)}</b>${p.vessel?`<b class="vs">🚢 ${esc(p.vessel)}</b>`:''}<span>${esc(supName(p.supplierId))} · ${dmy(p.date)}${p.needBy?` · Deliver by <b>${dmy(p.needBy)}</b>`:''}${tot?' · RM '+money(tot):''}</span><span class="tag ${c} end">${st}</span></div>
- ${live&&can('po.receive')?`<div class="row" style="gap:6px;margin-bottom:6px"><div class="g"><input id="dono" placeholder="Supplier DO / invoice no" aria-label="Supplier DO or invoice number"></div><button class="s p" data-a="ok">✔ Confirm receipt</button></div>`:''}
+ ${poHold(p)}${live&&can('po.receive')?`<div class="row" style="gap:6px;margin-bottom:6px"><div class="g"><input id="dono" placeholder="Supplier DO / invoice no" aria-label="Supplier DO or invoice number"></div><button class="s p" data-a="ok">✔ Confirm receipt</button></div>`:''}
  <div class="row fn" style="gap:6px">${live?'<button class="s p" data-a="scan">📷 Scan barcode</button>':''}<button class="s" data-a="print">🖨 Print / PDF</button>${live?`<button class="s d" data-a="close">${p.lines.some(l=>l.received)?'Close balance':'Cancel PO'}</button>`:''}</div>
  <div class="chips" style="grid-template-columns:repeat(3,1fr);margin-bottom:0">${[['all','All',''],['wait',p.closed?'Not received':'Waiting','warn'],['done','Received','ok']].map(([k,t,cl])=>`<button class="${cl}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div>${searchBox('Search item or barcode on this PO',poLQ)}</div>
  <div class="card lst">${NOHIT}${p.lines.map((l,i)=>{const w=poOutstanding(l),entry=live&&w>0&&can('po.receive'),tag=w<=0?'<span class="tag ok">✔ Received</span>':p.closed?'<span class="tag bad">Not received</span>':`<span class="tag warn">Waiting ${fq(w)}</span>`;
@@ -623,10 +748,12 @@ function vPO(){
  filter(poF!=='all'&&!n[poF]?'all':poF);
  wireSearch(v=>poLQ=v,()=>filter(poF));
  bind({
-  back:()=>{if(typed()&&!confirm('Leave without confirming? The typed quantities will be cleared.'))return;curPO=null;render()},
+  back:async()=>{if(typed()&&!await ask('Leave without confirming? The typed quantities will be cleared.'))return;curPO=null;render()},
   filter,
+  stockify:()=>{p.forStock=true;save();render()},
+  holdit:()=>{p.forStock=false;save();render()},
   print:()=>printPO(p),
-  close:()=>{if(confirm('No more goods will be received on this PO. Continue?')){p.closed=true;save();render()}},
+  close:async()=>{if(await ask('No more goods will be received on this PO. Continue?')){p.closed=true;save();render()}},
   split:id=>card(id).querySelector('.lots').insertAdjacentHTML('beforeend',lotRow()),
   bc:id=>{const l=p.lines.find(x=>x.id===id);scan(code=>linked(l,code))},
   scan:()=>scan(code=>{const k=byBarcode(code);const l=k&&p.lines.find(x=>x.k===k&&poOutstanding(x)>0);
@@ -634,23 +761,24 @@ function vPO(){
     if(k)return toast(`${iname(k)} is not outstanding on this PO`);
     modal(`<h2>New barcode ${esc(code)}</h2><label>Which item is it?</label><select id="bsel">${p.lines.filter(x=>poOutstanding(x)>0).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select><p class="row"><button class="p" id="bOk">Link</button><button data-x>Cancel</button></p>`);
     $('#bOk').onclick=()=>{const x=p.lines.find(y=>y.id===$('#bsel').value);if(linked(x,code)){closeModal();show(x.id)}}}),
-  ok:()=>{
+  ok:async()=>{
    const got=[];
    for(const c of $$('.rl')){const l=p.lines.find(x=>x.id===c.dataset.l);
     for(const r of c.querySelectorAll('.lr')){const raw=r.querySelector('.q').value;if(raw==='')continue;const q=r3(raw),e=r.querySelector('.e').value,ne=r.querySelector('.ne').checked;
-     if(!(q>0))return alert(l.name+': quantity must be above 0');
-     if(!e&&!ne)return alert(l.name+': enter the expiry date, or tick “No expiry”.');
+     if(!(q>0))return await tell(l.name+': quantity must be above 0');
+     if(!e&&!ne)return await tell(l.name+': enter the expiry date, or tick “No expiry”.');
      got.push({l,q,e:ne?'':e,b:r.querySelector('.b').value.trim()})}}
-   if(!got.length)return alert('Enter at least one received quantity.');
+   if(!got.length)return await tell('Enter at least one received quantity.');
    const tot={};got.forEach(g=>tot[g.l.id]=r3((tot[g.l.id]||0)+g.q));
    const over=p.lines.filter(l=>tot[l.id]>poOutstanding(l));
-   if(over.length&&!confirm('More than ordered: '+over.map(l=>l.name).join(', ')+'. Accept?'))return;
+   if(over.length&&!await ask('More than ordered: '+over.map(l=>l.name).join(', ')+'. Accept?'))return;
    const ex=got.filter(g=>g.e&&g.e<=today());
-   if(ex.length&&!confirm('Expired or expiring today: '+ex.map(g=>g.l.name).join(', ')+'. Receive anyway?'))return;
+   if(ex.length&&!await ask('Expired or expiring today: '+ex.map(g=>g.l.name).join(', ')+'. Receive anyway?'))return;
    const ref=p.no+($('#dono').value.trim()?' / '+$('#dono').value.trim():'');
-   got.forEach(g=>{const lot=addLot(g.l.k,g.q,g.e,ref,g.b);g.l.received=r3(g.l.received+g.q);move('RECEIVE',g.l.k,g.q,lot,ref)});
+   const ho=poOrder(p)?.id;
+   got.forEach(g=>{const lot=addLot(g.l.k,g.q,g.e,ref,g.b);if(ho)lot.res=ho;g.l.received=r3(g.l.received+g.q);move('RECEIVE',g.l.k,g.q,lot,ref)});
    save();render();toast(`${got.length} lot(s) added to stock`)}
- },{scan:'po.receive',split:'po.receive',bc:'po.receive',ok:'po.receive',close:'po.create'});
+ },{scan:'po.receive',split:'po.receive',bc:'po.receive',ok:'po.receive',close:'po.create',stockify:'po.create',holdit:'po.create'});
 }
 
 /* ---------- Account ---------- */
@@ -685,7 +813,7 @@ function vAccount(){
  if(accView==='petty')return vPetty();
  const n=DB.approvals.filter(a=>a.status==='pending').length;
  $('#main').innerHTML=`<div class="cardrow">${can('ap.view')?`<button class="big" data-a="open" data-id="approval"><span>✅</span>Pending Approval<br>${n} pending</button>`:''}${can('petty.view')?`<button class="big" data-a="open" data-id="petty"><span>💵</span>Petty Cash<br>${rm(pettyBal())}</button>`:''}</div>`;
- bind({open:id=>{accView=id;accF='pending';petF='all';render()}});
+ bind({open:id=>{accView=id;accF='pending';petF='all';pettyView='';render()}});
 }
 
 /* ---------- Pending approval: purchases that need Account's attention ---------- */
@@ -700,10 +828,10 @@ function vApproval(){
   <div>${a.note?esc(a.note)+'<br>':''}<span class="mut">Keyed in by ${esc(a.by)}${a.decidedBy?` · ${S[a.status][0]} by ${esc(a.decidedBy)} on ${dmy(a.decidedAt)}`:''}</span></div>
   <p class="row" style="margin:8px 0 0;gap:6px">${a.status==='pending'?`<button class="s p" data-a="yes" data-id="${a.id}">✔ Approve</button><button class="s d" data-a="no" data-id="${a.id}">✖ Reject</button><button class="s" data-a="edit" data-id="${a.id}">✎ Edit</button><button class="s d" data-a="del" data-id="${a.id}">Delete</button>`:`<button class="s" data-a="reopen" data-id="${a.id}">↩ Back to pending</button>`}</p></div>`).join('')||`<p>No ${S[accF][0].toLowerCase()} purchases</p>`}</div>`;
  const get=id=>DB.approvals.find(a=>a.id===id);
- const decide=(id,status,ask)=>{const a=get(id);if(!confirm(`${ask} ${a.supplier}, ${rm(apTotal(a))}?`))return;Object.assign(a,{status,decidedBy:status==='pending'?'':me(),decidedAt:status==='pending'?'':today()});save();render()};
+ const decide=async(id,status,verb)=>{const a=get(id);if(!await ask(`${verb} ${a.supplier}, ${rm(apTotal(a))}?`))return;Object.assign(a,{status,decidedBy:status==='pending'?'':me(),decidedAt:status==='pending'?'':today()});save();render()};
  bind({back:()=>{accView='';render()},add:()=>approvalDlg(),edit:id=>approvalDlg(id),filter:k=>{accF=k;render()},
   yes:id=>decide(id,'approved','Approve'),no:id=>decide(id,'rejected','Reject'),reopen:id=>decide(id,'pending','Move back to pending:'),
-  del:id=>{if(confirm('Delete this purchase?')){DB.approvals=DB.approvals.filter(a=>a.id!==id);save();render()}},
+  del:async id=>{if(await ask('Delete this purchase?')){DB.approvals=DB.approvals.filter(a=>a.id!==id);save();render()}},
   exp:()=>download(`purchases-${today()}.csv`,csv([['Date','Supplier','Vessel','Client PO ref','PO no','Item','Amount (RM)','Status','Keyed in by','Decided by','Decided on','Remarks'],...[...DB.approvals].sort((a,b)=>a.date.localeCompare(b.date)).flatMap(a=>a.lines.map(l=>[dmy(a.date),a.supplier,a.vessel,a.ref,a.poNo,l.name,(+l.amount).toFixed(2),S[a.status][0],a.by,a.decidedBy,dmy(a.decidedAt),a.note]))]))},{add:'ap.edit',edit:'ap.edit',del:'ap.edit',yes:'ap.approve',no:'ap.approve',reopen:'ap.approve'});
 }
 const apRow=(name='',amount='')=>`<div class="row al" style="gap:6px;margin-bottom:6px;flex-wrap:nowrap"><input class="an" placeholder="Item" aria-label="Item" value="${esc(name)}" style="flex:2;min-width:0"><input class="am" type="number" step="0.01" min="0" inputmode="decimal" placeholder="RM" aria-label="Amount in RM" value="${amount}" style="flex:1;min-width:0"><button class="s d ax" aria-label="Remove item">✕</button></div>`;
@@ -737,19 +865,74 @@ function approvalDlg(id){
 }
 
 /* ---------- Petty cash ---------- */
+let pettyView='',curSum=null;
+const sumRows=s=>s.ids.map(id=>DB.petty.find(x=>x.id===id)).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date)||String(a.at).localeCompare(String(b.at)));
+const sumTot=r=>({in:sumAmt(r.filter(x=>x.type==='in')),out:sumAmt(r.filter(x=>x.type==='out'))});
+const sumOf=id=>DB.pettySums.find(x=>x.ids.includes(id));
+const sumLine=x=>`<div class="rline ${x.type==='in'?'done':'no'}"><div class="hd"><b>${dmy(x.date)}</b><b>${esc(x.shop)}</b>${x.vessel?`<b class="vs">🚢 ${esc(x.vessel)}</b>`:''}<span class="tag ${x.type==='in'?'ok':'bad'} end">${x.type==='in'?'+':'−'} ${rm(x.amount)}</span></div><div>${[x.inv&&'Inv '+x.inv,x.ref&&'Client PO '+x.ref,x.note].filter(Boolean).map(esc).join(' · ')}</div></div>`;
+function vSums(){
+ const L=[...DB.pettySums].sort((a,b)=>b.date.localeCompare(a.date)||String(b.no).localeCompare(String(a.no)));
+ $('#main').innerHTML=`<div class="card top"><div class="hd"><button class="s" data-a="back">← Petty Cash</button><b class="vs">🧾 Summaries (${L.length})</b>${can('petty.edit')?'<button class="s p end" data-a="new">➕ New summary</button>':''}</div></div>
+ <div class="card lst">${L.map(x=>{const r=sumRows(x),t=sumTot(r);return`<button class="ol hd" data-a="open" data-id="${x.id}"><b>${esc(x.no)}</b><b class="vs">${esc(x.title)}</b><span class="mut">${dmy(x.date)} · ${r.length} transactions</span><span class="tag bad end">Out ${rm(t.out)}${t.in?' · In '+rm(t.in):''}</span></button>`}).join('')||'<p>No summaries yet. Record the cash in and out first, then press New summary to choose which ones go into it.</p>'}</div>`;
+ bind({back:()=>{pettyView='';render()},new:()=>sumDlg(),open:id=>{curSum=id;pettyView='sum';render()}},{new:'petty.edit'});
+}
+function vSum(){
+ const x=DB.pettySums.find(y=>y.id===curSum);if(!x){pettyView='sums';return vSums()}
+ const r=sumRows(x),t=sumTot(r);
+ $('#main').innerHTML=`<div class="card top"><div class="hd" style="margin-bottom:8px"><button class="s" data-a="back">← Summaries</button><b>${esc(x.no)}</b><b class="vs">${esc(x.title)}</b><span>${dmy(x.date)} · ${r.length} transactions</span></div>
+ <div class="row fn" style="gap:6px"><button class="s p" data-a="print">🖨 Print / PDF</button><button class="s" data-a="csv">Export CSV</button><button class="s" data-a="edit">✎ Edit</button><button class="s d" data-a="del">Delete summary</button></div></div>
+ <div class="card lst">${r.map(sumLine).join('')||'<p>No transactions</p>'}<div class="rline"><div class="hd"><b>Total out</b><b class="end">${rm(t.out)}</b></div>${t.in?`<div class="hd"><b>Total in</b><b class="end">${rm(t.in)}</b></div><div class="hd"><b>Net (in − out)</b><b class="end">${rm(t.in-t.out)}</b></div>`:''}</div></div>`;
+ bind({back:()=>{pettyView='sums';render()},edit:()=>sumDlg(x.id),
+  del:async()=>{if(!await ask(`Delete summary ${x.no}? The transactions stay in Petty Cash and can be put in another summary.`))return;DB.pettySums=DB.pettySums.filter(y=>y.id!==x.id);save();pettyView='sums';render()},
+  print:()=>printSum(x),
+  csv:()=>download(`petty-summary-${x.no.replace(/\W+/g,'-')}.csv`,csv([['Summary',x.no,x.title,dmy(x.date)],[],['No','Date','Shop / description','Invoice no','Vessel','Client PO ref','In (RM)','Out (RM)','Remarks'],...r.map((y,i)=>[i+1,dmy(y.date),y.shop,y.inv,y.vessel,y.ref,y.type==='in'?y.amount.toFixed(2):'',y.type==='out'?y.amount.toFixed(2):'',y.note]),['','','','','','Total',t.in.toFixed(2),t.out.toFixed(2),'']]))},
+  {edit:'petty.edit',del:'petty.edit'});
+}
+function printSum(x){
+ const r=sumRows(x),t=sumTot(r);
+ doPrint(head('PETTY CASH SUMMARY')+`<table style="margin-bottom:8px"><tr><td>Summary no: <b>${esc(x.no)}</b><br>Date: ${dmy(x.date)}<br>Title: ${esc(x.title)}</td><td>Transactions: ${r.length}<br>Prepared by: ${esc(x.by)}${x.note?'<br>Remarks: '+esc(x.note):''}</td></tr></table>
+ <table><thead><tr><th>No</th><th>Date</th><th>Shop / description</th><th>Invoice no</th><th>Vessel</th><th>Client PO ref</th><th>In (RM)</th><th>Out (RM)</th></tr></thead><tbody>${r.map((y,i)=>`<tr><td>${i+1}</td><td>${dmy(y.date)}</td><td>${esc(y.shop)}${y.note?'<br>'+esc(y.note):''}</td><td>${esc(y.inv)}</td><td>${esc(y.vessel)}</td><td>${esc(y.ref)}</td><td class="n">${y.type==='in'?money(y.amount):''}</td><td class="n">${y.type==='out'?money(y.amount):''}</td></tr>`).join('')}
+ <tr><th colspan="6">TOTAL</th><td class="n"><b>${money(t.in)}</b></td><td class="n"><b>${money(t.out)}</b></td></tr>${t.in?`<tr><th colspan="6">NET (in − out)</th><td class="n" colspan="2"><b>${rm(t.in-t.out)}</b></td></tr>`:''}</tbody></table>`,['Prepared by','Checked by','Approved by']);
+}
+/* choose which transactions go into a summary; each transaction can be in one summary only */
+function sumDlg(id){
+ const old=DB.pettySums.find(y=>y.id===id),sel=new Set(old?.ids||[]),used=new Set(DB.pettySums.filter(y=>y.id!==id).flatMap(y=>y.ids));
+ const pool=[...DB.petty].filter(x=>!used.has(x.id)).sort((a,b)=>a.date.localeCompare(b.date)||String(a.at).localeCompare(String(b.at)));
+ modal(`<h2>${id?'Edit':'New'} petty cash summary</h2><div class="row"><button class="p" id="sOk2">Save</button><button data-x>Cancel</button></div>
+ <label for="stitle">Title (for example the month or vessel)</label><input id="stitle" value="${esc(old?.title||'')}"><label for="sdate">Date</label><input type="date" id="sdate" value="${old?.date||today()}"><label for="snote">Remarks</label><input id="snote" value="${esc(old?.note||'')}">
+ <p id="stot" role="status" class="tag ok" style="white-space:normal"></p>
+ <label for="sq2">Choose the transactions</label><div class="row"><div class="g"><input id="sq2" type="search" placeholder="Search shop, invoice, vessel, client PO" autocomplete="off"></div><div class="g"><select id="sty" aria-label="Type"><option value="">All</option><option value="out">Cash out</option><option value="in">Cash in</option></select></div></div>
+ <p class="row"><button class="s" id="sAll">Select all shown</button><button class="s" id="sNone">Clear all</button></p><div id="slst2"></div>${ERRP}`);
+ const rows=()=>{const w=$('#sq2').value.trim().toUpperCase().split(/\s+/).filter(Boolean),ty=$('#sty').value;
+  return pool.filter(x=>(!ty||x.type===ty)&&w.every(k=>[x.shop,x.inv,x.vessel,x.ref,x.note,dmy(x.date),x.amount].join(' ').toUpperCase().includes(k)))};
+ const tot=()=>{const r=pool.filter(x=>sel.has(x.id)),t=sumTot(r);$('#stot').innerHTML=`${r.length} chosen · Total out <b>${rm(t.out)}</b>${t.in?` · Total in <b>${rm(t.in)}</b> · Net <b>${rm(t.in-t.out)}</b>`:''}`};
+ const list=()=>{const r=rows();$('#slst2').innerHTML=r.map(x=>`<label class="rline ck"><input type="checkbox" data-id="${x.id}" ${sel.has(x.id)?'checked':''}><span><b>${dmy(x.date)}</b> ${esc(x.shop)} <b class="tag ${x.type==='in'?'ok':'bad'}">${x.type==='in'?'+':'−'} ${rm(x.amount)}</b><br>${[x.inv&&'Inv '+x.inv,x.vessel&&'🚢 '+x.vessel,x.ref&&'Client PO '+x.ref].filter(Boolean).map(esc).join(' · ')}</span></label>`).join('')||`<p><b>${pool.length?'Nothing matches your search':'No transactions left. Record cash in or out first.'}</b></p>`;
+  $$('#slst2 [data-id]').forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.id):sel.delete(c.dataset.id);tot()});tot()};
+ $('#sq2').oninput=list;$('#sty').onchange=list;
+ $('#sAll').onclick=()=>{rows().forEach(x=>sel.add(x.id));list()};$('#sNone').onclick=()=>{sel.clear();list()};
+ list();
+ $('#sOk2').onclick=()=>{
+  if(!sel.size)return formError('Tick at least one transaction');if(!$('#sdate').value)return formError('Enter the date');
+  const ids=pool.filter(x=>sel.has(x.id)).map(x=>x.id),v={title:$('#stitle').value.trim()||'Petty cash summary',date:$('#sdate').value,note:$('#snote').value.trim(),ids};
+  if(old){const cur=DB.pettySums.find(y=>y.id===id);if(!cur)return formError('This summary was removed on another device');Object.assign(cur,v);curSum=id}
+  else{const n={id:uid(),no:nextNo('FSPC',DB.pettySums.map(y=>y.no),v.date),...v,by:me(),at:new Date().toISOString()};DB.pettySums.push(n);curSum=n.id}
+  save();closeModal();pettyView='sum';render()};
+}
 function vPetty(){
+ if(pettyView==='sums')return vSums();if(pettyView==='sum')return vSum();
  const asc=[...DB.petty].sort((a,b)=>a.date.localeCompare(b.date)||String(a.at).localeCompare(String(b.at)));
  const of=t=>asc.filter(x=>t==='all'||x.type===t),list=of(petF).reverse();
  $('#main').innerHTML=`<div class="card top"><div class="hd" style="margin-bottom:8px"><button class="s" data-a="back">← Account</button><b class="vs">💵 Petty Cash</b><span class="end">Balance <b class="bal ${pettyBal()<-0.004?'neg':''}">${rm(pettyBal())}</b></span></div>
- <div class="row fn" style="gap:6px"><button class="s p" data-a="cam">📷 Scan receipt</button><button class="s" data-a="pic">🖼 Receipt photo</button><button class="s" data-a="out">➖ Cash out</button><button class="s" data-a="in">➕ Cash in</button><button class="s" data-a="exp">Export CSV</button></div>
+ <div class="row" style="gap:6px;margin-bottom:6px"><button class="s p" data-a="out">✍ Key in cash out</button><button class="s p" data-a="in">✍ Key in cash in</button><button class="s" data-a="cam">📷 Scan receipt</button><button class="s" data-a="pic">🖼 Receipt photo</button></div>
+ <div class="row fn" style="gap:6px"><button class="s p" data-a="sums">🧾 Summaries (${DB.pettySums.length})</button><button class="s" data-a="exp">Export CSV</button></div>
  <div class="chips" style="grid-template-columns:repeat(3,1fr);margin-bottom:0">${[['all','All',''],['in','In','ok'],['out','Out','bad']].map(([k,t,c])=>`<button class="${c} ${petF===k?'on':''}" data-a="filter" data-id="${k}"><b>${rm(k==='all'?pettyBal():sumAmt(of(k)))}</b>${k==='all'?'All':t} (${of(k).length})</button>`).join('')}</div></div>
  <div class="card lst">${list.map(x=>`<div class="rline ${x.type==='in'?'done':'no'}"><div class="hd"><b>${dmy(x.date)}</b><b>${esc(x.shop)}</b>${x.vessel?`<b class="vs">🚢 ${esc(x.vessel)}</b>`:''}<span class="tag ${x.type==='in'?'ok':'bad'} end">${x.type==='in'?'+':'−'} ${rm(x.amount)}</span></div>
-  <div class="hd"><span>${[x.inv&&'Inv '+x.inv,x.ref&&'Client PO '+x.ref,x.note].filter(Boolean).map(esc).join(' · ')}</span><span class="mut">${esc(x.by)}</span><button class="s end" data-a="edit" data-id="${x.id}">✎ Edit</button><button class="s d" data-a="del" data-id="${x.id}">Delete</button></div></div>`).join('')||'<p>No records yet</p>'}</div>`;
- bind({back:()=>{accView='';render()},filter:k=>{petF=k;render()},
+  <div class="hd">${sumOf(x.id)?`<span class="tag">🧾 ${esc(sumOf(x.id).no)}</span>`:''}<span>${[x.inv&&'Inv '+x.inv,x.ref&&'Client PO '+x.ref,x.note].filter(Boolean).map(esc).join(' · ')}</span><span class="mut">${esc(x.by)}</span><button class="s end" data-a="edit" data-id="${x.id}">✎ Edit</button><button class="s d" data-a="del" data-id="${x.id}">Delete</button></div></div>`).join('')||'<p>No records yet</p>'}</div>`;
+ bind({back:()=>{accView='';render()},filter:k=>{petF=k;render()},sums:()=>{pettyView='sums';render()},
   cam:()=>receiptInput(true).click(),pic:()=>receiptInput(false).click(),
   out:()=>pettyDlg('out'),in:()=>pettyDlg('in'),
   edit:id=>{const x=DB.petty.find(y=>y.id===id);pettyDlg(x.type,id)},
-  del:id=>{const x=DB.petty.find(y=>y.id===id);if(confirm(`Delete ${x.shop}, ${rm(x.amount)}?`)){DB.petty=DB.petty.filter(y=>y.id!==id);save();render()}},
+  del:async id=>{const x=DB.petty.find(y=>y.id===id);const sm=sumOf(id);if(await ask(`Delete ${x.shop}, ${rm(x.amount)}?${sm?`\n\nIt is in summary ${sm.no} and will be removed from it.`:''}`)){DB.petty=DB.petty.filter(y=>y.id!==id);DB.pettySums.forEach(y=>y.ids=y.ids.filter(z=>z!==id));save();render()}},
   exp:()=>{let bal=0;download(`petty-cash-${today()}.csv`,csv([['Date','Type','Shop / description','Invoice no','Vessel','Client PO ref','In (RM)','Out (RM)','Balance (RM)','Remarks','By'],...asc.map(x=>{bal+=x.type==='in'?x.amount:-x.amount;return[dmy(x.date),x.type==='in'?'In':'Out',x.shop,x.inv,x.vessel,x.ref,x.type==='in'?x.amount.toFixed(2):'',x.type==='out'?x.amount.toFixed(2):'',(Math.round(bal*100)/100).toFixed(2),x.note,x.by]})]))}},{cam:'petty.edit',pic:'petty.edit',out:'petty.edit',in:'petty.edit',edit:'petty.edit',del:'petty.edit'});
 }
 /* The file pickers live outside the page body, so a background refresh cannot remove them while the camera is open. */
@@ -772,10 +955,10 @@ function pettyDlg(type,id,photo){
  <label for="cnote">Remarks</label><input id="cnote" value="${esc(x.note)}">${ERRP}<div id="rtext"></div>`);
  if(out)vesselRef(x.vessel,x.ref);
  if(photo){const img=$('#dlg .rcpt');img.onclick=()=>img.classList.toggle('big');$('#dlg').addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});fillFromPhoto(photo,$('#rstat'))}
- $('#cOk').onclick=()=>{
+ $('#cOk').onclick=async()=>{
   const v={date:$('#cdate').value,shop:$('#cshop').value.trim(),inv:out?$('#cinv').value.trim():'',amount:Math.round(+$('#camt').value*100)/100,vessel:out?$('#ves').value.trim():'',ref:out?$('#ref').value.trim():'',note:$('#cnote').value.trim()};
   if(!v.shop)return formError(out?'Enter the shop name':'Enter who the cash is from');if(!v.date)return formError('Enter the date');if(!(v.amount>0))return formError('Enter the amount');
-  if(v.inv&&DB.petty.some(y=>y.id!==id&&y.inv&&y.inv.toUpperCase()===v.inv.toUpperCase()&&(y.amount===v.amount||y.shop.toUpperCase()===v.shop.toUpperCase()))&&!confirm('A receipt with this invoice number is already recorded. Save again?'))return;
+  if(v.inv&&DB.petty.some(y=>y.id!==id&&y.inv&&y.inv.toUpperCase()===v.inv.toUpperCase()&&(y.amount===v.amount||y.shop.toUpperCase()===v.shop.toUpperCase()))&&!await ask('A receipt with this invoice number is already recorded. Save again?'))return;
   if(id){const cur=DB.petty.find(y=>y.id===id);if(!cur)return formError('This entry was removed on another device');Object.assign(cur,v)}
   else DB.petty.push({id:uid(),type,...v,by:me(),at:new Date().toISOString()});
   save();closeModal();render()};
@@ -853,14 +1036,13 @@ function linkBarcode(k,c){const other=byBarcode(c);if(other===k)return true;if(o
 /* ---------- Stock balance ---------- */
 function vStock(){
  $('#main').innerHTML=`<div class="top"><div class="card"><div class="row"><div class="g"><label>Search name or barcode</label><input id="sq" value="${esc(stockQ)}"></div><div class="g"><label>Show</label><select id="sf">${[['all','All items in stock'],['exp','Expired'],['soon7','Expiring within 7 days'],['soon30','Expiring within 30 days'],['zero','Zero stock']].map(([v,n])=>`<option value="${v}" ${v===stockF?'selected':''}>${n}</option>`).join('')}</select></div></div>
- <p class="row fn"><button class="p g" data-a="add">➕ Add stock</button><button class="p g" data-a="scan">📷 Scan</button></p>
- <details class="fn"><summary>More</summary><div class="row"><button data-a="imp">Import stock CSV</button><button data-a="tpl">CSV template</button><button data-a="exp">Export balance</button><button data-a="hist">Export movements</button></div><input type="file" id="fcsv" accept=".csv" hidden></details></div><div class="lst"><div class="card" id="slist"></div>
- <details class="card"><summary>Latest movements</summary><div class="scroll"><table><tr><th>When</th><th>Type</th><th>Item</th><th class="n">Qty</th><th>Expiry</th><th>Reference</th><th>By</th></tr>${DB.moves.slice(-25).reverse().map(m=>`<tr><td>${new Date(m.ts).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'})}</td><td>${m.type}</td><td>${esc(iname(m.k))}</td><td class="n">${m.qty>0?'+':''}${fq(m.qty)}</td><td>${dmy(m.expiry)}</td><td>${esc(m.ref)}</td><td>${esc(m.by)}</td></tr>`).join('')}</table></div></details></div>`;
+ <div class="row fn" style="gap:6px"><button class="s p" data-a="add">➕ Add stock</button><button class="s p" data-a="scan">📷 Scan</button><button class="s" data-a="moves">🕘 Latest movements</button><button class="s" data-a="imp">Import stock CSV</button><button class="s" data-a="tpl">CSV template</button><button class="s" data-a="exp">Export balance</button><button class="s" data-a="hist">Export movements</button></div><input type="file" id="fcsv" accept=".csv" hidden></div><div class="lst"><div class="card" id="slist"></div></div>`;
  $('#sq').oninput=e=>{stockQ=e.target.value;stockList()};
  $('#sf').onchange=e=>{stockF=e.target.value;stockList()};
  $('#fcsv').onchange=e=>importCSV(e.target.files[0]);
  bind({add:()=>addStockDlg(),imp:()=>$('#fcsv').click(),
   tpl:()=>download('opening-stock-template.csv',csv([['name','unit','qty','expiry (DD/MM/YYYY)','barcode','batch'],['CABBAGE ROUND','KG',25,'10/12/2026','','']])),
+  moves:()=>modal(`<h2>Latest movements</h2><div class="scroll"><table><tr><th>When</th><th>Type</th><th>Item</th><th class="n">Qty</th><th>Expiry</th><th>Reference</th><th>By</th></tr>${DB.moves.slice(-25).reverse().map(m=>`<tr><td>${new Date(m.ts).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'})}</td><td>${m.type}</td><td>${esc(iname(m.k))}</td><td class="n">${m.qty>0?'+':''}${fq(m.qty)}</td><td>${dmy(m.expiry)}</td><td>${esc(m.ref)}</td><td>${esc(m.by)}</td></tr>`).join('')||'<tr><td>No movements yet</td></tr>'}</table></div><p class="row"><button data-x>Close</button></p>`),
   scan:()=>scan(c=>{const k=byBarcode(c);if(k){stockQ=c;stockF='all';render()}else addStockDlg('',c)}),
   exp:()=>download(`stock-${today()}.csv`,csv([['Item','Unit','Qty','Expiry','Received','Batch','Reference','Barcodes'],...DB.lots.filter(l=>l.qty>0).sort((a,b)=>iname(a.k).localeCompare(iname(b.k))||fefo(a,b)).map(l=>[iname(l.k),iunit(l.k),l.qty,dmy(l.expiry),dmy(l.received),l.batch,l.ref,DB.items[l.k].barcodes.join(' ')])])),
   hist:()=>download(`movements-${today()}.csv`,csv([['Time','Type','Item','Unit','Qty','Expiry','Reference','By'],...DB.moves.map(m=>[m.ts,m.type,iname(m.k),iunit(m.k),m.qty,dmy(m.expiry),m.ref,m.by])]))},{add:'stock.edit',imp:'stock.edit',tpl:'stock.edit'});
@@ -868,22 +1050,25 @@ function vStock(){
 }
 const expTag=e=>{if(!e)return'<span class="tag">No expiry</span>';const d=days(e);return`<span class="tag ${d<0?'bad':d<=7?'warn':'ok'}">${dmy(e)} · ${d<0?'EXPIRED':d+' d'}</span>`};
 function stockList(){
+ const H=holds(plan());
  const q=stockQ.trim().toUpperCase(),open=new Set($$('#slist details[open]').map(d=>d.dataset.k));
  const list=Object.keys(DB.items).sort((a,b)=>iname(a).localeCompare(iname(b))).filter(k=>!q||iname(k).includes(q)||DB.items[k].barcodes.some(b=>b.toUpperCase()===q)).map(k=>({k,lots:lotsOf(k)})).filter(({lots})=>
   stockF==='zero'?!lots.length:stockF==='exp'?lots.some(l=>l.expiry&&days(l.expiry)<0):stockF.startsWith('soon')?lots.some(l=>l.expiry&&days(l.expiry)>=0&&days(l.expiry)<=+stockF.slice(4)):lots.length||q);
  $('#slist').innerHTML=list.map(({k,lots})=>{const tot=lots.reduce((s,l)=>s+l.qty,0),ex=lots.filter(l=>l.expiry&&l.expiry<today()).reduce((s,l)=>s+l.qty,0),next=lots.find(l=>l.expiry&&l.expiry>=today());
   return`<details data-k="${esc(k)}" ${open.has(k)||list.length===1?'open':''}><summary><b>${esc(iname(k))}</b><span class="n">${fq(tot)} ${esc(iunit(k))}</span>${ex?`<span class="tag bad">${fq(ex)} expired</span>`:''}${next?expTag(next.expiry):''}</summary>
-  <table class="cards"><tr class="head"><th>Take order</th><th>Expiry</th><th class="n">Qty</th><th>Received / ref</th><th></th></tr>${lots.map((l,i)=>`<tr><td data-l="Take">${i+1}</td><td>${expTag(l.expiry)}</td><td class="n" data-l="Qty">${fq(l.qty)}</td><td data-l="In">${dmy(l.received)} <span>${esc(l.ref)} ${l.batch?'· batch '+esc(l.batch):''}</span></td><td><button class="s" data-s="adj" data-id="${l.id}">Adjust</button> <button class="s d" data-s="off" data-id="${l.id}">Write off</button></td></tr>`).join('')||'<tr><td class="full">No stock</td></tr>'}</table>
+  <table class="cards"><tr class="head"><th>Take order</th><th>Expiry</th><th class="n">Qty</th><th>Received / ref</th><th></th></tr>${lots.map((l,i)=>`<tr><td data-l="Take">${i+1}</td><td>${expTag(l.expiry)}</td><td class="n" data-l="Qty">${fq(l.qty)}</td><td data-l="In">${dmy(l.received)} <span>${esc(l.ref)} ${l.batch?'· batch '+esc(l.batch):''}</span>${H.get(l.id)?`<br><span class="tag warn">🔒 ${fq(H.get(l.id).qty)} held for ${Object.keys(H.get(l.id).by).map(esc).join(', ')}</span>`:''}</td><td><button class="s" data-s="adj" data-id="${l.id}">Adjust</button> <button class="s d" data-s="off" data-id="${l.id}">Write off</button></td></tr>`).join('')||'<tr><td class="full">No stock</td></tr>'}</table>
   <p class="row"><button class="s" data-s="issue" data-id="${esc(k)}">Issue (FEFO)</button><button class="s" data-s="add" data-id="${esc(k)}">Add stock</button><button class="s" data-s="bc" data-id="${esc(k)}">Add barcode</button><span>${DB.items[k].barcodes.map(b=>`${esc(b)} <button class="s" data-s="unbc" data-id="${esc(k)}" data-b="${esc(b)}">✕</button>`).join(' ')}</span></p></details>`}).join('')||'<p>No stock to show</p>';
  if(!can('stock.edit'))$$('#slist [data-s]').forEach(b=>b.remove());
- $$('#slist [data-s]').forEach(b=>b.onclick=()=>{const id=b.dataset.id,a=b.dataset.s,lot=DB.lots.find(l=>l.id===id);
+ $$('#slist [data-s]').forEach(b=>b.onclick=async()=>{const id=b.dataset.id,a=b.dataset.s,lot=DB.lots.find(l=>l.id===id);
   if(a==='add')return addStockDlg(id);
   if(a==='bc')return scan(c=>{linkBarcode(id,c);render()});
-  if(a==='unbc'){if(confirm('Remove this barcode?')){DB.items[id].barcodes=DB.items[id].barcodes.filter(x=>x!==b.dataset.b);save();stockList()}return}
+  if(a==='unbc'){if(await ask('Remove this barcode?')){DB.items[id].barcodes=DB.items[id].barcodes.filter(x=>x!==b.dataset.b);save();stockList()}return}
   if(a==='issue'){const usable=r3(lotsOf(id).filter(l=>!l.expiry||l.expiry>=today()).reduce((s,l)=>s+l.qty,0));
    modal(`<h2>Issue ${esc(iname(id))}</h2><p>Usable ${fq(usable)} ${esc(iunit(id))}.</p><label>Quantity</label><input id="iq" type="number" step="any" min="0"><label>Reason / reference</label><input id="ir"><p class="row"><button class="p" id="iOk">Issue</button><button data-x>Cancel</button></p>`);
-   $('#iOk').onclick=()=>{const q=r3($('#iq').value);if(!(q>0&&q<=usable))return toast('Enter a quantity up to '+fq(usable));const t=takeFEFO(id,q,today(),'ISSUE',$('#ir').value);save();closeModal();render();toast('Take: '+t.map(x=>`${fq(x.qty)} exp ${dmy(x.expiry)||'none'}`).join(', '))};return}
-  if(a==='off'){if(!confirm(`Write off ${fq(lot.qty)} ${iunit(lot.k)} of ${iname(lot.k)}?`))return;move('WRITE-OFF',lot.k,-lot.qty,lot,'');lot.qty=0;save();render();return}
+   $('#iOk').onclick=async()=>{const q=r3($('#iq').value);if(!(q>0&&q<=usable))return toast('Enter a quantity up to '+fq(usable));const kept=holds(plan()),free=r3(lotsOf(id).filter(l=>!l.expiry||l.expiry>=today()).reduce((s,l)=>s+Math.max(0,l.qty-(kept.get(l.id)?.qty||0)),0));
+    if(q>free&&!await ask(`Only ${fq(free)} ${iunit(id)} is not held for a packing list. Issue ${fq(q)} anyway?`))return;
+    const t=takeFEFO(id,q,today(),'ISSUE',$('#ir').value,'',kept);save();closeModal();render();toast('Take: '+t.map(x=>`${fq(x.qty)} exp ${dmy(x.expiry)||'none'}`).join(', '))};return}
+  if(a==='off'){if(!await ask(`Write off ${fq(lot.qty)} ${iunit(lot.k)} of ${iname(lot.k)}?`))return;move('WRITE-OFF',lot.k,-lot.qty,lot,'');lot.qty=0;save();render();return}
   modal(`<h2>Adjust lot: ${esc(iname(lot.k))}</h2><label>Counted quantity</label><input id="aq" type="number" step="any" min="0" value="${lot.qty}"><label>Expiry date</label><input id="ae" type="date" value="${lot.expiry}"><label>Reason (required)</label><input id="ar"><p class="row"><button class="p" id="aOk">Save</button><button data-x>Cancel</button></p>`);
   $('#aOk').onclick=()=>{const v=$('#aq').value,q=r3(v),r=$('#ar').value.trim();if(v===''||q<0||!r)return toast('Quantity and reason are required');const diff=r3(q-lot.qty);lot.qty=q;lot.expiry=$('#ae').value;move('ADJUST',lot.k,diff,lot,r);save();closeModal();render()};
  });
@@ -905,21 +1090,22 @@ function parseCSV(t){const out=[];let r=[],c='',q=false;t=t.replace(/^﻿/,'');f
 async function importCSV(f){
  if(!f)return;const rows=parseCSV(await f.text()).slice(1).filter(r=>r.some(c=>c.trim())),good=[],bad=[];
  rows.forEach((r,i)=>{const[n,u,q,e,b,bt]=r.map(x=>(x||'').trim()),qty=+q.replace(/,/g,'');if(!n||!u||!(qty>0)||(e&&!iso(e)))bad.push(i+2);else good.push({n,u,qty,e:iso(e),b,bt})});
- if(bad.length)return alert('Nothing imported. Fix these CSV rows (name, unit, qty and date format): '+bad.join(', '));
- if(!good.length||!confirm(`Add ${good.length} stock lots? Importing the same file twice doubles the stock.`))return;
+ if(bad.length)return await tell('Nothing imported. Fix these CSV rows (name, unit, qty and date format): '+bad.join(', '));
+ if(!good.length||!await ask(`Add ${good.length} stock lots? Importing the same file twice doubles the stock.`))return;
  good.forEach(g=>{const k=item(g.n,g.u);if(g.b&&!byBarcode(g.b))DB.items[k].barcodes.push(g.b);const l=addLot(k,g.qty,g.e,'Opening stock',g.bt);move('STOCK-IN',k,g.qty,l,'CSV import')});save();render();
 }
 
 /* ---------- Barcode scanner ---------- */
 let scanner=null,scanCb=null;
-async function scan(cb){
- scanCb=cb;const d=$('#scanDlg');$('#scanText').value='';$('#scanMsg').textContent='Starting camera…';d.showModal();$('#scanText').focus();
+async function scan(cb,setup){
+ scanCb=cb;const d=$('#scanDlg');
+ $('#scanDlg h2').textContent=setup?'Scan setup QR code':'Scan barcode';$('#scanText').placeholder=setup?'Or type / paste the setup key':'Barcode';$('#scanText').setAttribute('aria-label',$('#scanText').placeholder);$('#scanText').inputMode=setup?'text':'numeric';$('#scanText').previousElementSibling.textContent=setup?'Setup key':'Barcode';$('#scanText').value='';$('#scanMsg').textContent='Starting camera…';d.showModal();$('#scanText').focus();
  try{await script('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js');if(!d.open||scanner)return;
   const s=scanner=new Html5Qrcode('reader');
-  await s.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:150}},code=>finishScan(code),()=>{});
+  await s.start({facingMode:'environment'},{fps:10,qrbox:setup?{width:230,height:230}:{width:260,height:150}},code=>finishScan(code),()=>{});
   if(scanner!==s){await s.stop();s.clear();return}
   $('#scanMsg').textContent='';
- }catch(e){scanner=null;$('#scanMsg').textContent='Camera not available. Type the barcode.'}
+ }catch(e){scanner=null;$('#scanMsg').textContent=setup?'Camera not available. Type or paste the setup key.':'Camera not available. Type the barcode.'}
 }
 async function stopScan(){const s=scanner;scanner=null;if(s){try{await s.stop();s.clear()}catch(e){}}}
 function finishScan(code){code=String(code).trim();if(!code||!scanCb)return;const cb=scanCb;scanCb=null;stopScan();$('#scanDlg').close();cb(code)}
@@ -930,10 +1116,35 @@ $('#scanDlg').addEventListener('close',()=>{if($('#scanDlg').open)return;scanCb=
 
 /* ---------- Printing ---------- */
 const head=title=>`<div class="c" style="font-family:Arial,Helvetica,sans-serif;line-height:1.5;margin-bottom:6px"><div style="font-size:21px;font-weight:700;letter-spacing:.5px;margin-bottom:2px">FU SHENG SUPPLIES SDN. BHD.</div><div style="font-size:12px;font-weight:700">202501019212 (1620625-U)</div><div style="font-size:11px">Lot 1891, 2nd Floor, Jalan MS2/1,Marina Square 2, Marina ParkCity, 98000 Miri, Sarawak.</div><div style="font-size:11px">Tel No. : +6085-324799 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Fax No. : +6085-324789</div><div style="font-size:11px">Email : fushengsupplies@gmail.com &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; nuremily.fss@gmail.com (account)</div></div><h3 class="c" style="margin:8px 0">${title}</h3>`;
-function doPrint(html){$('#print').innerHTML=html;window.print()}
-function printPacking(o){let cat=null;doPrint(head('PACKING LIST')+`<table style="border:0;margin-bottom:8px"><tr><td>Location: ${esc(o.location)}<br>Vessel: ${esc(o.vessel)}<br>Boat-run: ${esc(o.boat)}<br>Port: ${esc(o.port)}</td><td>Packing no: <b>${esc(o.no||'')}</b><br>Order no: ${esc(o.po)}<br>POB: ${esc(o.pob)}<br>Date order: ${dmy(o.dateOrder)}<br>Date deliver: ${dmy(o.deliver)}</td></tr></table><table><thead><tr><th>No</th><th>Particular</th><th>Ordered</th><th>Unit</th><th>Packed</th><th>Expiry</th><th>Check</th></tr></thead><tbody>${o.lines.map(l=>{let h='';if(l.cat!==cat){cat=l.cat;if(cat)h=`<tr><th colspan="7">${esc(cat)}</th></tr>`}return h+`<tr><td>${esc(l.no)}</td><td>${esc(l.name)}${isMatched(l)?partsOf(l).map(x=>`<br>- ${esc(iname(x.k))}: ${fq(x.qty)} ${esc(l.unit)}`).join(''):''}</td><td class="n">${fq(l.qty)}</td><td>${esc(l.unit)}</td><td class="n">${l.picks.length?fq(packedQty(l)):''}</td><td>${l.picks.map(a=>a.expiry?(isMatched(l)?esc(iname(pickKey(l,a)))+' ':'')+dmy(a.expiry)+' ('+fq(a.qty)+')':'').filter(Boolean).join('<br>')}</td><td></td></tr>`}).join('')}</tbody></table><div class="sign"><div>Packed by</div><div>Checked by</div><div>Received by</div></div>`)}
+/* The page has no margin so the browser adds no header or footer; these repeating spacers give the margin instead. */
+/* The signature block always sits at the bottom of the last page. The page is laid out on screen first
+   (rows are never split, repeated table headings count) to work out how much blank space fills the last page. */
+function doPrint(html,sign){
+ const gap='<tr><td><div class="gap"></div></td></tr>',box=$('#print'),mm=96/25.4;
+ const make=fill=>`<table class="pg"><thead>${gap}</thead><tbody><tr><td>${html}<div class="fill" style="height:${fill}px"></div><div class="signw"><div class="sign">${sign.map(x=>`<div>${x}</div>`).join('')}</div></div></td></tr></tbody><tfoot>${gap}</tfoot></table>`;
+ box.innerHTML=make(0);box.classList.add('pm');
+ let fill=0;
+ try{
+  const C=277*mm,cell=box.querySelector('.pg tbody td'),sg=cell.querySelector('.signw').getBoundingClientRect();
+  let y=0,prev=null,rep=0,pages=1;
+  const add=(t,b)=>{const g=prev==null?0:Math.max(0,t-prev),h=b-t;if(y+g+h>C){pages++;y=rep+h}else y+=g+h;prev=b};
+  for(const el of cell.children){
+   if(el.classList.contains('fill')||el.classList.contains('signw'))continue;
+   if(el.tagName==='TABLE'){
+    const rows=[...el.rows].filter(r=>r.parentNode.tagName!=='THEAD'),th=el.tHead,r0=el.getBoundingClientRect();
+    rep=0;if(rows[0])add(r0.top,rows[0].getBoundingClientRect().top);
+    rep=th?th.getBoundingClientRect().height:0;
+    rows.forEach(r=>{const q=r.getBoundingClientRect();add(q.top,q.bottom)});rep=0;
+    const last=rows.at(-1);if(last)add(last.getBoundingClientRect().bottom,r0.bottom)
+   }else{const q=el.getBoundingClientRect();add(q.top,q.bottom)}}
+  const slack=(5+1.5*pages)*mm;
+  fill=y+(prev==null?0:0)+sg.height>C?(C-y)+(C-sg.height-slack):C-y-sg.height-slack;
+  fill=Math.max(0,Math.round(fill));
+ }catch(e){fill=0}
+ box.classList.remove('pm');box.innerHTML=make(fill);window.print()}
+function printPacking(o){let cat=null;doPrint(head('PACKING LIST')+`<table style="margin-bottom:8px"><tr><td>Location: ${esc(o.location)}<br>Vessel: ${esc(o.vessel)}<br>Boat-run: ${esc(o.boat)}<br>Port: ${esc(o.port)}</td><td>Packing no: <b>${esc(o.no||'')}</b><br>Order no: ${esc(o.po)}<br>POB: ${esc(o.pob)}<br>Date order: ${dmy(o.dateOrder)}<br>Date deliver: ${dmy(o.deliver)}</td></tr></table><table><thead><tr><th>No</th><th>Particular</th><th>Ordered</th><th>Unit</th><th>Packed</th><th>Expiry</th><th>Check</th></tr></thead><tbody>${o.lines.map(l=>{let h='';if(l.cat!==cat){cat=l.cat;if(cat)h=`<tr><th colspan="7">${esc(cat)}</th></tr>`}return h+`<tr><td>${esc(l.no)}</td><td>${esc(l.name)}${isMatched(l)?partsOf(l).map(x=>`<br>- ${esc(iname(x.k))}: ${fq(x.qty)} ${esc(l.unit)}`).join(''):''}</td><td class="n">${fq(l.qty)}</td><td>${esc(l.unit)}</td><td class="n">${l.picks.length?fq(packedQty(l)):''}</td><td>${l.picks.map(a=>a.expiry?(isMatched(l)?esc(iname(pickKey(l,a)))+' ':'')+dmy(a.expiry)+' ('+fq(a.qty)+')':'').filter(Boolean).join('<br>')}</td><td></td></tr>`}).join('')}</tbody></table>`,['Packed by','Checked by','Received by'])}
 function printPO(p){const s=DB.suppliers.find(x=>x.id===p.supplierId)||{},tot=p.lines.reduce((a,l)=>a+(l.price||0)*l.qty,0),full=p.lines.every(l=>l.price!=null);
- doPrint(head('PURCHASE ORDER')+`<table style="margin-bottom:8px"><tr><td>To: <b>${esc(s.name)}</b><br>${esc(s.address)}<br>Attn: ${esc(s.contact)} ${esc(s.phone)}<br>${esc(s.email)}</td><td>PO no: <b>${p.no}</b><br>Date: ${dmy(p.date)}<br>Deliver by: ${dmy(p.needBy)}</td></tr></table><table><thead><tr><th>No</th><th>Particular</th><th>Qty</th><th>Unit</th><th>Price (RM)</th><th>Amount (RM)</th></tr></thead><tbody>${p.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.name)}</td><td class="n">${fq(l.qty)}</td><td>${esc(l.unit)}</td><td class="n">${l.price==null?'':money(l.price)}</td><td class="n">${l.price==null?'':money(l.price*l.qty)}</td></tr>`).join('')}${tot?`<tr><th colspan="5">${full?'TOTAL':'SUBTOTAL (priced items only)'}</th><td class="n"><b>${money(tot)}</b></td></tr>`:''}</tbody></table>${p.remarks?`<p>Remarks: ${esc(p.remarks)}</p>`:''}<div class="sign"><div>Prepared by</div><div>Approved by</div><div>Supplier acknowledgement</div></div>`)}
+ doPrint(head('PURCHASE ORDER')+`<table style="margin-bottom:8px"><tr><td>To: <b>${esc(s.name)}</b><br>${esc(s.address)}<br>Attn: ${esc(s.contact)} ${esc(s.phone)}<br>${esc(s.email)}</td><td>PO no: <b>${p.no}</b><br>Date: ${dmy(p.date)}<br>Deliver by: ${dmy(p.needBy)}</td></tr></table><table><thead><tr><th>No</th><th>Particular</th><th>Qty</th><th>Unit</th><th>Price (RM)</th><th>Amount (RM)</th></tr></thead><tbody>${p.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.name)}</td><td class="n">${fq(l.qty)}</td><td>${esc(l.unit)}</td><td class="n">${l.price==null?'':money(l.price)}</td><td class="n">${l.price==null?'':money(l.price*l.qty)}</td></tr>`).join('')}${tot?`<tr><th colspan="5">${full?'TOTAL':'SUBTOTAL (priced items only)'}</th><td class="n"><b>${money(tot)}</b></td></tr>`:''}</tbody></table>${p.remarks?`<p>Remarks: ${esc(p.remarks)}</p>`:''}`,['Prepared by','Approved by','Supplier acknowledgement'])}
 
 /* ---------- Phone side menu: mirrors the page's function buttons ---------- */
 function menuItems(){
@@ -956,13 +1167,13 @@ $('#side').onclick=e=>{if(e.target!==e.currentTarget)return;const r=e.target.get
 /* ---------- Backup ---------- */
 $('#bBackup').onclick=()=>download(`fusheng-store-backup-${today()}.json`,JSON.stringify(DB),'application/json');
 $('#bRestore').onclick=()=>$('#fRestore').click();
-$('#fRestore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d.items||!['lots','orders','pos','suppliers','moves'].every(k=>Array.isArray(d[k])))throw 0;if(!confirm('Replace ALL data on this device with this backup?'))return;const access=DB.access;DB=clean(Object.assign(blank(),d));DB.access=access;/* a restore never changes who may do what */curOrder=null;draft=null;save();render();toast('Restored')}catch(x){alert('This is not a valid backup file.')}};
+$('#fRestore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d.items||!['lots','orders','pos','suppliers','moves'].every(k=>Array.isArray(d[k])))throw 0;if(!await ask('Replace ALL data on this device with this backup?'))return;const access=DB.access;DB=clean(Object.assign(blank(),d));DB.access=access;/* a restore never changes who may do what */curOrder=null;draft=null;save();render();toast('Restored')}catch(x){tell('This is not a valid backup file.')}};
 </script>
 <script>
 "use strict";
 /* GitHub storage, one repository.
    Default branch (GitHub Pages): app files + users.json (token and data key, encrypted with each user's password
-   plus the company code, which is never uploaded).
+   plus the setup key, which is never uploaded).
    Branch "data": data.json, encrypted with the data key. Saving there does not rebuild the web page. */
 const BRANCH='data', API='https://api.github.com', SKEY='fsStore.session', CKEY='fsStore.cache', CODEKEY='fsStore.code', ITER=600000;
 let session=null, sha=null, base=null, pulling=false;
@@ -971,7 +1182,7 @@ const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){ret
 
 /* Strip characters that could inject markup from anything loaded from the repo or a backup. */
 function clean(v,key){
- if(typeof v==='string'){v=v.replace(/[<>]/g,'');return/^(id|lotId|supplierId|type|date|needBy|dateOrder|deliver|received|expiry|ts)$/.test(key)||(key==='no'&&v.startsWith('FSPO'))?v.replace(/[^\w\-:.+]/g,''):v}
+ if(typeof v==='string'){v=v.replace(/[<>]/g,'');return/^(id|lotId|supplierId|type|date|needBy|dateOrder|deliver|received|expiry|ts)$/.test(key)||(key==='no'&&/^FS(PO|PL|PC)/.test(v))?v.replace(/[^\w\-:.+\/]/g,''):v}
  if(Array.isArray(v))return v.map(x=>clean(x,key));
  if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).map(([k,x])=>[k.replace(/[<>]/g,''),clean(x,k)]));
  return v;
@@ -987,12 +1198,36 @@ async function seal(text,pass){const salt=crypto.getRandomValues(new Uint8Array(
  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aesKey(pass,salt),new TextEncoder().encode(text));return{salt:b64(salt),iv:b64(iv),data:b64(data)}}
 async function open_(u,pass){return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(u.iv)},await aesKey(pass,unb64(u.salt)),unb64(u.data)))}
 
-/* ---------- company code: 100 random bits, kept on each device ---------- */
+/* ---------- setup key: 100 random bits, kept on each device ---------- */
 const ABC='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const newCode=()=>[...crypto.getRandomValues(new Uint8Array(20))].map(b=>ABC[b&31]).join('').replace(/(.{5})(?=.)/g,'$1-');
 const normCode=c=>String(c||'').toUpperCase().replace(/O/g,'0').replace(/[IL]/g,'1').replace(/[^0-9A-Z]/g,'');
 const secret=(pass,code)=>code?pass+'|'+normCode(code):pass;
-const showCode=code=>confirm(`COMPANY CODE\n\n${code}\n\nWrite it down and keep it private. Every other phone and computer needs it once. Then press OK.`);
+/* Setup QR code: a new device scans it once, so nobody has to type the key.
+   Drawn here (QR version 2, level M, mask 0) so the key never passes through another website's code. */
+function qrSvg(text){
+ const N=25,m=[...Array(N)].map(()=>Array(N).fill(null)),set=(x,y,v)=>{if(x>=0&&y>=0&&x<N&&y<N)m[y][x]=v?1:0};
+ for(const[cx,cy] of[[3,3],[N-4,3],[3,N-4]])for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){const d=Math.max(Math.abs(x),Math.abs(y));set(cx+x,cy+y,d!==2&&d!==4)}
+ for(let i=8;i<N-8;i++){set(i,6,i%2===0);set(6,i,i%2===0)}
+ for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++)set(18+x,18+y,Math.max(Math.abs(x),Math.abs(y))!==1);
+ const f=i=>(0x5412>>i)&1;
+ for(let i=0;i<6;i++)set(8,i,f(i));set(8,7,f(6));set(8,8,f(7));set(7,8,f(8));for(let i=9;i<15;i++)set(14-i,8,f(i));
+ for(let i=0;i<8;i++)set(N-1-i,8,f(i));for(let i=8;i<15;i++)set(8,N-15+i,f(i));set(8,N-8,1);
+ const bytes=[...new TextEncoder().encode(text)];if(bytes.length>26)throw new Error('Too long for the QR code');
+ let bits='0100'+bytes.length.toString(2).padStart(8,'0')+bytes.map(b=>b.toString(2).padStart(8,'0')).join('')+'0000';
+ const data=bits.match(/.{1,8}/g).map(b=>parseInt(b.padEnd(8,'0'),2)).slice(0,28);for(let i=0;data.length<28;i++)data.push(i%2?17:236);
+ /* Reed-Solomon error correction, 16 bytes */
+ const mul=(a,b)=>{let r=0;for(let i=7;i>=0;i--){r=(r<<1)^((r>>7)*0x11d);r^=((b>>i)&1)*a}return r};
+ let gen=[1],root=1;for(let i=0;i<16;i++){const n=[...gen,0];gen.forEach((c,j)=>n[j+1]^=mul(c,root));gen=n;root=mul(root,2)}
+ const ec=Array(16).fill(0);for(const b of data){const k=b^ec.shift();ec.push(0);for(let j=0;j<16;j++)ec[j]^=mul(gen[j+1],k)}
+ const all=[...data,...ec].map(b=>b.toString(2).padStart(8,'0')).join('');
+ let n=0;for(let right=N-1;right>0;right-=2){if(right===6)right=5;for(let i=0;i<N;i++){const y=((right+1)&2)?i:N-1-i;for(const x of[right,right-1])if(m[y][x]===null)m[y][x]=(+all[n++]||0)^((x+y)%2===0?1:0)}}
+ let path='';m.forEach((row,y)=>row.forEach((v,x)=>{if(v)path+=`M${x+4} ${y+4}h1v1h-1z`}));
+ return`<svg class="qr" viewBox="0 0 ${N+8} ${N+8}" shape-rendering="crispEdges" role="img" aria-label="Setup QR code"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
+}
+const readKey=t=>{const n=normCode(String(t).replace(/^\s*FS1:/i,''));return n.length===20&&[...n].every(c=>ABC.includes(c))?n.replace(/(.{5})(?=.)/g,'$1-'):''};
+const qrBlock=code=>`${qrSvg('FS1:'+normCode(code))}<details><summary>No camera? Show the setup key</summary><p class="key">${esc(code)}</p></details>`;
+const showCode=code=>ask('Setup QR code\n\nEach new phone or computer scans this once before signing in. Take a photo or print it, and keep it private and safe. Then press OK.','Cancel',qrBlock(code));
 
 /* ---------- GitHub API ---------- */
 async function gh(path,token,opt={}){
@@ -1022,12 +1257,12 @@ function accept(text,newSha){DB=clean(Object.assign(blank(),JSON.parse(text)));s
 let pending=false, pushing=false, timer=null, fails=0, lastSent=null, warnedFull=false;
 const oldShas=new Set();
 function setSha(s){if(sha&&sha!==s)oldShas.add(sha);sha=s}
-function persist(){if(!store.set(CKEY,{sha,db:DB,pending,...(pending&&{base})})&&!warnedFull){warnedFull=true;alert('This device cannot keep a local copy (storage full or blocked). Stay online until it shows Saved.')}}
+function persist(){if(!store.set(CKEY,{sha,db:DB,pending,...(pending&&{base})})&&!warnedFull){warnedFull=true;tell('This device cannot keep a local copy (storage full or blocked). Stay online until it shows Saved.')}}
 function setState(t,bad){const e=$('#state');e.textContent=session?t:'';e.className=bad?'bad':''}
 function save(){if(!session)return false;pending=true;persist();setState('⟳ Saving…');kick(0);return true}
 function kick(ms){clearTimeout(timer);timer=setTimeout(flush,ms)}
 /* true while replacing the data on screen would lose something the user is entering */
-function blocked(){return !!(draft||$('#dlg').open||$('#scanDlg').open||$$('.rl input, #dono').some(i=>i.type==='checkbox'?i.checked:i.value))}
+function blocked(){return !!(draft||$('#ask').open||$('#dlg').open||$('#scanDlg').open||$$('.rl input, #dono').some(i=>i.type==='checkbox'?i.checked:i.value))}
 async function flush(){
  if(pushing||!pending||!session)return;
  pushing=true;let wait=700;
@@ -1056,7 +1291,7 @@ async function combine(){
  if(!m){
   const mine=JSON.stringify(DB);
   accept(t,s);pending=false;persist();reset();
-  if(confirm('NOT SAVED: another device changed the same item first. The latest data is now shown, so please check it and redo your change.\n\nPress OK to download a copy of your unsaved data.'))download(`unsaved-${today()}.json`,mine,'application/json');
+  ask('NOT SAVED: another device changed the same item first. The latest data is now shown, so please check it and redo your change.\n\nPress OK to download a copy of your unsaved data.').then(yes=>yes&&download(`unsaved-${today()}.json`,mine,'application/json'));
   return 0;
  }
  setSha(s);base=t;DB=m;pending=JSON.stringify(DB)!==JSON.stringify(remote);persist();render();return 0;
@@ -1068,7 +1303,7 @@ function merge(b,l,r){
     two people each taking 6 kg from 10 kg both end at 4 kg, but 12 kg left the store. */
  const pick=(x,y,z,sameOk)=>{if(J(y)===J(x))return z;if(J(z)===J(x)||(sameOk&&J(y)===J(z)))return y;clash=true;return z};
  const out={...r};
- for(const c of ['lots','orders','pos','suppliers','approvals','petty']){
+ for(const c of ['lots','orders','pos','suppliers','approvals','petty','pettySums']){
   const map=a=>new Map((a||[]).map(v=>[v.id,v])),B=map(b[c]),L=map(l[c]),R=map(r[c]);
   out[c]=[...new Set([...R.keys(),...L.keys()])].map(id=>pick(B.get(id),L.get(id),R.get(id))).filter(Boolean);
  }
@@ -1080,8 +1315,8 @@ function merge(b,l,r){
  for(const k of new Set([...Object.keys(r.access||{}),...Object.keys(l.access||{})])){const v=pick(b.access?.[k],l.access?.[k],r.access?.[k],true);if(v)out.access[k]=v}
  out.seq=pick(b.seq,l.seq,r.seq);out.company=pick(b.company,l.company,r.company,true);
  if(clash)return null;
- const taken=new Set(r.orders.map(o=>o.no)),mine=new Set([...b.orders,...r.orders].map(o=>o.id));
- for(const o of out.orders){if(mine.has(o.id)||!o.no)continue;if(taken.has(o.no))o.no='PL-'+String(Math.max(0,...out.orders.map(x=>+String(x.no||'').replace(/\D/g,'')||0))+1).padStart(4,'0');taken.add(o.no)}
+  for(const[c,pre] of [['orders','FSPL'],['pettySums','FSPC']]){const tk=new Set((r[c]||[]).map(o=>o.no)),mi=new Set([...(b[c]||[]),...(r[c]||[])].map(o=>o.id));
+  for(const o of out[c]){if(mi.has(o.id)||!o.no)continue;if(tk.has(o.no))o.no=nextNo(pre,out[c].map(x=>x.no),o.date||o.created?.slice(0,10));tk.add(o.no)}}
  return out;
 }
 function reset(){draft=null;if($('#dlg').open)closeModal();if($('#scanDlg').open)$('#scanDlg').close();render()}
@@ -1137,7 +1372,7 @@ const PIN=/^\d{8}$/, PINATTR='inputmode="numeric" maxlength="8"';
 const checkPass=p=>{if(!PIN.test(p))throw new Error('Password must be exactly 8 digits (numbers only).')};
 async function guarded(btn,fn){const msg=$('#msg')||$('#umsg');btn.disabled=true;msg.textContent='Please wait…';try{await fn();msg.textContent=''}catch(e){msg.textContent=e.message;if($('#dlg').open)toast(e.message)}finally{btn.disabled=false}}
 
-/* Each user entry is the token and data key, locked with that user's password and the company code. */
+/* Each user entry is the token and data key, locked with that user's password and the setup key. */
 const sealFor=async(pass,extra)=>({...await seal(JSON.stringify({t:session.token,k:session.key,...extra}),secret(pass,session.code)),pin:PIN.test(pass),c:!!session.code});
 async function ensureBranch(c,token){
  try{await gh(repoPath(c)+'/git/ref/heads/'+BRANCH,token);return}catch(e){if(e.status!==404)throw e}
@@ -1148,7 +1383,7 @@ async function ensureBranch(c,token){
 function setupScreen(){
  const g=guessRepo();
  screen(`<div class="card" style="max-width:480px;margin:auto"><h2>First-time setup (admin only)</h2>
- ${field('so','GitHub username',undefined,g.owner)}${field('sr','Repository name',undefined,g.repo)}
+ ${field('so','GitHub username')}${field('sr','Repository name',undefined,g.repo)}
  ${field('su','Admin ID')}${field('sp','Admin password (8 digits)','password','',PINATTR)}${field('sp2','Repeat password','password','',PINATTR)}
  ${field('st','GitHub token','password')}
  <p><button class="p" id="sGo">Set up</button></p><p id="msg" role="status"></p></div>`);
@@ -1162,7 +1397,7 @@ function setupScreen(){
   session={owner:cfg.owner,repo:cfg.repo,id,role:'admin',token,key:newKey(),code:newCode()};sha=null;
   let found=true;try{await remoteSha()}catch(x){if(x.status!==404)throw x;found=false}
   if(found){session=null;throw new Error('Data from an earlier setup exists and cannot be opened with a new key. See "Problems" in README.md.')}
-  if(!showCode(session.code)){session=null;throw new Error('Setup cancelled.')}
+  if(!await showCode(session.code)){session=null;throw new Error('Setup cancelled.')}
   store.set(CODEKEY,session.code);
   /* users first: if this is interrupted, signing in still works */
   const sealed=await sealFor(pass);cfg.users=[{id,role:'admin',...sealed}];
@@ -1172,16 +1407,25 @@ function setupScreen(){
  });
 }
 function loginScreen(cfg){
- const needs=cfg.users.some(u=>u.c),saved=store.get(CODEKEY),codeField=field('lc','Company code','text','','autocapitalize="characters"');
+ const needs=cfg.users.some(u=>u.c),ready=!!store.get(CODEKEY);
+ const setupBox=`<p class="row" style="gap:8px"><button type="button" class="p" id="qScan">📷 Scan setup QR code</button><button type="button" id="qPic">🖼 Use a QR photo</button></p><input type="file" id="qFile" accept="image/*" hidden><div id="qReader" hidden></div>`;
  screen(`<form class="card" id="lf" style="max-width:380px;margin:auto"><h2>Sign in</h2>${field('lu','User ID')}${field('lp','Password','password','',cfg.users.every(u=>u.pin)?PINATTR:'')}
- ${!needs?'':saved?`<details><summary>Enter a new company code</summary>${codeField}</details>`:codeField}
+ ${!needs?'':ready?`<details><summary>Set up this device again</summary>${setupBox}</details>`:`<p id="qState" class="tag warn" style="white-space:normal">New device: scan the setup QR code from your admin first</p>${setupBox}`}
  <details><summary>Admin: replace an expired token</summary>${field('lt','New GitHub token','password')}</details>
  <p><button class="p" id="lGo">Sign in</button></p><p id="msg" role="status"></p></form>`);
+ const useKey=text=>{const k=readKey(text);if(!k){$('#msg').textContent='That is not the setup QR code.';return}
+  store.set(CODEKEY,k);$('#msg').textContent='✔ Device set up. Now enter your ID and password.';const q=$('#qState');if(q){q.className='tag ok';q.textContent='✔ Device set up'}};
+ if($('#qScan')){
+  $('#qScan').onclick=()=>scan(useKey,true);$('#qPic').onclick=()=>$('#qFile').click();
+  $('#qFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#msg').textContent='Reading the photo…';
+   try{await script('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js');const r=new Html5Qrcode('qReader');useKey(await r.scanFile(f,false));r.clear()}
+   catch(x){$('#msg').textContent='No QR code could be read from that photo.'}};
+ }
  $('#lf').onsubmit=e=>{e.preventDefault();guarded($('#lGo'),async()=>{
   const latest=await loadUsers()||cfg,u=latest.users.find(x=>x.id.toLowerCase()===val('lu').toLowerCase()),pass=$('#lp').value,fresh=val('lt');let p;
-  const code=u?.c?($('#lc')?.value.trim()||store.get(CODEKEY)||''):'';
-  if(u?.c&&!code){if(!$('#lc'))$('#lp').insertAdjacentHTML('afterend',codeField);throw new Error('Enter the company code.')}
-  try{p=JSON.parse(await open_(u,secret(pass,code)))}catch(x){throw new Error('Wrong ID, password or company code. A new account can take a few minutes to appear.')}
+  const code=u?.c?store.get(CODEKEY)||'':'';
+  if(u?.c&&!code)throw new Error('This device is not set up yet. Scan the setup QR code first.');
+  try{p=JSON.parse(await open_(u,secret(pass,code)))}catch(x){throw new Error('Wrong ID or password, or this device needs the latest setup QR code. A new account can take a few minutes to appear.')}
   if(fresh&&u.role!=='admin')throw new Error('Only the admin can replace the token.');
   session={owner:latest.owner,repo:latest.repo,id:u.id,role:u.role,token:fresh||p.t,key:p.k,oldKey:p.o,code,stamp:u.data};
   try{
@@ -1205,10 +1449,10 @@ async function start(){
  }
  render();
  if(pending){setState('⟳ Saving…');kick(0)}else{setState('✔ Saved');if(c)pull()}
- if(session.role==='admin'&&!session.code)alert('Security upgrade needed: open Users > "Replace token and company code".');
+ if(session.role==='admin'&&!session.code)tell('Security upgrade needed: open Users > "Replace token and setup QR code".');
 }
 function signOut(){session=null;pending=false;clearTimeout(timer);store.del(SKEY);store.del(CKEY);location.reload()}
-$('#bOut').onclick=()=>{if(confirm(pending?'Some changes are NOT yet saved to GitHub and will be LOST. Sign out anyway?':'Sign out on this device?'))signOut()};
+$('#bOut').onclick=async()=>{if(await ask(pending?'Some changes are NOT yet saved to GitHub and will be LOST. Sign out anyway?':'Sign out on this device?'))signOut()};
 
 /* ---------- user management (admin) ---------- */
 const PRESETS=[['Everything',ALLPERMS],
@@ -1245,11 +1489,11 @@ function permsDlg(id){
  $('#pSave').onclick=e=>guarded(e.target,async()=>{const list=readPerms();needPage(list);await storeAccess(id,list);usersDlg();toast('Permissions saved')});
 }
 function usersDlg(){
- modal(`<h2>Users</h2><div id="ulist">Loading…</div>${session.code?'<p class="row"><button id="cShow">Show company code</button><b id="cText"></b></p>':'<p class="tag warn">No company code yet</p>'}<h2 style="margin-top:12px">Add user or reset password</h2>
+ modal(`<h2>Users</h2><div id="ulist">Loading…</div>${session.code?'<p><button id="cShow">📱 Add a device (QR code)</button></p>':'<p class="tag warn">Devices are not protected yet</p>'}<h2 style="margin-top:12px">Add user or reset password</h2>
  ${field('un','User ID')}${field('up','New password (8 digits)','password','',PINATTR)}<label for="ur">Role</label><select id="ur"><option value="user">User (you choose what they can do)</option><option value="admin">Admin (can do everything and manage users)</option></select>
  <div id="pbox"></div><p id="umsg" role="status" style="font-weight:700"></p>
  <p class="row"><button class="p" id="uSave">Save user</button><button data-x>Close</button></p>
- <details ${session.code?'':'open'}><summary>Replace token and company code</summary><p>Use when someone leaves, a device is lost, or the token is expiring.</p>
+ <details ${session.code?'':'open'}><summary>Replace token and setup QR code</summary><p>Use when someone leaves, a device is lost, or the token is expiring. All devices must then scan the new QR code.</p>
  ${field('rt','New GitHub token','password')}${field('rp','Your password','password')}<p><button class="d" id="rGo">Replace now</button></p></details>`);
  wirePerms([]);
  $('#ur').onchange=()=>$('#pbox').hidden=$('#ur').value==='admin';
@@ -1259,13 +1503,13 @@ function usersDlg(){
   c=c||await freshUsers(session,session.token);
   $('#ulist').innerHTML=c.users.map(u=>`<div class="rline"><div class="hd"><b>${esc(u.id)}</b><span class="tag">${esc(u.role)}</span>${u.id===session.id?'<span class="end">(you)</span>':`<span class="end">${u.role==='admin'?'':`<button class="s" data-p="${esc(u.id)}">Permissions</button> `}<button class="s d" data-u="${esc(u.id)}">Remove</button></span>`}</div><div>${esc(accessText(u))}</div></div>`).join('');
   $$('#ulist [data-p]').forEach(b=>b.onclick=()=>permsDlg(b.dataset.p));
-  $$('#ulist [data-u]').forEach(b=>b.onclick=()=>guarded(b,async()=>{if(!confirm(`Remove ${b.dataset.u}? To fully block this person, also use "Replace token and company code".`))return;const c=await freshUsers(session,session.token);c.users=c.users.filter(u=>u.id!==b.dataset.u);await writeUsers(c,session.token,'Remove user');delete DB.access[b.dataset.u.toLowerCase()];save();await list(c)}));
+  $$('#ulist [data-u]').forEach(b=>b.onclick=()=>guarded(b,async()=>{if(!await ask(`Remove ${b.dataset.u}? To fully block this person, also use "Replace token and setup QR code".`))return;const c=await freshUsers(session,session.token);c.users=c.users.filter(u=>u.id!==b.dataset.u);await writeUsers(c,session.token,'Remove user');delete DB.access[b.dataset.u.toLowerCase()];save();await list(c)}));
  }
  list().catch(e=>$('#umsg').textContent=e.message);
- if($('#cShow'))$('#cShow').onclick=()=>$('#cText').textContent=session.code;
+ if($('#cShow'))$('#cShow').onclick=()=>ask('On the new device, open the app and tap "Scan setup QR code", then sign in. Only show this to your own staff.','',qrBlock(session.code));
  $('#uSave').onclick=e=>guarded(e.target,async()=>{
   const id=val('un'),pass=$('#up').value,role=$('#ur').value,perms=readPerms();
-  if(!session.code)throw new Error('First use "Replace token and company code" below.');
+  if(!session.code)throw new Error('First use "Replace token and setup QR code" below.');
   if(!id)throw new Error('Enter a user ID.');checkPass(pass);
   const self=id.toLowerCase()===session.id.toLowerCase();
   if(self&&role!=='admin')throw new Error('You cannot remove your own admin role.');
@@ -1283,18 +1527,18 @@ function usersDlg(){
   const c=await freshUsers(session,token),mine=c.users.find(u=>u.id===session.id);
   try{await open_(mine,secret(pass,mine.c?session.code:''))}catch(x){throw new Error('Your password is wrong.')}
   if(token===session.token&&!session.code)throw new Error('Use a NEW token for the security upgrade.');
-  if(!confirm('All other users will be removed and must be added again. Continue?'))return;
+  if(!await ask('All other users will be removed and must be added again. Continue?'))return;
   const old={...session};
   /* load the latest data with the current key before changing anything */
   session.token=token;let s,text;
   try{s=await remoteSha();text=await readBlob(s)}catch(x){session=old;throw x}
   const next={...session,key:newKey(),oldKey:old.key,code:newCode()};
-  if(!showCode(next.code)){session=old;throw new Error('Cancelled. Nothing was changed.')}
+  if(!await showCode(next.code)){session=old;throw new Error('Cancelled. Nothing was changed.')}
   session=next;let sealed;
   try{sealed=await sealFor(pass,{o:old.key});c.users=[{id:session.id,role:'admin',...sealed}];await writeUsers(c,token,'Replace token and key')}catch(x){session=old;throw x}
   session.stamp=sealed.data;store.set(CODEKEY,session.code);store.set(SKEY,session);
   accept(text,s);
-  try{await put(text);persist()}catch(x){throw new Error('Token and company code saved, but the data was not re-encrypted: '+x.message+' Press the button again.')}
+  try{await put(text);persist()}catch(x){throw new Error('Token and setup key saved, but the data was not re-encrypted: '+x.message+' Press the button again.')}
   render();usersDlg();toast('Done. Delete the old token on GitHub, then add users again.');
  });
 }
