@@ -196,16 +196,27 @@ button.ol b{font-size:14px}
  #slist>details{padding:2px 10px;margin-bottom:6px}
 }
 @media screen and (max-width:700px){.lst{font-size:13px}.lst .rline:not(.ck)>.hd b.vs,.lst .vs{font-size:13px}}
-@media screen and (max-width:700px){
- .lst table.pk tr{gap:4px 8px}
- .lst table.pk td.full{display:contents}
- .lst table.pk .nm{order:0;flex:0 1 auto!important;min-width:112px;max-width:48vw;overflow:hidden;text-overflow:ellipsis;font-size:12px}
- .lst table.pk td:not(.full){order:1}
- .lst table.pk td.n[data-l]::before{content:attr(data-l) ":";font-size:9px}
- .lst table.pk .polist,.lst table.pk .lot{order:3;flex:none}
- .lst table.pk td:last-child{order:4}
- .lst table.pk td.n{font-size:12px}
+/* packing list: a real table with a heading row; columns line up, narrow screens scroll sideways */
+@media screen{
+ .lst table.pk{display:block;min-width:1320px;width:100%}
+ .lst table.pk thead,.lst table.pk tbody{display:block}
+ .lst table.pk thead{position:sticky;top:0;z-index:3}
+ .lst table.pk{--pkc:42px minmax(200px,1fr) 84px 66px 66px 200px 120px 118px 205px 120px}
+ .lst table.pk thead tr,.lst table.pk tbody tr:not(.cat){display:grid!important;grid-template-columns:var(--pkc);column-gap:10px;align-items:center;overflow:visible!important;padding:4px 10px!important;margin-bottom:4px!important}
+ .lst table.pk thead tr{background:var(--pri)!important;border:0!important;border-radius:8px;margin-bottom:6px!important;padding:7px 10px!important}
+ .lst table.pk th{background:none;color:#fff;font-size:12px;text-align:left;padding:0;border:0;white-space:nowrap}.lst table.pk th.n{text-align:right}
+ .lst table.pk tbody tr.cat{display:block;margin:6px 0 4px}
+ .lst table.pk td{min-width:0;padding:0;overflow:hidden;white-space:nowrap;width:auto}.lst table.pk td:empty{display:block!important}
+ .lst table.pk td.c-nm{font-weight:700;text-overflow:ellipsis}.lst table.pk td.n{text-align:right!important}
+ .lst table.pk td.c-no{font-weight:700;color:var(--pri)}
+ .lst table.pk td.c-po,.lst table.pk td.c-bc{display:flex;gap:4px;align-items:center;overflow:hidden}
+ .lst table.pk td.c-ac{overflow:visible;display:flex;gap:4px;align-items:center}
+ .lst table.pk td.c-dt{font-size:12px;font-weight:600;color:var(--pri);text-overflow:ellipsis}
+ .lst table.pk td.c-dt:empty::before{content:"–";color:var(--mut);font-weight:400}
 }
+.zbtn{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.zbtn button{min-height:34px}
+.zbtn button.on{background:var(--zc,var(--pri));border-color:var(--zc,var(--pri));color:#fff}
+.zbtn button[data-zv]:not(.on){border-color:var(--zc,#9fb2bd);color:var(--zc,var(--ink))}
 #print{display:none;font-size:12px}
 #print.pm{display:block;position:absolute;left:-10000px;top:0;width:210mm;background:#fff}
 #print .pg{width:100%;border-collapse:collapse}#print .pg>*>tr>td{border:0;padding:0 10mm}#print .pg>tbody>tr{break-inside:auto}#print .gap{height:10mm}
@@ -489,16 +500,17 @@ const boxedQty=(o,l,except)=>r3((o.boxes||[]).filter(b=>b.id!==except).reduce((t
 const keyFor=l=>{const ps=partsOf(l);return(ps.find(x=>l.picks.filter(p=>pickKey(l,p)===x.k).reduce((s,p)=>s+pickQty(p),0)<x.qty)||ps[0]).k};
 let packZ='all';
 function zoneDlg(o){
- const cats=[...new Set(o.lines.map(l=>l.cat||''))],opt=(v,auto)=>`<option value="">Auto${auto?' → '+zName(auto):''}</option>`+ZONES.map(z=>`<option value="${z[0]}" ${v===z[0]?'selected':''}>${z[2]} ${z[1]}</option>`).join('');
+ const cats=[...new Set(o.lines.map(l=>l.cat||''))],zb=(v,auto,attr)=>`<div class="zbtn" ${attr} data-v="${v}">${ZONES.map(z=>`<button type="button" class="s z-${z[0]} ${v===z[0]?'on':''}" data-zv="${z[0]}">${z[2]} ${z[1]}</button>`).join('')}<button type="button" class="s ${v===''?'on':''}" data-zv="" title="${auto?'Guess: '+zName(auto):''}">Auto${auto?' → '+zIcon(auto):''}</button></div>`;
  modal(`<h2>🗂 Storage types</h2><p class="mut">Choose where each item is kept. Dry, Chiller, Freezer and Chemical are remembered for the item on later orders. Special request applies to this order only. Auto guesses from the category and item name.</p>
  <p class="row"><button class="p" id="zOk">Save</button><button data-x>Cancel</button></p>
- ${cats.length>1?`<div class="rline"><b>Set a whole category</b>${cats.map(c=>`<div class="row" style="margin-top:6px"><div class="g">${esc(c||'(no category)')}</div><select data-zc="${esc(c)}"><option value="-">Choose…</option>${ZONES.map(z=>`<option value="${z[0]}">${z[2]} ${z[1]}</option>`).join('')}<option value="">Auto</option></select></div>`).join('')}</div>`:''}
+ ${cats.length>1?`<div class="rline"><b>Set a whole category</b>${cats.map(c=>`<div style="margin-top:8px"><b>${esc(c||'(no category)')}</b>${zb('-','','data-zc="'+esc(c)+'"')}</div>`).join('')}</div>`:''}
  <input id="zq" type="search" placeholder="Search item" autocomplete="off" style="margin-top:8px">
- <div id="zl">${o.lines.map(l=>`<div class="rline" data-q="${qText([l.no+'.',l.name,l.cat])}"><div class="row"><div class="g"><b>${esc(l.no)}. ${esc(l.name)}</b><br><span class="mut">${esc(l.cat||'')}</span></div><select data-zl="${l.id}" data-cat="${esc(l.cat||'')}">${opt(zValid(l.zone)?l.zone:'',zoneAuto(l))}</select></div></div>`).join('')}</div>`);
- $$('#dlg [data-zc]').forEach(e=>e.onchange=()=>{if(e.value==='-')return;$$('#dlg [data-zl]').forEach(x=>{if(x.dataset.cat===e.dataset.zc)x.value=e.value});e.value='-'});
+ <div id="zl">${o.lines.map(l=>`<div class="rline" data-q="${qText([l.no+'.',l.name,l.cat])}"><b>${esc(l.no)}. ${esc(l.name)}</b> <span class="mut">${esc(l.cat||'')}</span>${zb(zValid(l.zone)?l.zone:'',zoneAuto(l),'data-zl="'+l.id+'" data-cat="'+esc(l.cat||'')+'"')}</div>`).join('')}</div>`);
+ const zset=(g,v)=>{g.dataset.v=v;g.querySelectorAll('[data-zv]').forEach(b=>b.classList.toggle('on',b.dataset.zv===v))};
+ $$('#dlg .zbtn [data-zv]').forEach(b=>b.onclick=()=>{const g=b.parentElement;if(g.dataset.zc!==undefined){$$('#dlg [data-zl]').forEach(x=>{if(x.dataset.cat===g.dataset.zc)zset(x,b.dataset.zv)});return}zset(g,b.dataset.zv)});
  $('#zq').oninput=e=>$$('#zl .rline').forEach(r=>r.hidden=!hit(r,e.target.value));
- $('#zOk').onclick=()=>{$$('#dlg [data-zl]').forEach(e=>{const l=o.lines.find(x=>x.id===e.dataset.zl);if(!l)return;
-  if(e.value){l.zone=e.value;if(e.value!=='special'&&DB.items[ownKey(l)])DB.items[ownKey(l)].zone=e.value}else delete l.zone});
+ $('#zOk').onclick=()=>{$$('#dlg [data-zl]').forEach(e=>{const l=o.lines.find(x=>x.id===e.dataset.zl);if(!l)return;const v=e.dataset.v;
+  if(v){l.zone=v;if(v!=='special'&&DB.items[ownKey(l)])DB.items[ownKey(l)].zone=v}else delete l.zone});
   save();closeModal();render()};
 }
 /* scanning or choosing an item for a box also takes it from stock (earliest expiry first), but only from stock that is free for this list */
@@ -586,27 +598,28 @@ function vPack(){
   const zoneBar=`<div class="zones mini"><button class="${packZ==='all'?'on':''} ${n.done===info.length?'full':''}" data-a="zone" data-id="all"><b>All</b> <span>${n.done}/${info.length}</span><i class="zb"><i style="width:${pct(n.done,info.length)}%"></i></i></button>${zs.map(x=>`<button class="z-${x.z[0]} ${packZ===x.z[0]?'on':''} ${x.d===x.t?'full':''}" data-a="zone" data-id="${x.z[0]}"><b>${x.z[2]} ${x.z[1]}</b> <span>${x.d===x.t?'✔ ':''}${x.d}/${x.t}</span><i class="zb"><i style="width:${pct(x.d,x.t)}%"></i></i></button>`).join('')}</div>`;
   if(packF!=='all'&&!n[packF])packF='all';
   info.filter(x=>(packF==='all'||x.g===packF)&&(packZ==='all'||zoneOf(x.l)===packZ)).forEach(({l,pk,p,g})=>{
-   const st=g==='done'?'<span class="tag ok">✔ Packed</span>':o.closed?'<span class="tag bad">Not complete</span>':g==='ready'?'<span class="tag ok">In stock</span>':p.toOrder<=0?`<span class="tag warn">Short ${fq(p.short)} · on PO</span>`:`<span class="tag bad">Short ${fq(p.short)}</span>`;
+   const st=g==='done'?'<span class="tag ok">✔ Packed</span>':o.closed?'<span class="tag bad">Short</span>':g==='ready'?'<span class="tag ok">Pick</span>':p.toOrder<=0?'<span class="tag warn">Ordered</span>':'<span class="tag bad">Short</span>';
    const zn=zoneOf(l);
-   if(zn!==zc){zc=zn;cat=null;const Z=zs.find(x=>x.z[0]===zn);rows+=`<tr class="cat zh z-${zn}"><td colspan="6">${zIcon(zn)} <b>${zName(zn)}</b> · ${Z.d}/${Z.t} packed${Z.d===Z.t?' ✔':''}<i class="zb"><i style="width:${pct(Z.d,Z.t)}%"></i></i></td></tr>`}
-   if(l.cat!==cat){cat=l.cat;if(cat)rows+=`<tr class="cat"><td colspan="6">${esc(cat)}</td></tr>`}
+   if(zn!==zc){zc=zn;cat=null;const Z=zs.find(x=>x.z[0]===zn);rows+=`<tr class="cat zh z-${zn}"><td colspan="10">${zIcon(zn)} <b>${zName(zn)}</b> · ${Z.d}/${Z.t} packed${Z.d===Z.t?' ✔':''}<i class="zb"><i style="width:${pct(Z.d,Z.t)}%"></i></i></td></tr>`}
+   if(l.cat!==cat){cat=l.cat;if(cat)rows+=`<tr class="cat"><td colspan="10">${esc(cat)}</td></tr>`}
    const named=isMatched(l),line=(w,a)=>`${w} ${named?esc(iname(a.k||l.k))+' ':''}${fq(a.qty)}${named?' '+esc(iunit(a.k||l.k)):''} · ${a.expiry?'exp '+dmy(a.expiry):'no expiry'}${a.held?' · 🔒 held for this list':''}`;
    const lots=[...l.picks.map(a=>line('✔',a)),...(o.closed?[]:p.alloc.map(a=>line('Take',a)))].join(' | ');
    const chosen=named?partsOf(l).map(x=>`↪ ${esc(iname(x.k))}: ${fq(x.qty)} ${esc(l.unit)}${aliasOf(ownKey(l))?.k===x.k?' ⭐ remembered':''}`).join(' | '):'';
    const btn=o.closed?'':[pk<l.qty&&p.avail>0?`<button class="s p" data-a="pick" data-id="${l.id}">Pick</button>`:'',pk?`<button class="s" data-a="undo" data-id="${l.id}">Undo pick</button>`:'',].join(' ');
    /* the match buttons sit beside the item name on a computer and with the other buttons on a phone */
    const match=o.closed||!can('pack.pick')?'':`<button class="s" data-a="link" data-id="${l.id}">Match stock</button>${named?` <button class="s d" data-a="unmatch" data-id="${l.id}">Undo match</button>`:''}`;
-   const pos=linePOs(o,l,P[l.id]),poTags=pos.map(x=>{const t=`🛒 ${esc(x.no)} · ${esc(x.text)}`,c=`pochip ${x.over?'over':x.wait?'wait':''}`;return can('po.view')?`<button class="${c}" data-a="gopo" data-id="${x.id}">${t}</button>`:`<span class="${c}">${t}</span>`}).join(' ');
+   const pos=linePOs(o,l,P[l.id]),poTags=pos.map(x=>{const t=`🛒 ${esc(x.no)}`,c=`pochip ${x.over?'over':x.wait?'wait':''}`;return can('po.view')?`<button class="${c}" data-a="gopo" data-id="${x.id}">${t}</button>`:`<span class="${c}">${t}</span>`}).join(' ');
    const bxs=(o.boxes||[]).map(b=>({b,q:b.items.filter(i=>i.lid===l.id).reduce((t,i)=>t+i.qty,0)})).filter(x=>x.q>0),
     boxTag=bxs.length?`<div class="lot">📦 ${bxs.map(x=>`Box ${x.b.n}: ${fq(x.q)} ${esc(l.unit)}${x.b.loaded?' ✔ loaded':''}`).join(' · ')}</div>`:'',
     bcs=[...new Set(partsOf(l).flatMap(x=>DB.items[x.k]?.barcodes||[]))],
     bcTxt=`▮ ${bcs.length?esc(bcs[0])+(bcs.length>1?' +'+(bcs.length-1):''):'Add barcode'}`,
     bcChip=o.closed||!can('pack.pick')?(bcs.length?`<span class="pochip bc">${bcTxt}</span>`:''):`<button class="pochip bc" data-a="bc" data-id="${l.id}" title="Scan to link a barcode to this item">${bcTxt}</button>`;
-   rows+=`<tr data-q="${qText([l.no+'.',l.name,l.cat,zName(zn),...pos.map(x=>x.no),...(named?partsOf(l).map(x=>iname(x.k)):[]),...(DB.items[l.k]?.barcodes||[])])}"><td class="full"><span class="nm" title="${esc(l.name)}">${esc(l.no)}. ${esc(l.name)}</span>${match?` <span class="mdk">${match}</span>`:''}${(poTags||bcChip)?`<div class="polist">${poTags} ${bcChip}</div>`:''}${chosen?`<div class="lot">${chosen}</div>`:''}${lots?`<div class="lot">${lots}</div>`:''}${boxTag}</td><td class="n" data-l="Order">${fq(l.qty)} ${esc(l.unit)}</td><td class="n" data-l="Stock">${o.closed?'–':fq(p.avail)}</td><td class="n" data-l="Packed">${fq(pk)}</td><td>${st}</td><td>${btn}${match?` <span class="mph">${match}</span>`:''}</td></tr>`});
+   const det=[chosen,lots,boxTag.replace(/<\/?div[^>]*>/g,'')].filter(Boolean).join(' | ');
+   rows+=`<tr data-q="${qText([l.no+'.',l.name,l.cat,zName(zn),...pos.map(x=>x.no),...(named?partsOf(l).map(x=>iname(x.k)):[]),...(DB.items[l.k]?.barcodes||[])])}"><td class="c-no">${esc(l.no)}</td><td class="c-nm" title="${esc(l.name)}">${esc(l.name)}</td><td class="n c-or">${fq(l.qty)} ${esc(l.unit)}</td><td class="n c-st">${o.closed?'–':fq(p.avail)}</td><td class="n c-pk">${fq(pk)}</td><td class="c-po">${poTags||'<span class="mut">–</span>'}</td><td class="c-bc">${bcChip||'<span class="mut">–</span>'}</td><td class="c-sd">${st}</td><td class="c-ac">${btn}${match?' '+match:''}</td><td class="c-dt" title="${det.replace(/<br>/g,' | ').replace(/"/g,'&quot;')}">${det.replace(/<br>/g,' | ')}</td></tr>`});
   h+=`<div class="card top pkh"><div class="hd" style="margin-bottom:4px"><button class="s" data-a="back">← All orders</button><b>${esc(o.no||'')}</b><b class="vs">🚢 ${esc(o.vessel)}</b><span>${esc(o.location)} · Order ${esc(o.po||'-')} · Deliver <b>${dmy(o.deliver)||'?'}</b> · ${esc(o.port)}</span>${o.closed?'<span class="tag end">Closed</span>':''}</div>
   <div class="row fn" style="gap:6px;margin-bottom:6px">${o.closed?`<button class="s p" data-a="reopen">Reopen order</button>`:`<button class="s p" data-a="scan">📷 Scan item</button><button class="s p" data-a="boxpack">📦 Pack into boxes</button><button class="s p" data-a="packAll">✔ Pack all</button><button class="s p" data-a="mkpo">🛒 Order shortage</button><button class="s" data-a="close">Close order</button>`}<button class="s" data-a="print">🖨 Print</button><button class="s" data-a="zones">🗂 Set types</button><button class="s" data-a="labels">${(()=>{const bx=o.boxes||[];return'🏷 Box labels'+(bx.length?` (${bx.filter(x=>x.loaded).length}/${bx.length} loaded)`:'')})()}</button><button class="s" data-a="csv">Export CSV</button><button class="s" data-a="edit">Edit order</button><button class="s d" data-a="del">Delete order</button></div>
-  <div class="srow"><div class="chips mini">${[['all','All',''],['ready','In stock','ok'],['short','Short','bad'],['done','Packed','ok']].map(([k,t,c])=>`<button class="${c} ${packF===k?'on':''}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div>${searchBox('Search item in this order',packLQ)}</div>${zoneBar}</div>
-  <div class="card lst">${NOHIT}<table class="cards pk"><thead><tr><th>Item</th><th class="n">Order</th><th class="n">Stock</th><th class="n">Packed</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  <div class="srow"><div class="chips mini">${[['all','All',''],['ready','Pick','ok'],['short','Short','bad'],['done','Packed','ok']].map(([k,t,c])=>`<button class="${c} ${packF===k?'on':''}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div>${searchBox('Search item in this order',packLQ)}</div>${zoneBar}</div>
+  <div class="card lst">${NOHIT}<table class="cards pk"><thead><tr><th>No</th><th>Item name</th><th class="n">Order</th><th class="n">Stock</th><th class="n">Packed</th><th>PO number</th><th>Barcode</th><th>Status</th><th>Action</th><th>Picked / box</th></tr></thead><tbody>${rows}</tbody></table></div>`;
  }
  $('#main').innerHTML=h;
  if($('#fPdf'))$('#fPdf').onchange=e=>importFiles([...e.target.files]);
