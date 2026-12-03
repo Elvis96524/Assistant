@@ -19,6 +19,8 @@ header b{font-size:16px}
 nav{display:flex;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 nav button{flex:1;border:0;border-bottom:4px solid transparent;background:none;border-radius:0;padding:5px 2px;font-weight:700;font-size:12px;color:var(--mut)}
 nav button span{display:block;font-size:18px;line-height:1.3}
+nav[hidden]{display:none}
+@media screen and (min-width:701px){nav button{padding:3px 2px}nav button span{display:inline;font-size:15px;margin-right:6px}}
 nav button.on{color:var(--pri);border-color:var(--pri);background:#e4f0f5}
 header,nav{flex:none}
 main{padding:6px 4px 60px;max-width:none;margin:0;flex:1;min-height:0;overflow:auto}
@@ -119,6 +121,15 @@ fieldset.perm input{width:22px;height:22px;flex:none}
 .polist{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .pochip{font-size:12px;font-weight:700;padding:3px 10px;min-height:0;border-radius:99px;border:1px solid #14824a;background:#dcf2e4;color:#0d5c34}
 .pochip.wait{border-color:#d58f00;background:#fff0c2;color:#6b4a00}
+.home{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;padding:8px 6px}
+.home button{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:20px;padding:16px;text-align:center;border-color:var(--zc,var(--pri));color:var(--zc,var(--pri))}
+.home button span{font-size:44px;line-height:1.1}.home small{font-size:13px;font-weight:600;color:var(--ink);line-height:1.5}
+.home .zb{width:70%;margin:6px auto 0}
+header b.gohome{cursor:pointer}
+.card.top.pkh{padding:6px 10px;margin-bottom:6px}.pkh .hd{margin-bottom:4px!important}
+.srow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}.srow #find{flex:1 1 160px;margin:0;min-height:30px;padding:3px 10px;font-size:13px}
+.chips.mini{display:flex;gap:5px;margin:0}.chips.mini button{padding:2px 9px;font-size:12px;min-height:28px;display:inline-flex;gap:5px;align-items:center;white-space:nowrap}.chips.mini b{display:inline;font-size:13px}
+.zones.mini{gap:5px;margin:4px 0 0}.zones.mini button{flex:0 1 auto;padding:2px 9px 0;min-height:30px;font-size:12px;white-space:nowrap;overflow:hidden}.zones.mini b,.zones.mini span{display:inline;font-size:12px}.zones.mini .zb{height:3px;margin:2px -9px 0;border-radius:0}
 .z-dry{--zc:#8a6420}.z-chiller{--zc:#0d7490}.z-freezer{--zc:#2447b8}.z-chem{--zc:#8a2b7a}.z-special{--zc:#c25e00}
 .zones{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}.zones button{flex:1 1 128px;text-align:left;padding:6px 10px;background:#fff;color:#123;border:2px solid var(--zc,#7d98a8)}
 .zones b{display:block;font-size:14px}.zones span{font-size:12px}.zones button.on{outline:4px solid var(--pri);outline-offset:-1px}.zones button.full{background:#e6f5ec}
@@ -130,10 +141,12 @@ tr.zh td{background:var(--zc,#0b5a78)!important;color:#fff;font-size:14px}tr.zh 
 .xtra{margin:8px 0 0}.xtra>summary{cursor:pointer;font-weight:700;color:#7a1510}
 @media screen and (max-width:700px){.mdk{display:none}.mph{display:inline}}
 #fab,#side{display:none}
-@media screen and (max-width:700px){
- .fn,#tools button{display:none!important}
- main{padding-bottom:110px}
- main.fx>.lst{padding-bottom:90px}
+.fn{display:none!important}
+main{padding-bottom:110px}
+main.fx>.lst{padding-bottom:90px}
+@media screen and (max-width:700px){#tools button{display:none!important}}
+@media screen and (min-width:701px){#fab{width:54px!important;height:54px!important;right:12px!important;bottom:12px!important;font-size:11px!important}#fab span{font-size:18px!important}}
+@media screen{
  #fab{display:flex;flex-direction:column;align-items:center;justify-content:center;position:fixed;right:14px;bottom:18px;width:68px;height:68px;border-radius:50%;padding:0;background:var(--pri);border:3px solid #fff;color:#fff;font-size:13px;box-shadow:0 3px 12px #0007;z-index:20}
  #fab span{font-size:24px;line-height:1}
  #side[open]{display:flex;flex-direction:column;gap:7px;position:fixed;inset:0 0 0 auto;margin:0 0 0 auto;width:min(290px,85vw);height:100%;max-height:100%;border-radius:16px 0 0 16px;overflow-y:auto}
@@ -146,6 +159,53 @@ button.ol{display:block;width:100%;text-align:left;min-height:0;padding:8px 12px
 button.ol b{font-size:14px}
 .hd,button.ol.hd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
 .hd .end{margin-left:auto}
+
+/* one line per item: everything stays on the line, a long line scrolls sideways instead of wrapping */
+@media screen{
+ .lst .hd,.lst button.ol.hd{flex-wrap:nowrap;white-space:nowrap;overflow-x:auto;scrollbar-width:thin}
+ .lst .hd>*,.lst button.ol.hd>*{flex:none}
+ .lst .hd .end{margin-left:10px}
+ .lst button.ol.hd{width:100%;text-align:left;margin-bottom:6px;padding:4px 10px;min-height:0}
+ .lst button.ol.hd .zs{display:inline-flex;flex-wrap:nowrap}
+ .lst .rline:not(.rl):not(.ck){display:flex;flex-wrap:nowrap;align-items:center;gap:4px 12px;overflow-x:auto;white-space:nowrap;padding:5px 10px;margin-bottom:6px;scrollbar-width:thin}
+ .lst .rline:not(.rl):not(.ck)>*{flex:none}
+ .lst .rline:not(.rl):not(.ck)>.hd,.lst .rline>.row{display:contents}
+ .lst .rline br{display:none}
+ .lst .rline.rl{display:flex;flex-wrap:nowrap;align-items:flex-end;gap:4px 10px;overflow-x:auto;white-space:nowrap;padding:4px 10px;margin-bottom:6px;scrollbar-width:thin}
+ .lst .rline.rl>.hd,.lst .rline.rl .lots,.lst .rline.rl .lots .lr,.lst .rline.rl>p.row{display:contents}
+ .lst .rline.rl>.hd>*{align-self:center}
+ .lst .rline.rl>*,.lst .rline.rl .lr>*{flex:none}
+ .lst .rline.rl .lr .g{flex:0 0 130px}.lst .rline.rl .lr label{margin:0;font-size:10px}.lst .rline.rl .lr input:not([type=checkbox]){min-height:30px;padding:3px 8px}
+ .lst .rline.rl .lr>label:last-child{align-self:center;display:flex;align-items:center;gap:4px}
+ .lst .rline.rl .lr input[type=checkbox]{width:20px;height:20px}
+ .lst .rline.rl .bcl{align-self:center;flex:none}
+ .lst .rline.rl>details.xtra{border:0;padding:0;flex:none;align-self:center}.lst .rline.rl>details.xtra summary{min-height:30px;flex-wrap:nowrap}
+ .lst .rline.rl>details.xtra[open]{display:flex;gap:10px}
+ .lst table.cards tr,.lst table.pk tr{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;padding:4px 10px;margin-bottom:5px;gap:4px 12px;scrollbar-width:thin}
+ .lst table.cards tr:not(.cat)>td,.lst table.pk td:not(.full){flex:none}
+ .lst table.cards td br{display:none}
+ .lst table.pk td.full{display:flex;flex-wrap:nowrap;align-items:center;gap:4px 10px;flex:1 0 auto;min-width:0;white-space:nowrap}
+ .lst table.pk td.full>*{flex:none;margin:0}
+ .lst table.pk td.full .polist{display:inline-flex;flex-wrap:nowrap;margin:0}
+ .lst table.pk td.full .lot{display:inline}
+ .lst table.pk td[data-l]::before,.lst table.cards td[data-l]::before{font-size:10px}
+ .lst table.cards tr.cat{display:flex;overflow:visible}
+ #slist>details>summary{flex-wrap:nowrap;white-space:nowrap;overflow-x:auto;min-height:34px}
+ #slist>details>summary>*{flex:none}
+ #slist>details>summary>b{flex:1 0 auto}
+ #slist>details{padding:2px 10px;margin-bottom:6px}
+}
+@media screen and (max-width:700px){.lst{font-size:13px}.lst .rline:not(.ck)>.hd b.vs,.lst .vs{font-size:13px}}
+@media screen and (max-width:700px){
+ .lst table.pk tr{gap:4px 8px}
+ .lst table.pk td.full{display:contents}
+ .lst table.pk .nm{order:0;flex:0 1 auto!important;min-width:112px;max-width:48vw;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+ .lst table.pk td:not(.full){order:1}
+ .lst table.pk td.n[data-l]::before{content:attr(data-l) ":";font-size:9px}
+ .lst table.pk .polist,.lst table.pk .lot{order:3;flex:none}
+ .lst table.pk td:last-child{order:4}
+ .lst table.pk td.n{font-size:12px}
+}
 #print{display:none;font-size:12px}
 #print.pm{display:block;position:absolute;left:-10000px;top:0;width:210mm;background:#fff}
 #print .pg{width:100%;border-collapse:collapse}#print .pg>*>tr>td{border:0;padding:0 10mm}#print .pg>tbody>tr{break-inside:auto}#print .gap{height:10mm}
@@ -190,7 +250,7 @@ button.ol b{font-size:14px}
 </style>
 </head>
 <body>
-<header><b>Fu Sheng Store</b><span id="tools"><span id="state" role="status"></span> <span id="who"></span> <button class="s" id="bSync" hidden>Refresh</button> <button class="s" id="bUsers" hidden>Users</button> <button class="s" id="bBackup" hidden>Backup</button> <button class="s" id="bRestore" hidden>Restore</button> <button class="s" id="bOut" hidden>Sign out</button><input type="file" id="fRestore" accept=".json" hidden></span></header>
+<header><span style="display:flex;align-items:center;gap:10px"><button class="s" id="bHome" hidden>🏠 Home</button><b class="gohome" id="goHome">Fu Sheng Store</b></span><span id="tools"><span id="state" role="status"></span> <span id="who"></span> <button class="s" id="bSync" hidden>Refresh</button> <button class="s" id="bUsers" hidden>Users</button> <button class="s" id="bBackup" hidden>Backup</button> <button class="s" id="bRestore" hidden>Restore</button> <button class="s" id="bOut" hidden>Sign out</button><input type="file" id="fRestore" accept=".json" hidden></span></header>
 <nav id="nav"></nav>
 <main id="main"></main>
 <dialog id="dlg"></dialog>
@@ -207,7 +267,7 @@ button.ol b{font-size:14px}
 "use strict";
 const blank=()=>({items:{},lots:[],moves:[],orders:[],suppliers:[],pos:[],approvals:[],petty:[],pettySums:[],access:{},seq:1,company:{name:'FU SHENG OFFSHORE SUPPLY SDN BHD',address:'LOT1890, 2ND FLOOR, JALAN MS2/1, MARINA SQUARE 2, MARINA PARKCITY,\nJALAN TEMENGGONG DATUK OYONG LAWAI JAU,\n98000 MIRI, SARAWAK'}});
 let DB=blank();
-let packF='all',tab='pack',curOrder=null,draft=null,stockQ='',stockF='all';
+let packF='all',tab='home',curOrder=null,draft=null,stockQ='',stockF='all';
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -357,17 +417,30 @@ function migrateNos(){
  DB.moves.forEach(m=>m.ref=fix(m.ref));DB.lots.forEach(l=>l.ref=fix(l.ref));DB.approvals.forEach(a=>{if(pm[a.poNo])a.poNo=pm[a.poNo]});
  if(typeof save==='function')save();
 }
+function vHome(){
+ const open=DB.orders.filter(o=>!o.closed),L=open.flatMap(o=>o.lines),dn=L.filter(l=>packedQty(l)>=l.qty).length;
+ const waiting=DB.pos.filter(p=>!p.closed&&p.lines.some(l=>poOutstanding(l)>0)).length,apN=DB.approvals.filter(a=>a.status==='pending').length;
+ const soon=new Date(Date.now()+30*864e5).toISOString().slice(0,10),lots=DB.lots.filter(l=>l.qty>0),exp=lots.filter(l=>l.expiry&&l.expiry<=soon).length;
+ const bar=(a,b)=>`<i class="zb"><i style="width:${pct(a,b)}%"></i></i>`;
+ const info={
+  pack:`${open.length} open order${open.length===1?'':'s'}<br>${dn}/${L.length} items packed${bar(dn,L.length)}`,
+  po:`${waiting} PO${waiting===1?'':'s'} waiting for goods<br>${DB.suppliers.length} supplier${DB.suppliers.length===1?'':'s'}`,
+  acc:`${apN} pending approval<br>Petty cash ${rm(pettyBal())}`,
+  stock:`${new Set(lots.map(l=>l.k)).size} items in stock<br>${exp} lot${exp===1?'':'s'} expiring within 30 days`};
+ const col={pack:'#0b5a78',po:'#8a6420',acc:'#2d7a3e',stock:'#8a2b7a'};
+ $('#main').innerHTML=`<div class="home">${TABS.filter(t=>tabOk(t[0])).map(([k,n,i])=>`<button class="big" data-t="${k}" style="--zc:${col[k]}"><span aria-hidden="true">${i}</span>${n}<small>${info[k]}</small></button>`).join('')}</div>`;
+ $$('#main .home button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();setTimeout(pull,0)});
+}
 function render(){
  ensureNos();migrateNos();
  if(draft&&!can('pack.edit'))draft=null;
  if(typeof session!=='undefined'&&session)$('#bBackup').hidden=!can('backup');
  const mine=TABS.filter(t=>tabOk(t[0]));
- if(!mine.some(t=>t[0]===tab))tab=mine[0]?.[0]||'pack';
+ if(tab!=='home'&&!mine.some(t=>t[0]===tab))tab=mine[0]?.[0]||'home';
  $('#main').className=['pack','po','acc','stock'].includes(tab)&&!draft?'fx':'';
- $('#nav').innerHTML=mine.map(([k,n,i])=>`<button data-t="${k}" class="${tab===k?'on':''}"><span aria-hidden="true">${i}</span>${n}</button>`).join('');
- $$('#nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+ $('#nav').hidden=true;$('#nav').innerHTML='';$('#bHome').hidden=tab==='home'||!mine.length;
  if(!mine.length){$('#main').className='';$('#main').innerHTML='<div class="card"><p><b>No pages are open to your account yet. Ask the admin.</b></p></div>';return}
- ({pack:vPack,po:vPO,acc:vAccount,stock:vStock})[tab]();
+ ({home:vHome,pack:vPack,po:vPO,acc:vAccount,stock:vStock})[tab]();
 }
 /* need: action name -> permission. Buttons the user may not use are removed. */
 function bind(map,need={}){$$('#main [data-a]').forEach(el=>{const p=need[el.dataset.a];if(p&&!can(p))return el.remove();el.onclick=()=>map[el.dataset.a](el.dataset.id,el)})}
@@ -510,7 +583,7 @@ function vPack(){
    const g=pk>=l.qty?'done':o.closed||p.short>0?'short':'ready';n[g]++;return{l,pk,p,g}});
   if(packZ!=='all'&&!info.some(x=>zoneOf(x.l)===packZ))packZ='all';
   const zs=ZONES.map(z=>{const L=info.filter(x=>zoneOf(x.l)===z[0]);return{z,t:L.length,d:L.filter(x=>x.g==='done').length}}).filter(x=>x.t);
-  const zoneBar=`<div class="zones"><button class="${packZ==='all'?'on':''} ${n.done===info.length?'full':''}" data-a="zone" data-id="all"><b>All items</b><span>${n.done}/${info.length} packed · ${pct(n.done,info.length)}%</span><i class="zb"><i style="width:${pct(n.done,info.length)}%"></i></i></button>${zs.map(x=>`<button class="z-${x.z[0]} ${packZ===x.z[0]?'on':''} ${x.d===x.t?'full':''}" data-a="zone" data-id="${x.z[0]}"><b>${x.z[2]} ${x.z[1]}</b><span>${x.d===x.t?'✔ ':''}${x.d}/${x.t} packed · ${pct(x.d,x.t)}%</span><i class="zb"><i style="width:${pct(x.d,x.t)}%"></i></i></button>`).join('')}</div>`;
+  const zoneBar=`<div class="zones mini"><button class="${packZ==='all'?'on':''} ${n.done===info.length?'full':''}" data-a="zone" data-id="all"><b>All</b> <span>${n.done}/${info.length}</span><i class="zb"><i style="width:${pct(n.done,info.length)}%"></i></i></button>${zs.map(x=>`<button class="z-${x.z[0]} ${packZ===x.z[0]?'on':''} ${x.d===x.t?'full':''}" data-a="zone" data-id="${x.z[0]}"><b>${x.z[2]} ${x.z[1]}</b> <span>${x.d===x.t?'✔ ':''}${x.d}/${x.t}</span><i class="zb"><i style="width:${pct(x.d,x.t)}%"></i></i></button>`).join('')}</div>`;
   if(packF!=='all'&&!n[packF])packF='all';
   info.filter(x=>(packF==='all'||x.g===packF)&&(packZ==='all'||zoneOf(x.l)===packZ)).forEach(({l,pk,p,g})=>{
    const st=g==='done'?'<span class="tag ok">✔ Packed</span>':o.closed?'<span class="tag bad">Not complete</span>':g==='ready'?'<span class="tag ok">In stock</span>':p.toOrder<=0?`<span class="tag warn">Short ${fq(p.short)} · on PO</span>`:`<span class="tag bad">Short ${fq(p.short)}</span>`;
@@ -518,8 +591,8 @@ function vPack(){
    if(zn!==zc){zc=zn;cat=null;const Z=zs.find(x=>x.z[0]===zn);rows+=`<tr class="cat zh z-${zn}"><td colspan="6">${zIcon(zn)} <b>${zName(zn)}</b> · ${Z.d}/${Z.t} packed${Z.d===Z.t?' ✔':''}<i class="zb"><i style="width:${pct(Z.d,Z.t)}%"></i></i></td></tr>`}
    if(l.cat!==cat){cat=l.cat;if(cat)rows+=`<tr class="cat"><td colspan="6">${esc(cat)}</td></tr>`}
    const named=isMatched(l),line=(w,a)=>`${w} ${named?esc(iname(a.k||l.k))+' ':''}${fq(a.qty)}${named?' '+esc(iunit(a.k||l.k)):''} · ${a.expiry?'exp '+dmy(a.expiry):'no expiry'}${a.held?' · 🔒 held for this list':''}`;
-   const lots=[...l.picks.map(a=>line('✔',a)),...(o.closed?[]:p.alloc.map(a=>line('Take',a)))].join('<br>');
-   const chosen=named?partsOf(l).map(x=>`↪ ${esc(iname(x.k))}: ${fq(x.qty)} ${esc(l.unit)}${aliasOf(ownKey(l))?.k===x.k?' ⭐ remembered':''}`).join('<br>'):'';
+   const lots=[...l.picks.map(a=>line('✔',a)),...(o.closed?[]:p.alloc.map(a=>line('Take',a)))].join(' | ');
+   const chosen=named?partsOf(l).map(x=>`↪ ${esc(iname(x.k))}: ${fq(x.qty)} ${esc(l.unit)}${aliasOf(ownKey(l))?.k===x.k?' ⭐ remembered':''}`).join(' | '):'';
    const btn=o.closed?'':[pk<l.qty&&p.avail>0?`<button class="s p" data-a="pick" data-id="${l.id}">Pick</button>`:'',pk?`<button class="s" data-a="undo" data-id="${l.id}">Undo pick</button>`:'',].join(' ');
    /* the match buttons sit beside the item name on a computer and with the other buttons on a phone */
    const match=o.closed||!can('pack.pick')?'':`<button class="s" data-a="link" data-id="${l.id}">Match stock</button>${named?` <button class="s d" data-a="unmatch" data-id="${l.id}">Undo match</button>`:''}`;
@@ -529,10 +602,10 @@ function vPack(){
     bcs=[...new Set(partsOf(l).flatMap(x=>DB.items[x.k]?.barcodes||[]))],
     bcTxt=`▮ ${bcs.length?esc(bcs[0])+(bcs.length>1?' +'+(bcs.length-1):''):'Add barcode'}`,
     bcChip=o.closed||!can('pack.pick')?(bcs.length?`<span class="pochip bc">${bcTxt}</span>`:''):`<button class="pochip bc" data-a="bc" data-id="${l.id}" title="Scan to link a barcode to this item">${bcTxt}</button>`;
-   rows+=`<tr data-q="${qText([l.no+'.',l.name,l.cat,zName(zn),...pos.map(x=>x.no),...(named?partsOf(l).map(x=>iname(x.k)):[]),...(DB.items[l.k]?.barcodes||[])])}"><td class="full">${esc(l.no)}. ${esc(l.name)}${match?` <span class="mdk">${match}</span>`:''}${(poTags||bcChip)?`<div class="polist">${poTags} ${bcChip}</div>`:''}${chosen?`<div class="lot">${chosen}</div>`:''}${lots?`<div class="lot">${lots}</div>`:''}${boxTag}</td><td class="n" data-l="Order">${fq(l.qty)} ${esc(l.unit)}</td><td class="n" data-l="Stock">${o.closed?'–':fq(p.avail)}</td><td class="n" data-l="Packed">${fq(pk)}</td><td>${st}</td><td>${btn}${match?` <span class="mph">${match}</span>`:''}</td></tr>`});
-  h+=`<div class="card top"><div class="hd" style="margin-bottom:8px"><button class="s" data-a="back">← All orders</button><b>${esc(o.no||'')}</b><b class="vs">🚢 ${esc(o.vessel)}</b><span>${esc(o.location)} · Order ${esc(o.po||'-')} · Deliver <b>${dmy(o.deliver)||'?'}</b> · ${esc(o.port)}</span>${o.closed?'<span class="tag end">Closed</span>':''}</div>
+   rows+=`<tr data-q="${qText([l.no+'.',l.name,l.cat,zName(zn),...pos.map(x=>x.no),...(named?partsOf(l).map(x=>iname(x.k)):[]),...(DB.items[l.k]?.barcodes||[])])}"><td class="full"><span class="nm" title="${esc(l.name)}">${esc(l.no)}. ${esc(l.name)}</span>${match?` <span class="mdk">${match}</span>`:''}${(poTags||bcChip)?`<div class="polist">${poTags} ${bcChip}</div>`:''}${chosen?`<div class="lot">${chosen}</div>`:''}${lots?`<div class="lot">${lots}</div>`:''}${boxTag}</td><td class="n" data-l="Order">${fq(l.qty)} ${esc(l.unit)}</td><td class="n" data-l="Stock">${o.closed?'–':fq(p.avail)}</td><td class="n" data-l="Packed">${fq(pk)}</td><td>${st}</td><td>${btn}${match?` <span class="mph">${match}</span>`:''}</td></tr>`});
+  h+=`<div class="card top pkh"><div class="hd" style="margin-bottom:4px"><button class="s" data-a="back">← All orders</button><b>${esc(o.no||'')}</b><b class="vs">🚢 ${esc(o.vessel)}</b><span>${esc(o.location)} · Order ${esc(o.po||'-')} · Deliver <b>${dmy(o.deliver)||'?'}</b> · ${esc(o.port)}</span>${o.closed?'<span class="tag end">Closed</span>':''}</div>
   <div class="row fn" style="gap:6px;margin-bottom:6px">${o.closed?`<button class="s p" data-a="reopen">Reopen order</button>`:`<button class="s p" data-a="scan">📷 Scan item</button><button class="s p" data-a="boxpack">📦 Pack into boxes</button><button class="s p" data-a="packAll">✔ Pack all</button><button class="s p" data-a="mkpo">🛒 Order shortage</button><button class="s" data-a="close">Close order</button>`}<button class="s" data-a="print">🖨 Print</button><button class="s" data-a="zones">🗂 Set types</button><button class="s" data-a="labels">${(()=>{const bx=o.boxes||[];return'🏷 Box labels'+(bx.length?` (${bx.filter(x=>x.loaded).length}/${bx.length} loaded)`:'')})()}</button><button class="s" data-a="csv">Export CSV</button><button class="s" data-a="edit">Edit order</button><button class="s d" data-a="del">Delete order</button></div>
-  <div class="chips">${[['all','All',''],['ready','In stock','ok'],['short','Short','bad'],['done','Packed','ok']].map(([k,t,c])=>`<button class="${c} ${packF===k?'on':''}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div>${zoneBar}${searchBox('Search item in this order',packLQ)}</div>
+  <div class="srow"><div class="chips mini">${[['all','All',''],['ready','In stock','ok'],['short','Short','bad'],['done','Packed','ok']].map(([k,t,c])=>`<button class="${c} ${packF===k?'on':''}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div>${searchBox('Search item in this order',packLQ)}</div>${zoneBar}</div>
   <div class="card lst">${NOHIT}<table class="cards pk"><thead><tr><th>Item</th><th class="n">Order</th><th class="n">Stock</th><th class="n">Packed</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
  }
  $('#main').innerHTML=h;
@@ -980,8 +1053,8 @@ function vApproval(){
  <div class="row fn" style="gap:6px"><button class="s p" data-a="add">➕ New purchase</button><button class="s" data-a="exp">Export CSV</button></div>
  <div class="chips" style="grid-template-columns:repeat(3,1fr);margin-bottom:0">${Object.entries(S).map(([k,[t,c]])=>`<button class="${c} ${accF===k?'on':''}" data-a="filter" data-id="${k}"><b>${by(k).length}</b>${t}</button>`).join('')}</div></div>
  <div class="card lst">${list.map(a=>`<div class="rline ${a.status==='pending'?'wait':a.status==='approved'?'done':'no'}"><div class="hd"><b>${esc(a.supplier)}</b>${a.vessel?`<b class="vs">🚢 ${esc(a.vessel)}</b>`:''}<span>${[dmy(a.date),a.ref&&'Client PO '+a.ref,a.poNo].filter(Boolean).map(esc).join(' · ')}</span><span class="tag ${S[a.status][1]} end">${rm(apTotal(a))}</span></div>
-  <table class="plain">${a.lines.map(l=>`<tr><td>${esc(l.name)}</td><td class="n">${money(l.amount)}</td></tr>`).join('')}</table>
-  <div>${a.note?esc(a.note)+'<br>':''}<span class="mut">Keyed in by ${esc(a.by)}${a.decidedBy?` · ${S[a.status][0]} by ${esc(a.decidedBy)} on ${dmy(a.decidedAt)}`:''}</span></div>
+  <span>${a.lines.map(l=>`${esc(l.name)} <b>${money(l.amount)}</b>`).join(' · ')}</span>
+  <div>${a.note?esc(a.note)+' · ':''}<span class="mut">Keyed in by ${esc(a.by)}${a.decidedBy?` · ${S[a.status][0]} by ${esc(a.decidedBy)} on ${dmy(a.decidedAt)}`:''}</span></div>
   <p class="row" style="margin:8px 0 0;gap:6px">${a.status==='pending'?`<button class="s p" data-a="yes" data-id="${a.id}">✔ Approve</button><button class="s d" data-a="no" data-id="${a.id}">✖ Reject</button><button class="s" data-a="edit" data-id="${a.id}">✎ Edit</button><button class="s d" data-a="del" data-id="${a.id}">Delete</button>`:`<button class="s" data-a="reopen" data-id="${a.id}">↩ Back to pending</button>`}</p></div>`).join('')||`<p>No ${S[accF][0].toLowerCase()} purchases</p>`}</div>`;
  const get=id=>DB.approvals.find(a=>a.id===id);
  const decide=async(id,status,verb)=>{const a=get(id);if(!await ask(`${verb} ${a.supplier}, ${rm(apTotal(a))}?`))return;Object.assign(a,{status,decidedBy:status==='pending'?'':me(),decidedAt:status==='pending'?'':today()});save();render()};
@@ -1420,11 +1493,12 @@ addEventListener('hashchange',()=>{const r=boxFrom(location.hash);if(r&&session)
 function menuItems(){
  const page=$$('#main .fn').flatMap(e=>e.tagName==='BUTTON'?[e]:[...e.querySelectorAll('input[type=file][data-label],button')]);
  page.sort((a,b)=>b.classList.contains('p')-a.classList.contains('p'));
- return[page,$$('#tools button').filter(b=>!b.hidden)];
+ return[page,matchMedia('(max-width:700px)').matches?$$('#tools button').filter(b=>!b.hidden):[]];
 }
 const syncFab=()=>$('#fab').hidden=!menuItems().flat().length;
 new MutationObserver(syncFab).observe($('#main'),{childList:true,subtree:true});
 new MutationObserver(syncFab).observe($('#tools'),{attributes:true,subtree:true});
+$('#bHome').onclick=$('#goHome').onclick=()=>{if(session&&!draft&&!$('#dlg').open){tab='home';render()}};
 $('#fab').onclick=()=>{
  const side=$('#side'),add=(label,cls,fn,off)=>{const b=document.createElement('button');b.textContent=label;b.className=cls;b.disabled=!!off;b.onclick=()=>{side.close();fn&&fn()};side.appendChild(b)};
  side.innerHTML='';add('✕ Close','x');
@@ -1637,7 +1711,7 @@ const hideBusy=()=>$('#busy').close();
 $('#busy').addEventListener('cancel',e=>e.preventDefault());
 
 /* ---------- screens ---------- */
-function screen(html){$('#state').textContent='';$('#nav').innerHTML='';$('#main').innerHTML=html;['bSync','bUsers','bBackup','bRestore','bOut'].forEach(i=>$('#'+i).hidden=true);$('#who').textContent=''}
+function screen(html){$('#state').textContent='';$('#nav').innerHTML='';$('#main').innerHTML=html;['bSync','bUsers','bBackup','bRestore','bOut','bHome'].forEach(i=>$('#'+i).hidden=true);$('#who').textContent=''}
 const field=(id,label,type='text',val='',attr='')=>`<label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(val)}" autocomplete="${type==='password'?'off':'on'}" autocapitalize="none" spellcheck="false" ${attr}>`;
 const val=id=>$('#'+id).value.trim();
 const PIN=/^\d{8}$/, PINATTR='inputmode="numeric" maxlength="8"';
