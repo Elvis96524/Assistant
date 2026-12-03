@@ -1146,7 +1146,7 @@ let pettyView='',curSum=null;
 const sumRows=s=>s.ids.map(id=>DB.petty.find(x=>x.id===id)).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date)||String(a.at).localeCompare(String(b.at)));
 const sumTot=r=>({in:sumAmt(r.filter(x=>x.type==='in')),out:sumAmt(r.filter(x=>x.type==='out'))});
 const sumOf=id=>DB.pettySums.find(x=>x.ids.includes(id));
-const sumLine=x=>`<div class="rline gr ${x.type==='in'?'done':'no'}"><span>${dmy(x.date)}</span><span><b>${esc(x.shop)}</b></span><span class="vs">${esc(x.vessel||'')}</span><span>${esc(x.inv||'')}</span><span>${esc(x.ref||'')}</span><span>${esc(x.note||'')}</span><span class="n"><span class="tag ${x.type==='in'?'ok':'bad'}">${x.type==='in'?'+':'−'} ${money(x.amount)}</span></span></div>`;
+const sumLine=x=>`<div class="rline gr ${x.type==='in'?'done':'no'}"><span>${dmy(x.date)}</span><span><b>${esc(x.shop)}</b></span><span>${esc(x.cat||'')}</span><span class="vs">${esc(x.vessel||'')}</span><span>${esc(x.inv||'')}</span><span>${esc(x.ref||'')}</span><span>${esc(x.note||'')}</span><span class="n"><span class="tag ${x.type==='in'?'ok':'bad'}">${x.type==='in'?'+':'−'} ${money(x.amount)}</span></span></div>`;
 function vSums(){
  const L=[...DB.pettySums].sort((a,b)=>b.date.localeCompare(a.date)||String(b.no).localeCompare(String(a.no)));
  $('#main').innerHTML=`<div class="card top"><div class="hd"><button class="s" data-a="back">← Petty Cash</button><b class="vs">🧾 Summaries (${L.length})</b>${can('petty.edit')?'<button class="s p end" data-a="new">➕ New summary</button>':''}</div></div>
@@ -1158,18 +1158,18 @@ function vSum(){
  const r=sumRows(x),t=sumTot(r);
  $('#main').innerHTML=`<div class="card top"><div class="hd" style="margin-bottom:8px"><button class="s" data-a="back">← Summaries</button><b>${esc(x.no)}</b><b class="vs">${esc(x.title)}</b><span>${dmy(x.date)} · ${r.length} transactions</span></div>
  <div class="row fn" style="gap:6px"><button class="s p" data-a="print">🖨 Print / PDF</button><button class="s" data-a="csv">Export CSV</button><button class="s" data-a="edit">✎ Edit</button><button class="s d" data-a="del">Delete summary</button></div></div>
- <div class="card lst"><div class="gt" style="--c:95px minmax(150px,1.2fr) 130px 110px 130px minmax(140px,1fr) 130px;--mw:950px"><div class="gh"><span class="">Date</span><span class="">Shop / description</span><span class="">Vessel</span><span class="">Invoice no</span><span class="">Client PO</span><span class="">Note</span><span class="n">Amount (RM)</span></div>${r.map(sumLine).join('')}<div class="rline gr tl"><span><b>Total out</b></span><span class="n"><b>${money(t.out)}</b></span></div>${t.in?`<div class="rline gr tl"><span><b>Total in</b></span><span class="n"><b>${money(t.in)}</b></span></div><div class="rline gr tl"><span><b>Net (in − out)</b></span><span class="n"><b>${money(t.in-t.out)}</b></span></div>`:''}</div>${r.length?'':'<p>No transactions</p>'}</div>`;
+ <div class="card lst"><div class="gt" style="--c:95px minmax(150px,1.2fr) 130px 130px 110px 130px minmax(140px,1fr) 130px;--mw:1100px"><div class="gh"><span class="">Date</span><span class="">Shop / description</span><span class="">Category</span><span class="">Vessel</span><span class="">Invoice no</span><span class="">Client PO</span><span class="">Note</span><span class="n">Amount (RM)</span></div>${r.map(sumLine).join('')}<div class="rline gr tl"><span><b>Total out</b></span><span class="n"><b>${money(t.out)}</b></span></div>${t.in?`<div class="rline gr tl"><span><b>Total in</b></span><span class="n"><b>${money(t.in)}</b></span></div><div class="rline gr tl"><span><b>Net (in − out)</b></span><span class="n"><b>${money(t.in-t.out)}</b></span></div>`:''}</div>${r.length?'':'<p>No transactions</p>'}</div>`;
  bind({back:()=>{pettyView='sums';render()},edit:()=>sumDlg(x.id),
   del:async()=>{if(!await ask(`Delete summary ${x.no}? The transactions stay in Petty Cash and can be put in another summary.`))return;DB.pettySums=DB.pettySums.filter(y=>y.id!==x.id);save();pettyView='sums';render()},
   print:()=>printSum(x),
-  csv:()=>download(`petty-summary-${x.no.replace(/\W+/g,'-')}.csv`,csv([['Summary',x.no,x.title,dmy(x.date)],[],['No','Date','Shop / description','Invoice no','Vessel','Client PO ref','In (RM)','Out (RM)','Remarks'],...r.map((y,i)=>[i+1,dmy(y.date),y.shop,y.inv,y.vessel,y.ref,y.type==='in'?y.amount.toFixed(2):'',y.type==='out'?y.amount.toFixed(2):'',y.note]),['','','','','','Total',t.in.toFixed(2),t.out.toFixed(2),'']]))},
+  csv:()=>download(`petty-summary-${x.no.replace(/\W+/g,'-')}.csv`,csv([['Summary',x.no,x.title,dmy(x.date)],[],['No','Date','Shop / description','Category','Invoice no','Vessel','Client PO ref','In (RM)','Out (RM)','Remarks'],...r.map((y,i)=>[i+1,dmy(y.date),y.shop,y.cat||'',y.inv,y.vessel,y.ref,y.type==='in'?y.amount.toFixed(2):'',y.type==='out'?y.amount.toFixed(2):'',y.note]),['','','','','','','Total',t.in.toFixed(2),t.out.toFixed(2),'']]))},
   {edit:'petty.edit',del:'petty.edit'});
 }
 function printSum(x){
  const r=sumRows(x),t=sumTot(r);
  doPrint(head('PETTY CASH SUMMARY')+`<table style="margin-bottom:8px"><tr><td>Summary no: <b>${esc(x.no)}</b><br>Date: ${dmy(x.date)}<br>Title: ${esc(x.title)}</td><td>Transactions: ${r.length}<br>Prepared by: ${esc(x.by)}${x.note?'<br>Remarks: '+esc(x.note):''}</td></tr></table>
- <table><thead><tr><th>No</th><th>Date</th><th>Shop / description</th><th>Invoice no</th><th>Vessel</th><th>Client PO ref</th><th>In (RM)</th><th>Out (RM)</th></tr></thead><tbody>${r.map((y,i)=>`<tr><td>${i+1}</td><td>${dmy(y.date)}</td><td>${esc(y.shop)}${y.note?'<br>'+esc(y.note):''}</td><td>${esc(y.inv)}</td><td>${esc(y.vessel)}</td><td>${esc(y.ref)}</td><td class="n">${y.type==='in'?money(y.amount):''}</td><td class="n">${y.type==='out'?money(y.amount):''}</td></tr>`).join('')}
- <tr><th colspan="6">TOTAL</th><td class="n"><b>${money(t.in)}</b></td><td class="n"><b>${money(t.out)}</b></td></tr>${t.in?`<tr><th colspan="6">NET (in − out)</th><td class="n" colspan="2"><b>${rm(t.in-t.out)}</b></td></tr>`:''}</tbody></table>`,['Prepared by','Checked by','Approved by']);
+ <table><thead><tr><th>No</th><th>Date</th><th>Shop / description</th><th>Category</th><th>Invoice no</th><th>Vessel</th><th>Client PO ref</th><th>In (RM)</th><th>Out (RM)</th></tr></thead><tbody>${r.map((y,i)=>`<tr><td>${i+1}</td><td>${dmy(y.date)}</td><td>${esc(y.shop)}${y.note?'<br>'+esc(y.note):''}</td><td>${esc(y.cat||'')}</td><td>${esc(y.inv)}</td><td>${esc(y.vessel)}</td><td>${esc(y.ref)}</td><td class="n">${y.type==='in'?money(y.amount):''}</td><td class="n">${y.type==='out'?money(y.amount):''}</td></tr>`).join('')}
+ <tr><th colspan="7">TOTAL</th><td class="n"><b>${money(t.in)}</b></td><td class="n"><b>${money(t.out)}</b></td></tr>${t.in?`<tr><th colspan="7">NET (in − out)</th><td class="n" colspan="2"><b>${rm(t.in-t.out)}</b></td></tr>`:''}</tbody></table>`,['Prepared by','Checked by','Approved by']);
 }
 /* choose which transactions go into a summary; each transaction can be in one summary only */
 function sumDlg(id){
@@ -1201,15 +1201,15 @@ function vPetty(){
  const of=t=>asc.filter(x=>t==='all'||x.type===t),list=of(petF).reverse();
  $('#main').innerHTML=`<div class="card top"><div class="hd" style="margin-bottom:8px"><button class="s" data-a="back">← Account</button><b class="vs">💵 Petty Cash</b><span class="end">Balance <b class="bal ${pettyBal()<-0.004?'neg':''}">${rm(pettyBal())}</b></span></div>
  <div class="row" style="gap:6px;margin-bottom:6px"><button class="s p" data-a="out">✍ Key in cash out</button><button class="s p" data-a="in">✍ Key in cash in</button><button class="s" data-a="cam">📷 Scan receipt</button><button class="s" data-a="pic">🖼 Receipt photo</button></div>
- <div class="row fn" style="gap:6px"><button class="s p" data-a="sums">🧾 Summaries (${DB.pettySums.length})</button><button class="s" data-a="exp">Export CSV</button></div>
+ <div class="row fn" style="gap:6px"><button class="s p" data-a="sums">🧾 Summaries (${DB.pettySums.length})</button><button class="s p" data-a="report">📄 Report (PDF)</button><button class="s" data-a="exp">Export CSV</button></div>
  <div class="chips" style="grid-template-columns:repeat(3,1fr);margin-bottom:0">${[['all','All',''],['in','In','ok'],['out','Out','bad']].map(([k,t,c])=>`<button class="${c} ${petF===k?'on':''}" data-a="filter" data-id="${k}"><b>${rm(k==='all'?pettyBal():sumAmt(of(k)))}</b>${k==='all'?'All':t} (${of(k).length})</button>`).join('')}</div></div>
- <div class="card lst"><div class="gt" style="--c:90px minmax(120px,1fr) 100px 100px 100px minmax(100px,1fr) 150px 60px 110px 150px;--mw:1210px"><div class="gh"><span class="">Date</span><span class="">Shop / description</span><span class="">Vessel</span><span class="">Invoice no</span><span class="">Client PO</span><span class="">Note</span><span class="">Summary</span><span class="">By</span><span class="n">Amount (RM)</span><span class=""></span></div>${list.map(x=>`<div class="rline gr ${x.type==='in'?'done':'no'}"><span>${dmy(x.date)}</span><span><b>${esc(x.shop)}</b></span><span class="vs">${esc(x.vessel||'')}</span><span>${esc(x.inv||'')}</span><span>${esc(x.ref||'')}</span><span>${esc(x.note||'')}</span><span>${sumOf(x.id)?`<span class="tag">🧾 ${esc(sumOf(x.id).no)}</span>`:''}</span><span class="mut">${esc(x.by)}</span><span class="n"><span class="tag ${x.type==='in'?'ok':'bad'}">${x.type==='in'?'+':'−'} ${money(x.amount)}</span></span><span class="acts"><button class="s" data-a="edit" data-id="${x.id}">✎ Edit</button><button class="s d" data-a="del" data-id="${x.id}">Delete</button></span></div>`).join('')}</div>${list.length?'':'<p>No records yet</p>'}</div>`;
- bind({back:()=>{accView='';render()},filter:k=>{petF=k;render()},sums:()=>{pettyView='sums';render()},
+ <div class="card lst"><div class="gt" style="--c:90px minmax(120px,1fr) 130px 100px 100px 100px minmax(100px,1fr) 150px 60px 110px 150px;--mw:1340px"><div class="gh"><span class="">Date</span><span class="">Shop / description</span><span class="">Category</span><span class="">Vessel</span><span class="">Invoice no</span><span class="">Client PO</span><span class="">Note</span><span class="">Summary</span><span class="">By</span><span class="n">Amount (RM)</span><span class=""></span></div>${list.map(x=>`<div class="rline gr ${x.type==='in'?'done':'no'}"><span>${dmy(x.date)}</span><span><b>${esc(x.shop)}</b></span><span>${esc(x.cat||'')}</span><span class="vs">${esc(x.vessel||'')}</span><span>${esc(x.inv||'')}</span><span>${esc(x.ref||'')}</span><span>${esc(x.note||'')}</span><span>${sumOf(x.id)?`<span class="tag">🧾 ${esc(sumOf(x.id).no)}</span>`:''}</span><span class="mut">${esc(x.by)}</span><span class="n"><span class="tag ${x.type==='in'?'ok':'bad'}">${x.type==='in'?'+':'−'} ${money(x.amount)}</span></span><span class="acts"><button class="s" data-a="edit" data-id="${x.id}">✎ Edit</button><button class="s d" data-a="del" data-id="${x.id}">Delete</button></span></div>`).join('')}</div>${list.length?'':'<p>No records yet</p>'}</div>`;
+ bind({back:()=>{accView='';render()},filter:k=>{petF=k;render()},sums:()=>{pettyView='sums';render()},report:()=>petReportDlg(),
   cam:()=>receiptInput(true).click(),pic:()=>receiptInput(false).click(),
   out:()=>pettyDlg('out'),in:()=>pettyDlg('in'),
   edit:id=>{const x=DB.petty.find(y=>y.id===id);pettyDlg(x.type,id)},
   del:async id=>{const x=DB.petty.find(y=>y.id===id);const sm=sumOf(id);if(await ask(`Delete ${x.shop}, ${rm(x.amount)}?${sm?`\n\nIt is in summary ${sm.no} and will be removed from it.`:''}`)){DB.petty=DB.petty.filter(y=>y.id!==id);DB.pettySums.forEach(y=>y.ids=y.ids.filter(z=>z!==id));save();render()}},
-  exp:()=>{let bal=0;download(`petty-cash-${today()}.csv`,csv([['Date','Type','Shop / description','Invoice no','Vessel','Client PO ref','In (RM)','Out (RM)','Balance (RM)','Remarks','By'],...asc.map(x=>{bal+=x.type==='in'?x.amount:-x.amount;return[dmy(x.date),x.type==='in'?'In':'Out',x.shop,x.inv,x.vessel,x.ref,x.type==='in'?x.amount.toFixed(2):'',x.type==='out'?x.amount.toFixed(2):'',(Math.round(bal*100)/100).toFixed(2),x.note,x.by]})]))}},{cam:'petty.edit',pic:'petty.edit',out:'petty.edit',in:'petty.edit',edit:'petty.edit',del:'petty.edit'});
+  exp:()=>{let bal=0;download(`petty-cash-${today()}.csv`,csv([['Date','Type','Shop / description','Category','Invoice no','Vessel','Client PO ref','In (RM)','Out (RM)','Balance (RM)','Remarks','By'],...asc.map(x=>{bal+=x.type==='in'?x.amount:-x.amount;return[dmy(x.date),x.type==='in'?'In':'Out',x.shop,x.cat||'',x.inv,x.vessel,x.ref,x.type==='in'?x.amount.toFixed(2):'',x.type==='out'?x.amount.toFixed(2):'',(Math.round(bal*100)/100).toFixed(2),x.note,x.by]})]))}},{cam:'petty.edit',pic:'petty.edit',out:'petty.edit',in:'petty.edit',edit:'petty.edit',del:'petty.edit'});
 }
 /* The file pickers live outside the page body, so a background refresh cannot remove them while the camera is open. */
 function receiptInput(camera){
@@ -1218,12 +1218,49 @@ function receiptInput(camera){
   i.onchange=()=>{const f=i.files[0];i.value='';if(!f||!can('petty.edit'))return;if($('#dlg').open)return toast('Finish the current entry first');tab='acc';accView='petty';render();pettyDlg('out',null,f)}}
  return i;
 }
+/* Petty cash report: choose the period, type and category, then print / save as PDF */
+function petReportDlg(){
+ const cats=petCats();
+ modal(`<h2>📄 Petty cash report</h2><div class="row"><button class="p" id="rpOk">Create PDF</button><button data-x>Cancel</button></div>
+ <div class="row"><div class="g"><label for="rpFrom">From</label><input type="date" id="rpFrom" value="${today().slice(0,8)}01"></div><div class="g"><label for="rpTo">To</label><input type="date" id="rpTo" value="${today()}"></div></div>
+ <div class="row"><div class="g"><label for="rpTy">Type</label><select id="rpTy"><option value="">Cash in and out</option><option value="out">Cash out only</option><option value="in">Cash in only</option></select></div>
+ <div class="g"><label for="rpCat">Category</label><select id="rpCat"><option value="*">All categories</option><option value="">No category</option>${cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></div></div>
+ <label class="rem"><input type="checkbox" id="rpGrp" checked> Group by category, with a subtotal for each</label>
+ <p class="mut">A summary by category is always added at the end. In the print window choose <b>Save as PDF</b>.</p>`);
+ $('#rpOk').onclick=()=>{
+  const f=$('#rpFrom').value,t=$('#rpTo').value,ty=$('#rpTy').value,cf=$('#rpCat').value,grp=$('#rpGrp').checked;
+  if(!f||!t||f>t)return toast('Check the From and To dates');
+  const all=[...DB.petty].sort((a,b)=>a.date.localeCompare(b.date)||String(a.at).localeCompare(String(b.at)));
+  const r=all.filter(x=>x.date>=f&&x.date<=t&&(!ty||x.type===ty)&&(cf==='*'||(x.cat||'')===cf));
+  if(!r.length)return toast('No transactions match');
+  const full=!ty&&cf==='*',open=full?Math.round(all.filter(x=>x.date<f).reduce((b,x)=>b+(x.type==='in'?x.amount:-x.amount),0)*100)/100:0;
+  closeModal();printPettyReport({f,t,ty,cf,grp,r,full,open});
+ }
+}
+function printPettyReport({f,t,ty,cf,grp,r,full,open}){
+ const tot=a=>({in:sumAmt(a.filter(x=>x.type==='in')),out:sumAmt(a.filter(x=>x.type==='out')),n:a.length});
+ const row=(y,i)=>`<tr><td>${i}</td><td>${dmy(y.date)}</td><td>${esc(y.shop)}${y.note?'<br>'+esc(y.note):''}</td><td>${esc(y.cat||'')}</td><td>${esc(y.inv||'')}</td><td>${esc(y.vessel||'')}</td><td>${esc(y.ref||'')}</td><td class="n">${y.type==='in'?money(y.amount):''}</td><td class="n">${y.type==='out'?money(y.amount):''}</td></tr>`;
+ const T=tot(r);let body='',n=0;
+ if(grp){const cs=[...new Set(r.map(x=>x.cat||''))].sort((a,b)=>(a===''?'￿':a).localeCompare(b===''?'￿':b));
+  cs.forEach(c=>{const g=r.filter(x=>(x.cat||'')===c),gt=tot(g);body+=`<tr><th colspan="9" style="text-align:left">${esc(c||'No category')}</th></tr>`+g.map(y=>row(y,++n)).join('')+`<tr><td colspan="7" class="n"><b>Subtotal ${esc(c||'No category')}</b></td><td class="n"><b>${money(gt.in)}</b></td><td class="n"><b>${money(gt.out)}</b></td></tr>`})}
+ else body=r.map(y=>row(y,++n)).join('');
+ const cs=[...new Set(r.map(x=>x.cat||''))].sort((a,b)=>(a===''?'￿':a).localeCompare(b===''?'￿':b));
+ const flt=[ty==='out'?'Cash out only':ty==='in'?'Cash in only':'Cash in and out',cf==='*'?'All categories':'Category: '+(cf||'No category')].join(' · ');
+ doPrint(head('PETTY CASH REPORT')+`<table style="margin-bottom:8px"><tr><td>Period: <b>${dmy(f)} to ${dmy(t)}</b><br>${esc(flt)}</td><td>Transactions: ${r.length}<br>Printed by: ${esc(me())} on ${dmy(today())}</td></tr></table>
+ <table><thead><tr><th>No</th><th>Date</th><th>Shop / description</th><th>Category</th><th>Invoice no</th><th>Vessel</th><th>Client PO ref</th><th>In (RM)</th><th>Out (RM)</th></tr></thead><tbody>${body}
+ <tr><th colspan="7">TOTAL</th><td class="n"><b>${money(T.in)}</b></td><td class="n"><b>${money(T.out)}</b></td></tr>
+ ${full?`<tr><td colspan="7" class="n">Balance brought forward</td><td class="n" colspan="2"><b>${rm(open)}</b></td></tr><tr><td colspan="7" class="n"><b>Balance at ${dmy(t)}</b></td><td class="n" colspan="2"><b>${rm(open+T.in-T.out)}</b></td></tr>`:`<tr><th colspan="7">NET (in − out)</th><td class="n" colspan="2"><b>${rm(T.in-T.out)}</b></td></tr>`}</tbody></table>
+ <table style="margin-top:10px"><thead><tr><th>Summary by category</th><th>Transactions</th><th>In (RM)</th><th>Out (RM)</th></tr></thead><tbody>${cs.map(c=>{const g=tot(r.filter(x=>(x.cat||'')===c));return`<tr><td>${esc(c||'No category')}</td><td class="n">${g.n}</td><td class="n">${g.in?money(g.in):''}</td><td class="n">${g.out?money(g.out):''}</td></tr>`}).join('')}<tr><th>TOTAL</th><td class="n"><b>${T.n}</b></td><td class="n"><b>${money(T.in)}</b></td><td class="n"><b>${money(T.out)}</b></td></tr></tbody></table>`,['Prepared by','Checked by','Approved by']);
+}
+const PET_CATS=['Food & drinks','Transport','Fuel','Office supplies','Repair & maintenance','Cleaning','Packing material','Others'];
+const petCats=()=>[...new Set([...PET_CATS,...DB.petty.map(x=>x.cat).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
 function pettyDlg(type,id,photo){
- const old=DB.petty.find(x=>x.id===id),x=old||{date:photo?'':today(),shop:'',inv:'',amount:'',vessel:'',ref:'',note:''},out=type==='out';
+ const old=DB.petty.find(x=>x.id===id),x=old||{date:photo?'':today(),shop:'',cat:'',inv:'',amount:'',vessel:'',ref:'',note:''},out=type==='out';
  const url=photo?URL.createObjectURL(photo):'';
  modal(`<h2>${id?'Edit':'New'} cash ${out?'out':'in'}</h2><div class="row"><button class="p" id="cOk">Save</button><button data-x>Cancel</button></div>
  ${photo?`<p id="rstat" class="tag warn" role="status" style="white-space:normal">Reading receipt… you can type while waiting</p><img class="rcpt" src="${url}" alt="Receipt photo (tap to enlarge)">`:''}
  <label for="cshop">${out?'Shop name':'Received from / description'}</label><input id="cshop" value="${esc(x.shop)}">
+ <label for="ccat">Category</label><input id="ccat" list="catl" value="${esc(x.cat||'')}" autocomplete="off" placeholder="Choose or type a new one"><datalist id="catl">${petCats().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
  <label for="cdate">Date</label><input type="date" id="cdate" value="${x.date}">
  ${out?`<label for="cinv">Invoice number</label><input id="cinv" value="${esc(x.inv)}" autocapitalize="characters">`:''}
  <label for="camt">Amount (RM)</label><input id="camt" type="number" step="0.01" min="0" inputmode="decimal" value="${x.amount}">
@@ -1232,7 +1269,7 @@ function pettyDlg(type,id,photo){
  if(out)vesselRef(x.vessel,x.ref);
  if(photo){const img=$('#dlg .rcpt');img.onclick=()=>img.classList.toggle('big');$('#dlg').addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});fillFromPhoto(photo,$('#rstat'))}
  $('#cOk').onclick=async()=>{
-  const v={date:$('#cdate').value,shop:$('#cshop').value.trim(),inv:out?$('#cinv').value.trim():'',amount:Math.round(+$('#camt').value*100)/100,vessel:out?$('#ves').value.trim():'',ref:out?$('#ref').value.trim():'',note:$('#cnote').value.trim()};
+  const v={date:$('#cdate').value,shop:$('#cshop').value.trim(),cat:$('#ccat').value.trim(),inv:out?$('#cinv').value.trim():'',amount:Math.round(+$('#camt').value*100)/100,vessel:out?$('#ves').value.trim():'',ref:out?$('#ref').value.trim():'',note:$('#cnote').value.trim()};
   if(!v.shop)return formError(out?'Enter the shop name':'Enter who the cash is from');if(!v.date)return formError('Enter the date');if(!(v.amount>0))return formError('Enter the amount');
   if(v.inv&&DB.petty.some(y=>y.id!==id&&y.inv&&y.inv.toUpperCase()===v.inv.toUpperCase()&&(y.amount===v.amount||y.shop.toUpperCase()===v.shop.toUpperCase()))&&!await ask('A receipt with this invoice number is already recorded. Save again?'))return;
   if(id){const cur=DB.petty.find(y=>y.id===id);if(!cur)return formError('This entry was removed on another device');Object.assign(cur,v)}
