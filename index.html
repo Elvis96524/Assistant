@@ -171,16 +171,6 @@ button.ol b{font-size:14px}
  .lst .rline:not(.rl):not(.ck)>*{flex:none}
  .lst .rline:not(.rl):not(.ck)>.hd,.lst .rline>.row{display:contents}
  .lst .rline br{display:none}
- .lst .rline.rl{display:flex;flex-wrap:nowrap;align-items:flex-end;gap:4px 10px;overflow-x:auto;white-space:nowrap;padding:4px 10px;margin-bottom:6px;scrollbar-width:thin}
- .lst .rline.rl>.hd,.lst .rline.rl .lots,.lst .rline.rl .lots .lr,.lst .rline.rl>p.row{display:contents}
- .lst .rline.rl>.hd>*{align-self:center}
- .lst .rline.rl>*,.lst .rline.rl .lr>*{flex:none}
- .lst .rline.rl .lr .g{flex:0 0 130px}.lst .rline.rl .lr label{margin:0;font-size:10px}.lst .rline.rl .lr input:not([type=checkbox]){min-height:30px;padding:3px 8px}
- .lst .rline.rl .lr>label:last-child{align-self:center;display:flex;align-items:center;gap:4px}
- .lst .rline.rl .lr input[type=checkbox]{width:20px;height:20px}
- .lst .rline.rl .bcl{align-self:center;flex:none}
- .lst .rline.rl>details.xtra{border:0;padding:0;flex:none;align-self:center}.lst .rline.rl>details.xtra summary{min-height:30px;flex-wrap:nowrap}
- .lst .rline.rl>details.xtra[open]{display:flex;gap:10px}
  .lst table.cards tr,.lst table.pk tr{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;padding:4px 10px;margin-bottom:5px;gap:4px 12px;scrollbar-width:thin}
  .lst table.cards tr:not(.cat)>td,.lst table.pk td:not(.full){flex:none}
  .lst table.cards td br{display:none}
@@ -217,6 +207,54 @@ button.ol b{font-size:14px}
 .zbtn{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.zbtn button{min-height:34px}
 .zbtn button.on{background:var(--zc,var(--pri));border-color:var(--zc,var(--pri));color:#fff}
 .zbtn button[data-zv]:not(.on){border-color:var(--zc,#9fb2bd);color:var(--zc,var(--ink))}
+/* every page: heading row + aligned columns, like the packing list */
+@media screen{
+ .lst:has(.gt){overflow-x:auto}
+ .gt{min-width:var(--mw,900px);width:100%}
+ .gt .gh,.gt .gr{display:grid!important;grid-template-columns:var(--c);column-gap:10px;align-items:center}
+ .gt .gh{background:var(--pri);color:#fff;border-radius:8px;padding:7px 10px;margin-bottom:6px;font-size:12px;font-weight:700;white-space:nowrap;position:sticky;top:0;z-index:3}
+ .gt .gh>*{min-width:0}.gt .gh .n,.gt .n{text-align:right}
+ .gt .gr{white-space:nowrap;text-align:left;width:100%;padding:4px 10px!important;margin-bottom:4px!important;min-height:42px;overflow:visible!important;font-weight:500;font-size:14px;background:#fff;border:1px solid #9db6c4;border-left:8px solid var(--pri);border-radius:10px}
+ .gt>.gr:nth-child(even){background:#ffe4c7}
+ .gt .gr.done{border-left-color:#14824a}.gt .gr.wait{border-left-color:#d58f00}.gt .gr.no{border-left-color:#c22f22}
+ .gt .gr:has(.tag.ok):not(.wait):not(.no){border-left-color:#14824a}.gt .gr:has(.tag.warn){border-left-color:#d58f00}.gt .gr:has(.tag.bad):not(.done){border-left-color:#c22f22}
+ .gt .gr[hidden]{display:none!important}
+ .gt .gr>*{min-width:0;overflow:hidden;text-overflow:ellipsis}
+ .gt .gr .acts{display:flex;gap:5px;align-items:center;overflow:visible}
+ .gt .gr .vs{font-size:14px}
+ .gt .gr.tl{grid-template-columns:1fr 130px;border-left-color:var(--pri)}
+ .gt .gr.tl>:first-child{text-align:right}
+ /* PO lines: the receive boxes sit in their own columns */
+ .gt .gr.rl{align-items:start;white-space:nowrap}
+ .gt .gr.rl>span{align-self:center;min-height:34px;display:flex;align-items:center}
+ .gt .gr.rl>span.n{justify-content:flex-end}
+ .gt .gr.rl>.lots{grid-column:7;overflow:visible}
+ .gt .gr.rl>p.row{grid-column:8;margin:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start;overflow:visible}
+ .gt .gr.rl>p.row>.g{flex:none}
+ .gt .gr.rl>p.row .bcl{font-size:11px;color:var(--mut)}
+ .gt .gr.rl>details.xtra{grid-column:7/-1;border:0;padding:0;overflow:visible}.gt .gr.rl>details.xtra summary{min-height:34px;flex-wrap:nowrap}
+ .gt .gr.rl .lr{display:grid;grid-template-columns:100px 120px 90px 76px;gap:6px;margin:0 0 4px;align-items:center}
+ .gt .gr.rl .lr .g{flex:none}
+ .gt .gr.rl .lr .g>label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ .gt .gr.rl .lr input:not([type=checkbox]){min-height:32px;padding:3px 8px;margin:0}
+ .gt .gr.rl .lr>label{display:flex;align-items:center;gap:4px;margin:0;font-size:11px}
+ .gt .gr.rl .lr input[type=checkbox]{width:20px;height:20px}
+ .gt .gh .rh{display:grid;grid-template-columns:100px 120px 90px 76px;gap:6px}
+ /* stock */
+ #slist{padding:6px}
+ #slist .gt>details{background:#fff;border:1px solid #9db6c4;border-left:8px solid var(--pri);border-radius:10px;padding:2px 10px;margin-bottom:6px}
+ #slist .gt>details:nth-of-type(even){background:#ffe4c7}
+ #slist .gt>details:has(summary .tag.bad){border-left-color:#c22f22}
+ #slist .gt>details>summary{display:grid;grid-template-columns:var(--c);column-gap:10px;align-items:center;min-height:42px;position:relative;white-space:nowrap;font-weight:500;padding-left:0}
+ #slist .gt>details>summary::before{position:absolute;left:-2px}
+ #slist .gt>details>summary>*{min-width:0;overflow:hidden;text-overflow:ellipsis}
+ #slist .gt>details>summary>span:first-of-type{padding-left:14px}
+ #slist .gt .gh.sh{padding-left:24px}
+ #slist .gt.in{margin:4px 0 8px;overflow-x:auto}
+ #slist .gt.in .gr{background:#f1f5f7;border-left-width:4px;min-height:38px}
+ #slist .gt.in .gh{position:static}
+ #slist details>p.row{margin:4px 0 8px}
+}
 #print{display:none;font-size:12px}
 #print.pm{display:block;position:absolute;left:-10000px;top:0;width:210mm;background:#fff}
 #print .pg{width:100%;border-collapse:collapse}#print .pg>*>tr>td{border:0;padding:0 10mm}#print .pg>tbody>tr{break-inside:auto}#print .gap{height:10mm}
@@ -587,7 +625,7 @@ function vPack(){
  if(!DB.orders.some(o=>o.id===curOrder))curOrder=null;
  const o=DB.orders.find(x=>x.id===curOrder);
  const newCard=!can('pack.edit')?'':`<details class="card" ${DB.orders.length?'':'open'}><summary>➕ New order</summary><label>Order PDF, photo or Excel</label><input type="file" id="fPdf" data-label="➕ New order (PDF / photo / Excel)" accept="application/pdf,image/*,.xlsx,.xls,.xlsm,.csv" multiple><div class="row"><button data-a="manual">Type manually</button><button data-a="sample">Load sample</button></div></details><p id="impMsg" role="status"></p>`;
- const listH=DB.orders.length?`<div class="card lst"><h2>Orders</h2>${[...DB.orders].sort((a,b)=>(a.closed?1:0)-(b.closed?1:0)||(a.deliver||'9999').localeCompare(b.deliver||'9999')).map(x=>{const dn=x.lines.filter(l=>packedQty(l)>=l.qty).length;return`<button class="ol hd" data-a="open" data-id="${x.id}" data-q="${qText([x.no,x.vessel,x.po,x.location,x.port,x.boat,dmy(x.deliver),x.closed?'closed':'',...x.lines.map(l=>l.name)])}"><b>${esc(x.no||'')}</b><b class="vs">${esc(x.vessel||'—')}</b><span class="mut">${esc(x.po||'No number')}${x.location?' · '+esc(x.location):''} · Deliver ${dmy(x.deliver)||'?'}</span><span class="zs">${zoneMini(x)}</span>${x.closed?'<span class="tag end">Closed</span>':dn===x.lines.length?'<span class="tag ok end">✔ All packed</span>':`<span class="tag warn end">${dn}/${x.lines.length} packed</span>`}</button>`}).join('')}${NOHIT}</div>`:'<p class="mut">No orders yet.</p>';
+ const listH=DB.orders.length?`<div class="card lst"><h2>Orders</h2><div class="gt" style="--c:150px minmax(160px,1.2fr) 160px minmax(120px,1fr) 100px 190px 130px;--mw:1050px"><div class="gh"><span class="">Packing list no</span><span class="">Vessel</span><span class="">Order no</span><span class="">Location</span><span class="">Deliver</span><span class="">Types</span><span class="">Status</span></div>${[...DB.orders].sort((a,b)=>(a.closed?1:0)-(b.closed?1:0)||(a.deliver||'9999').localeCompare(b.deliver||'9999')).map(x=>{const dn=x.lines.filter(l=>packedQty(l)>=l.qty).length;return`<button class="ol gr" data-a="open" data-id="${x.id}" data-q="${qText([x.no,x.vessel,x.po,x.location,x.port,x.boat,dmy(x.deliver),x.closed?'closed':'',...x.lines.map(l=>l.name)])}"><span><b>${esc(x.no||'')}</b></span><span class="vs">${esc(x.vessel||'—')}</span><span>${esc(x.po||'No number')}</span><span>${esc(x.location||'')}</span><span>${dmy(x.deliver)||'?'}</span><span class="zs">${zoneMini(x)}</span><span>${x.closed?'<span class="tag">Closed</span>':dn===x.lines.length?'<span class="tag ok">✔ All packed</span>':`<span class="tag warn">${dn}/${x.lines.length} packed</span>`}</span></button>`}).join('')}</div>${NOHIT}</div>`:'<p class="mut">No orders yet.</p>';
  let h=o?'':`<div class="top">${newCard}${DB.orders.length?searchBox('Search PL no, vessel, order no or item',packQ):''}</div>`+listH;
  if(o){
   const P=plan(),n={all:o.lines.length,short:0,ready:0,done:0};let cat=null,zc=null,rows='';
@@ -960,7 +998,7 @@ function poStatus(p){const got=p.lines.some(l=>l.received>0),all=p.lines.every(l
 let curPO=null,poF='all',poView='';
 function vSuppliers(){
  $('#main').innerHTML=`<div class="card top"><div class="hd"><button class="s" data-a="back">← Purchase</button><b class="vs">🏭 Suppliers (${DB.suppliers.length})</b><button class="s p end" data-a="add">➕ Add supplier</button></div></div>
- <div class="card lst">${[...DB.suppliers].sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<div class="rline"><div class="hd"><b>${esc(x.name)}</b><button class="s end" data-a="edit" data-id="${x.id}">✎ Edit</button></div><div>${[x.contact,x.phone,x.email,x.address].filter(Boolean).map(esc).join(' · ')}</div></div>`).join('')||'<p>No suppliers yet</p>'}</div>`;
+ <div class="card lst"><div class="gt" style="--c:minmax(200px,1.2fr) minmax(140px,1fr) 130px minmax(180px,1fr) minmax(200px,1.5fr) 90px;--mw:1000px"><div class="gh"><span class="">Supplier</span><span class="">Contact person</span><span class="">Phone</span><span class="">Email</span><span class="">Address</span><span class=""></span></div>${[...DB.suppliers].sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<div class="rline gr"><span><b>${esc(x.name)}</b></span><span>${esc(x.contact||'')}</span><span>${esc(x.phone||'')}</span><span>${esc(x.email||'')}</span><span>${esc(x.address||'')}</span><span><button class="s" data-a="edit" data-id="${x.id}">✎ Edit</button></span></div>`).join('')}</div>${DB.suppliers.length?'':'<p>No suppliers yet</p>'}</div>`;
  bind({back:()=>{poView='';render()},add:()=>supplierDlg('',render),edit:id=>supplierDlg(id,render)},{add:'po.sup',edit:'po.sup'});
 }
 function vPO(){
@@ -969,7 +1007,7 @@ function vPO(){
  if(!p){
   if(poView==='sup')return vSuppliers();
   $('#main').innerHTML=`<div class="top"><div class="cardrow"><button class="big" data-a="new"><span>➕</span>New PO</button><button class="big" data-a="sups"><span>🏭</span>Suppliers (${DB.suppliers.length})</button></div>${DB.pos.length?searchBox('Search PO no, vessel, supplier, DO no or item',poQ):''}</div>`+
-  (DB.pos.length?`<div class="card lst"><h2>Purchase Orders</h2>${[...DB.pos].reverse().sort((a,b)=>isOpen(b)-isOpen(a)).map(x=>{const[st,c]=poStatus(x),tot=total(x),w=x.lines.filter(l=>poOutstanding(l)>0).length;return`<button class="ol hd" data-a="open" data-id="${x.id}" data-q="${qText([x.no,x.vessel,supName(x.supplierId),x.ref,dmy(x.date),dmy(x.needBy),st,...x.lines.map(l=>l.name),...DB.moves.filter(m=>m.type==='RECEIVE'&&String(m.ref).split(' / ')[0]===x.no).map(m=>m.ref)])}"><b>${esc(x.no)}</b>${x.vessel?`<b class="vs">${esc(x.vessel)}</b>`:''}<span class="mut">${esc(supName(x.supplierId))} · ${dmy(x.date)} · ${x.lines.length} items${isOpen(x)?` · ${w} waiting`:''}${tot?' · RM '+money(tot):''}</span><span class="tag ${c} end">${st}</span></button>`}).join('')}${NOHIT}</div>`:'<div class="card lst"><p>No purchase orders yet</p></div>');
+  (DB.pos.length?`<div class="card lst"><h2>Purchase Orders</h2><div class="gt" style="--c:170px minmax(130px,1fr) minmax(160px,1.3fr) 100px 70px 80px 110px 130px;--mw:1050px"><div class="gh"><span class="">PO number</span><span class="">Vessel</span><span class="">Supplier</span><span class="">Date</span><span class="n">Items</span><span class="n">Waiting</span><span class="n">Total (RM)</span><span class="">Status</span></div>${[...DB.pos].reverse().sort((a,b)=>isOpen(b)-isOpen(a)).map(x=>{const[st,c]=poStatus(x),tot=total(x),w=x.lines.filter(l=>poOutstanding(l)>0).length;return`<button class="ol gr" data-a="open" data-id="${x.id}" data-q="${qText([x.no,x.vessel,supName(x.supplierId),x.ref,dmy(x.date),dmy(x.needBy),st,...x.lines.map(l=>l.name),...DB.moves.filter(m=>m.type==='RECEIVE'&&String(m.ref).split(' / ')[0]===x.no).map(m=>m.ref)])}"><span><b>${esc(x.no)}</b></span><span class="vs">${esc(x.vessel||'')}</span><span>${esc(supName(x.supplierId))}</span><span>${dmy(x.date)}</span><span class="n">${x.lines.length}</span><span class="n">${isOpen(x)?w:'–'}</span><span class="n">${tot?money(tot):'–'}</span><span><span class="tag ${c}">${st}</span></span></button>`}).join('')}</div>${NOHIT}</div>`:'<div class="card lst"><p>No purchase orders yet</p></div>');
   bind({new:()=>poDlg(null),sups:()=>{poView='sup';render()},open:id=>{curPO=id;poF='all';poLQ='';render()}},{new:'po.create'});
   return wireSearch(v=>poQ=v,()=>listSearch(poQ));
  }
@@ -978,9 +1016,9 @@ function vPO(){
  ${poHold(p)}${recvOk?`<div class="row" style="gap:6px;margin-bottom:6px"><div class="g"><input id="dono" placeholder="Supplier DO / invoice no" aria-label="Supplier DO or invoice number"></div><button class="s p" data-a="ok">✔ Confirm receipt</button></div>`:''}
  <div class="row fn" style="gap:6px">${!p.closed?'<button class="s p" data-a="scan">📷 Scan barcode</button>':''}<button class="s" data-a="print">🖨 Print / PDF</button>${live?`<button class="s d" data-a="close">${p.lines.some(l=>l.received)?'Close balance':'Cancel PO'}</button>`:''}</div>
  <div class="chips" style="grid-template-columns:repeat(3,1fr);margin-bottom:0">${[['all','All',''],['wait',p.closed?'Not received':'Waiting','warn'],['done','Received','ok']].map(([k,t,cl])=>`<button class="${cl}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div>${searchBox('Search item or barcode on this PO',poLQ)}</div>
- <div class="card lst">${NOHIT}${p.lines.map((l,i)=>{const w=poOutstanding(l),ov=r3(l.received-l.qty),entry=recvOk,tag=w<=0?'<span class="tag ok">✔ Received</span>'+(ov>0?`<span class="tag bad">+${fq(ov)} over PO</span>`:''):p.closed?'<span class="tag bad">Not received</span>':`<span class="tag warn">Waiting ${fq(w)}</span>`;
-  const head=`<div class="hd"><b>${i+1}. ${esc(l.name)}</b><span class="end">Order <b>${fq(l.qty)} ${esc(l.unit)}</b> · Received <b>${fq(l.received)}</b>${ov>0?` (<b>+${fq(ov)}</b> over)`:''}${l.price==null?'':' · RM <b>'+money(l.price)+'</b>'}</span>${tag}</div>`;
-  return`<div class="rline ${w>0?'wait':'done'}${entry?' rl':''}" ${entry?`data-l="${l.id}"`:''} data-q="${qText([(i+1)+'.',l.name,...(DB.items[l.k]?.barcodes||[])])}">${head}${entry?(()=>{const body=`<div class="lots">${lotRow()}</div><p class="row" style="margin:8px 0 0"><button class="s" data-a="split" data-id="${l.id}">➕ Expiry date</button><span class="g bcl">${DB.items[l.k]?.barcodes.length?'Barcode: '+DB.items[l.k].barcodes.map(esc).join(', '):''}</span><button class="s" data-a="bc" data-id="${l.id}">Add barcode</button></p>`;return w>0?body:`<details class="xtra"><summary>➕ Receive extra (more than the PO)</summary>${body}</details>`})():''}</div>`}).join('')}</div>`;
+ <div class="card lst">${NOHIT}<div class="gt" style="--c:${recvOk?'38px minmax(170px,1fr) 90px 100px 70px 120px 410px 160px':'38px minmax(200px,1fr) 100px 110px 80px 130px'};--mw:${recvOk?1260:700}px"><div class="gh"><span>No</span><span>Item name</span><span class="n">Ordered</span><span class="n">Received</span><span class="n">Price (RM)</span><span>Status</span>${recvOk?'<span class="rh"><span>Qty received</span><span>Expiry date</span><span>Batch</span><span>No expiry</span></span><span>Action</span>':''}</div>${p.lines.map((l,i)=>{const w=poOutstanding(l),ov=r3(l.received-l.qty),entry=recvOk,tag=w<=0?'<span class="tag ok">✔ Received</span>'+(ov>0?`<span class="tag bad">+${fq(ov)} over PO</span>`:''):p.closed?'<span class="tag bad">Not received</span>':`<span class="tag warn">Waiting ${fq(w)}</span>`;
+  const head=`<span class="c-no"><b>${i+1}</b></span><span class="c-nm" title="${esc(l.name)}"><b>${esc(l.name)}</b></span><span class="n">${fq(l.qty)} ${esc(l.unit)}</span><span class="n">${fq(l.received)}${ov>0?` (+${fq(ov)})`:''}</span><span class="n">${l.price==null?'–':money(l.price)}</span><span>${tag}</span>`;
+  return`<div class="rline gr ${w>0?'wait':'done'}${entry?' rl':''}" ${entry?`data-l="${l.id}"`:''} data-q="${qText([(i+1)+'.',l.name,...(DB.items[l.k]?.barcodes||[])])}">${head}${entry?(()=>{const body=`<div class="lots">${lotRow()}</div><p class="row" style="margin:8px 0 0"><button class="s" data-a="split" data-id="${l.id}">➕ Expiry date</button><span class="g bcl">${DB.items[l.k]?.barcodes.length?'Barcode: '+DB.items[l.k].barcodes.map(esc).join(', '):''}</span><button class="s" data-a="bc" data-id="${l.id}">Add barcode</button></p>`;return w>0?body:`<details class="xtra"><summary>➕ Receive extra (more than the PO)</summary>${body}</details>`})():''}</div>`}).join('')}</div></div>`;
  const card=id=>$(`.rl[data-l="${id}"]`),typed=()=>$$('.rl input, #dono').some(i=>i.type==='checkbox'?i.checked:i.value);
  /* filtering only hides lines, so typed quantities are kept */
  const filter=k=>{poF=k;let shown=0;$$('.rline').forEach(e=>{e.hidden=(k!=='all'&&!e.classList.contains(k))||!hit(e,poLQ);if(!e.hidden)shown++});$('#nohit').hidden=!!shown;$$('.chips button').forEach(b=>b.classList.toggle('on',b.dataset.id===k))};
@@ -1065,10 +1103,7 @@ function vApproval(){
  $('#main').innerHTML=`<div class="card top"><div class="hd" style="margin-bottom:8px"><button class="s" data-a="back">← Account</button><b class="vs">✅ Pending Approval</b><span class="end">Pending total <b>${rm(by('pending').reduce((s,a)=>s+apTotal(a),0))}</b></span></div>
  <div class="row fn" style="gap:6px"><button class="s p" data-a="add">➕ New purchase</button><button class="s" data-a="exp">Export CSV</button></div>
  <div class="chips" style="grid-template-columns:repeat(3,1fr);margin-bottom:0">${Object.entries(S).map(([k,[t,c]])=>`<button class="${c} ${accF===k?'on':''}" data-a="filter" data-id="${k}"><b>${by(k).length}</b>${t}</button>`).join('')}</div></div>
- <div class="card lst">${list.map(a=>`<div class="rline ${a.status==='pending'?'wait':a.status==='approved'?'done':'no'}"><div class="hd"><b>${esc(a.supplier)}</b>${a.vessel?`<b class="vs">🚢 ${esc(a.vessel)}</b>`:''}<span>${[dmy(a.date),a.ref&&'Client PO '+a.ref,a.poNo].filter(Boolean).map(esc).join(' · ')}</span><span class="tag ${S[a.status][1]} end">${rm(apTotal(a))}</span></div>
-  <span>${a.lines.map(l=>`${esc(l.name)} <b>${money(l.amount)}</b>`).join(' · ')}</span>
-  <div>${a.note?esc(a.note)+' · ':''}<span class="mut">Keyed in by ${esc(a.by)}${a.decidedBy?` · ${S[a.status][0]} by ${esc(a.decidedBy)} on ${dmy(a.decidedAt)}`:''}</span></div>
-  <p class="row" style="margin:8px 0 0;gap:6px">${a.status==='pending'?`<button class="s p" data-a="yes" data-id="${a.id}">✔ Approve</button><button class="s d" data-a="no" data-id="${a.id}">✖ Reject</button><button class="s" data-a="edit" data-id="${a.id}">✎ Edit</button><button class="s d" data-a="del" data-id="${a.id}">Delete</button>`:`<button class="s" data-a="reopen" data-id="${a.id}">↩ Back to pending</button>`}</p></div>`).join('')||`<p>No ${S[accF][0].toLowerCase()} purchases</p>`}</div>`;
+ <div class="card lst"><div class="gt" style="--c:90px minmax(120px,1fr) 100px 110px minmax(150px,1.4fr) 90px minmax(90px,.8fr) 120px 335px;--mw:1290px"><div class="gh"><span class="">Date</span><span class="">Supplier</span><span class="">Vessel</span><span class="">Client PO / PO no</span><span class="">Items</span><span class="n">Total (RM)</span><span class="">Note</span><span class="">Keyed in / decided</span><span class="">Action</span></div>${list.map(a=>`<div class="rline gr ${a.status==='pending'?'wait':a.status==='approved'?'done':'no'}"><span>${dmy(a.date)}</span><span><b>${esc(a.supplier)}</b></span><span class="vs">${esc(a.vessel||'')}</span><span>${[a.ref,a.poNo].filter(Boolean).map(esc).join(' · ')}</span><span>${a.lines.map(l=>`${esc(l.name)} <b>${money(l.amount)}</b>`).join(' · ')}</span><span class="n"><b>${money(apTotal(a))}</b></span><span>${esc(a.note||'')}</span><span class="mut">${esc(a.by)}${a.decidedBy?` · ${S[a.status][0]} by ${esc(a.decidedBy)} ${dmy(a.decidedAt)}`:''}</span><span class="acts">${a.status==='pending'?`<button class="s p" data-a="yes" data-id="${a.id}">✔ Approve</button><button class="s d" data-a="no" data-id="${a.id}">✖ Reject</button><button class="s" data-a="edit" data-id="${a.id}">✎ Edit</button><button class="s d" data-a="del" data-id="${a.id}">Delete</button>`:`<button class="s" data-a="reopen" data-id="${a.id}">↩ Back to pending</button>`}</span></div>`).join('')}</div>${list.length?'':`<p>No ${S[accF][0].toLowerCase()} purchases</p>`}</div>`;
  const get=id=>DB.approvals.find(a=>a.id===id);
  const decide=async(id,status,verb)=>{const a=get(id);if(!await ask(`${verb} ${a.supplier}, ${rm(apTotal(a))}?`))return;Object.assign(a,{status,decidedBy:status==='pending'?'':me(),decidedAt:status==='pending'?'':today()});save();render()};
  bind({back:()=>{accView='';render()},add:()=>approvalDlg(),edit:id=>approvalDlg(id),filter:k=>{accF=k;render()},
@@ -1111,11 +1146,11 @@ let pettyView='',curSum=null;
 const sumRows=s=>s.ids.map(id=>DB.petty.find(x=>x.id===id)).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date)||String(a.at).localeCompare(String(b.at)));
 const sumTot=r=>({in:sumAmt(r.filter(x=>x.type==='in')),out:sumAmt(r.filter(x=>x.type==='out'))});
 const sumOf=id=>DB.pettySums.find(x=>x.ids.includes(id));
-const sumLine=x=>`<div class="rline ${x.type==='in'?'done':'no'}"><div class="hd"><b>${dmy(x.date)}</b><b>${esc(x.shop)}</b>${x.vessel?`<b class="vs">🚢 ${esc(x.vessel)}</b>`:''}<span class="tag ${x.type==='in'?'ok':'bad'} end">${x.type==='in'?'+':'−'} ${rm(x.amount)}</span></div><div>${[x.inv&&'Inv '+x.inv,x.ref&&'Client PO '+x.ref,x.note].filter(Boolean).map(esc).join(' · ')}</div></div>`;
+const sumLine=x=>`<div class="rline gr ${x.type==='in'?'done':'no'}"><span>${dmy(x.date)}</span><span><b>${esc(x.shop)}</b></span><span class="vs">${esc(x.vessel||'')}</span><span>${esc(x.inv||'')}</span><span>${esc(x.ref||'')}</span><span>${esc(x.note||'')}</span><span class="n"><span class="tag ${x.type==='in'?'ok':'bad'}">${x.type==='in'?'+':'−'} ${money(x.amount)}</span></span></div>`;
 function vSums(){
  const L=[...DB.pettySums].sort((a,b)=>b.date.localeCompare(a.date)||String(b.no).localeCompare(String(a.no)));
  $('#main').innerHTML=`<div class="card top"><div class="hd"><button class="s" data-a="back">← Petty Cash</button><b class="vs">🧾 Summaries (${L.length})</b>${can('petty.edit')?'<button class="s p end" data-a="new">➕ New summary</button>':''}</div></div>
- <div class="card lst">${L.map(x=>{const r=sumRows(x),t=sumTot(r);return`<button class="ol hd" data-a="open" data-id="${x.id}"><b>${esc(x.no)}</b><b class="vs">${esc(x.title)}</b><span class="mut">${dmy(x.date)} · ${r.length} transactions</span><span class="tag bad end">Out ${rm(t.out)}${t.in?' · In '+rm(t.in):''}</span></button>`}).join('')||'<p>No summaries yet. Record the cash in and out first, then press New summary to choose which ones go into it.</p>'}</div>`;
+ <div class="card lst"><div class="gt" style="--c:150px minmax(180px,1.5fr) 100px 110px 130px 130px;--mw:850px"><div class="gh"><span class="">Summary no</span><span class="">Title</span><span class="">Date</span><span class="n">Transactions</span><span class="n">Out (RM)</span><span class="n">In (RM)</span></div>${L.map(x=>{const r=sumRows(x),t=sumTot(r);return`<button class="ol gr" data-a="open" data-id="${x.id}"><span><b>${esc(x.no)}</b></span><span class="vs">${esc(x.title)}</span><span>${dmy(x.date)}</span><span class="n">${r.length}</span><span class="n">${money(t.out)}</span><span class="n">${t.in?money(t.in):'–'}</span></button>`}).join('')}</div>${L.length?'':'<p>No summaries yet. Record the cash in and out first, then press New summary to choose which ones go into it.</p>'}</div>`;
  bind({back:()=>{pettyView='';render()},new:()=>sumDlg(),open:id=>{curSum=id;pettyView='sum';render()}},{new:'petty.edit'});
 }
 function vSum(){
@@ -1123,7 +1158,7 @@ function vSum(){
  const r=sumRows(x),t=sumTot(r);
  $('#main').innerHTML=`<div class="card top"><div class="hd" style="margin-bottom:8px"><button class="s" data-a="back">← Summaries</button><b>${esc(x.no)}</b><b class="vs">${esc(x.title)}</b><span>${dmy(x.date)} · ${r.length} transactions</span></div>
  <div class="row fn" style="gap:6px"><button class="s p" data-a="print">🖨 Print / PDF</button><button class="s" data-a="csv">Export CSV</button><button class="s" data-a="edit">✎ Edit</button><button class="s d" data-a="del">Delete summary</button></div></div>
- <div class="card lst">${r.map(sumLine).join('')||'<p>No transactions</p>'}<div class="rline"><div class="hd"><b>Total out</b><b class="end">${rm(t.out)}</b></div>${t.in?`<div class="hd"><b>Total in</b><b class="end">${rm(t.in)}</b></div><div class="hd"><b>Net (in − out)</b><b class="end">${rm(t.in-t.out)}</b></div>`:''}</div></div>`;
+ <div class="card lst"><div class="gt" style="--c:95px minmax(150px,1.2fr) 130px 110px 130px minmax(140px,1fr) 130px;--mw:950px"><div class="gh"><span class="">Date</span><span class="">Shop / description</span><span class="">Vessel</span><span class="">Invoice no</span><span class="">Client PO</span><span class="">Note</span><span class="n">Amount (RM)</span></div>${r.map(sumLine).join('')}<div class="rline gr tl"><span><b>Total out</b></span><span class="n"><b>${money(t.out)}</b></span></div>${t.in?`<div class="rline gr tl"><span><b>Total in</b></span><span class="n"><b>${money(t.in)}</b></span></div><div class="rline gr tl"><span><b>Net (in − out)</b></span><span class="n"><b>${money(t.in-t.out)}</b></span></div>`:''}</div>${r.length?'':'<p>No transactions</p>'}</div>`;
  bind({back:()=>{pettyView='sums';render()},edit:()=>sumDlg(x.id),
   del:async()=>{if(!await ask(`Delete summary ${x.no}? The transactions stay in Petty Cash and can be put in another summary.`))return;DB.pettySums=DB.pettySums.filter(y=>y.id!==x.id);save();pettyView='sums';render()},
   print:()=>printSum(x),
@@ -1168,8 +1203,7 @@ function vPetty(){
  <div class="row" style="gap:6px;margin-bottom:6px"><button class="s p" data-a="out">✍ Key in cash out</button><button class="s p" data-a="in">✍ Key in cash in</button><button class="s" data-a="cam">📷 Scan receipt</button><button class="s" data-a="pic">🖼 Receipt photo</button></div>
  <div class="row fn" style="gap:6px"><button class="s p" data-a="sums">🧾 Summaries (${DB.pettySums.length})</button><button class="s" data-a="exp">Export CSV</button></div>
  <div class="chips" style="grid-template-columns:repeat(3,1fr);margin-bottom:0">${[['all','All',''],['in','In','ok'],['out','Out','bad']].map(([k,t,c])=>`<button class="${c} ${petF===k?'on':''}" data-a="filter" data-id="${k}"><b>${rm(k==='all'?pettyBal():sumAmt(of(k)))}</b>${k==='all'?'All':t} (${of(k).length})</button>`).join('')}</div></div>
- <div class="card lst">${list.map(x=>`<div class="rline ${x.type==='in'?'done':'no'}"><div class="hd"><b>${dmy(x.date)}</b><b>${esc(x.shop)}</b>${x.vessel?`<b class="vs">🚢 ${esc(x.vessel)}</b>`:''}<span class="tag ${x.type==='in'?'ok':'bad'} end">${x.type==='in'?'+':'−'} ${rm(x.amount)}</span></div>
-  <div class="hd">${sumOf(x.id)?`<span class="tag">🧾 ${esc(sumOf(x.id).no)}</span>`:''}<span>${[x.inv&&'Inv '+x.inv,x.ref&&'Client PO '+x.ref,x.note].filter(Boolean).map(esc).join(' · ')}</span><span class="mut">${esc(x.by)}</span><button class="s end" data-a="edit" data-id="${x.id}">✎ Edit</button><button class="s d" data-a="del" data-id="${x.id}">Delete</button></div></div>`).join('')||'<p>No records yet</p>'}</div>`;
+ <div class="card lst"><div class="gt" style="--c:90px minmax(120px,1fr) 100px 100px 100px minmax(100px,1fr) 150px 60px 110px 150px;--mw:1210px"><div class="gh"><span class="">Date</span><span class="">Shop / description</span><span class="">Vessel</span><span class="">Invoice no</span><span class="">Client PO</span><span class="">Note</span><span class="">Summary</span><span class="">By</span><span class="n">Amount (RM)</span><span class=""></span></div>${list.map(x=>`<div class="rline gr ${x.type==='in'?'done':'no'}"><span>${dmy(x.date)}</span><span><b>${esc(x.shop)}</b></span><span class="vs">${esc(x.vessel||'')}</span><span>${esc(x.inv||'')}</span><span>${esc(x.ref||'')}</span><span>${esc(x.note||'')}</span><span>${sumOf(x.id)?`<span class="tag">🧾 ${esc(sumOf(x.id).no)}</span>`:''}</span><span class="mut">${esc(x.by)}</span><span class="n"><span class="tag ${x.type==='in'?'ok':'bad'}">${x.type==='in'?'+':'−'} ${money(x.amount)}</span></span><span class="acts"><button class="s" data-a="edit" data-id="${x.id}">✎ Edit</button><button class="s d" data-a="del" data-id="${x.id}">Delete</button></span></div>`).join('')}</div>${list.length?'':'<p>No records yet</p>'}</div>`;
  bind({back:()=>{accView='';render()},filter:k=>{petF=k;render()},sums:()=>{pettyView='sums';render()},
   cam:()=>receiptInput(true).click(),pic:()=>receiptInput(false).click(),
   out:()=>pettyDlg('out'),in:()=>pettyDlg('in'),
@@ -1296,10 +1330,10 @@ function stockList(){
  const q=stockQ.trim().toUpperCase(),open=new Set($$('#slist details[open]').map(d=>d.dataset.k));
  const list=Object.keys(DB.items).sort((a,b)=>iname(a).localeCompare(iname(b))).filter(k=>!q||iname(k).includes(q)||DB.items[k].barcodes.some(b=>b.toUpperCase()===q)).map(k=>({k,lots:lotsOf(k)})).filter(({lots})=>
   stockF==='zero'?!lots.length:stockF==='exp'?lots.some(l=>l.expiry&&days(l.expiry)<0):stockF.startsWith('soon')?lots.some(l=>l.expiry&&days(l.expiry)>=0&&days(l.expiry)<=+stockF.slice(4)):lots.length||q);
- $('#slist').innerHTML=list.map(({k,lots})=>{const tot=lots.reduce((s,l)=>s+l.qty,0),ex=lots.filter(l=>l.expiry&&l.expiry<today()).reduce((s,l)=>s+l.qty,0),next=lots.find(l=>l.expiry&&l.expiry>=today());
-  return`<details data-k="${esc(k)}" ${open.has(k)||list.length===1?'open':''}><summary><b>${esc(iname(k))}</b><span class="n">${fq(tot)} ${esc(iunit(k))}</span>${ex?`<span class="tag bad">${fq(ex)} expired</span>`:''}${next?expTag(next.expiry):''}</summary>
-  <table class="cards"><tr class="head"><th>Take order</th><th>Expiry</th><th class="n">Qty</th><th>Received / ref</th><th></th></tr>${lots.map((l,i)=>`<tr><td data-l="Take">${i+1}</td><td>${expTag(l.expiry)}</td><td class="n" data-l="Qty">${fq(l.qty)}</td><td data-l="In">${dmy(l.received)} <span>${esc(l.ref)} ${l.batch?'· batch '+esc(l.batch):''}</span>${H.get(l.id)?`<br><span class="tag warn">🔒 ${fq(H.get(l.id).qty)} held for ${Object.keys(H.get(l.id).by).map(esc).join(', ')}</span>`:''}</td><td><button class="s" data-s="adj" data-id="${l.id}">Adjust</button> <button class="s d" data-s="off" data-id="${l.id}">Write off</button></td></tr>`).join('')||'<tr><td class="full">No stock</td></tr>'}</table>
-  <p class="row"><button class="s" data-s="issue" data-id="${esc(k)}">Issue (FEFO)</button><button class="s" data-s="add" data-id="${esc(k)}">Add stock</button><button class="s" data-s="bc" data-id="${esc(k)}">Add barcode</button><span>${DB.items[k].barcodes.map(b=>`${esc(b)} <button class="s" data-s="unbc" data-id="${esc(k)}" data-b="${esc(b)}">✕</button>`).join(' ')}</span></p></details>`}).join('')||'<p>No stock to show</p>';
+ $('#slist').innerHTML=(list.length?'<div class="gt" style="--c:minmax(220px,1fr) 110px 150px 140px 160px;--mw:820px"><div class="gh sh"><span>Item name</span><span class="n">Total</span><span>Barcode</span><span>Expired</span><span>Next expiry</span></div>':'')+list.map(({k,lots})=>{const tot=lots.reduce((s,l)=>s+l.qty,0),ex=lots.filter(l=>l.expiry&&l.expiry<today()).reduce((s,l)=>s+l.qty,0),next=lots.find(l=>l.expiry&&l.expiry>=today());
+  return`<details data-k="${esc(k)}" ${open.has(k)||list.length===1?'open':''}><summary><span><b>${esc(iname(k))}</b></span><span class="n"><b>${fq(tot)}</b> ${esc(iunit(k))}</span><span>${DB.items[k].barcodes.length?'▮ '+esc(DB.items[k].barcodes[0])+(DB.items[k].barcodes.length>1?' +'+(DB.items[k].barcodes.length-1):''):'–'}</span><span>${ex?`<span class="tag bad">${fq(ex)} expired</span>`:'–'}</span><span>${next?expTag(next.expiry):'–'}</span></summary>
+  <div class="gt in" style="--c:60px 170px 90px 110px minmax(140px,1fr) minmax(170px,1fr) 160px;--mw:900px"><div class="gh"><span>Take order</span><span>Expiry</span><span class="n">Qty</span><span>Received</span><span>Reference / batch</span><span>Held</span><span>Action</span></div>${lots.map((l,i)=>`<div class="gr lot2"><span>${i+1}</span><span>${expTag(l.expiry)}</span><span class="n">${fq(l.qty)}</span><span>${dmy(l.received)}</span><span>${esc(l.ref||'')}${l.batch?' · batch '+esc(l.batch):''}</span><span>${H.get(l.id)?`<span class="tag warn">🔒 ${fq(H.get(l.id).qty)} held for ${Object.keys(H.get(l.id).by).map(esc).join(', ')}</span>`:'–'}</span><span class="acts"><button class="s" data-s="adj" data-id="${l.id}">Adjust</button><button class="s d" data-s="off" data-id="${l.id}">Write off</button></span></div>`).join('')||'<div class="gr lot2"><span style="grid-column:1/-1">No stock</span></div>'}</div>
+  <p class="row"><button class="s" data-s="issue" data-id="${esc(k)}">Issue (FEFO)</button><button class="s" data-s="add" data-id="${esc(k)}">Add stock</button><button class="s" data-s="bc" data-id="${esc(k)}">Add barcode</button><span>${DB.items[k].barcodes.map(b=>`${esc(b)} <button class="s" data-s="unbc" data-id="${esc(k)}" data-b="${esc(b)}">✕</button>`).join(' ')}</span></p></details>`}).join('')+(list.length?'</div>':'<p>No stock to show</p>');
  if(!can('stock.edit'))$$('#slist [data-s]').forEach(b=>b.remove());
  $$('#slist [data-s]').forEach(b=>b.onclick=async()=>{const id=b.dataset.id,a=b.dataset.s,lot=DB.lots.find(l=>l.id===id);
   if(a==='add')return addStockDlg(id);
