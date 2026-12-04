@@ -1360,14 +1360,14 @@ function pettyDlg(type,id,photo){
  const old=DB.petty.find(x=>x.id===id),x=old||{date:photo?'':today(),shop:'',cat:'',inv:'',amount:'',vessel:'',ref:'',note:''},out=type==='out';
  const url=photo?URL.createObjectURL(photo):'';
  modal(`<h2>${id?'Edit':'New'} cash ${out?'out':'in'}</h2><div class="row"><button class="p" id="cOk">Save</button><button data-x>Cancel</button></div>
- ${photo?`<p id="rstat" class="tag warn" role="status" style="white-space:normal">Reading receipt… you can type while waiting</p><img class="rcpt" src="${url}" alt="Receipt photo (tap to enlarge)">`:''}
+ ${photo?`<p id="rstat" class="tag warn" role="status" style="white-space:normal">Reading receipt… you can type while waiting</p><img class="rcpt" src="${url}" alt="Receipt photo (tap to enlarge)"><div id="rtext"></div>`:''}
  <label for="cshop">${out?'Shop name':'Received from / description'}</label><input id="cshop" value="${esc(x.shop)}">
  <label for="ccat">Category</label><input id="ccat" list="catl" value="${esc(x.cat||'')}" autocomplete="off" placeholder="Choose or type a new one"><datalist id="catl">${petCats().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
  <label for="cdate">Date</label><input type="date" id="cdate" value="${x.date}">
  ${out?`<label for="cinv">Invoice number</label><input id="cinv" value="${esc(x.inv)}" autocapitalize="characters">`:''}
  <label for="camt">Amount (RM)</label><input id="camt" type="number" step="0.01" min="0" inputmode="decimal" value="${x.amount}">
  ${out?pickField('ves','Vessel')+pickField('ref','Client PO ref'):''}
- <label for="cnote">Remarks</label><input id="cnote" value="${esc(x.note)}">${ERRP}<div id="rtext"></div>`);
+ <label for="cnote">Remarks</label><input id="cnote" value="${esc(x.note)}">${ERRP}`);
  if(out)vesselRef(x.vessel,x.ref);
  if(photo){const img=$('#dlg .rcpt');img.onclick=()=>img.classList.toggle('big');$('#dlg').addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});fillFromPhoto(photo,$('#rstat'))}
  $('#cOk').onclick=async()=>{
@@ -1388,6 +1388,7 @@ function parseReceipt(text){
  const letters=s=>(s.match(/[A-Za-z]/g)||[]).length,top=L.slice(0,8).filter(s=>letters(s)>=3&&letters(s)>=s.replace(/\s/g,'').length*.55);
  const biz=/\b(sdn|bhd|enterprise|trading|mart|market|supermarket|store|shop|restaurant|restoran|kedai|hardware|pharmacy|farmasi|services?|station|petronas|shell|petron|bakery|cafe|company|co\.)\b/i;
  const shop=top.find(s=>biz.test(s))||top.find(s=>!skip.test(s))||'';
+ r.shops=[...new Set(top.filter(x=>!skip.test(x)&&!/\d[.,]\d\d|total|cash|change|round|\bsst\b|\bgst\b|\btax\b/i.test(x)).map(x=>x.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9.)]+$/g,'').trim()))].filter(Boolean).slice(0,5);
  r.shop=shop.replace(/\(?\b\d{5,}[-\s]?[A-Za-z]?\b\)?.*$/,'').replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9.)]+$/g,'').trim();
  /* date: day first, as used in Malaysia */
  const MON='JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC';
@@ -1395,11 +1396,11 @@ function parseReceipt(text){
  const asIso=s=>{const m=s.match(new RegExp(`^(\\d\\d?)[-\\s/]?(${MON})[A-Z]*[-\\s/,]*(\\d+)$`,'i'));if(m)return iso(`${m[1]}/${MON.split('|').indexOf(m[2].toUpperCase())+1}/${m[3]}`);
   const y=s.match(/^(\d{4})[-/.](\d+)[-/.](\d+)$/);return iso(y?`${y[1]}-${y[2]}-${y[3]}`:s)};
  const soon=new Date(Date.now()+2*864e5).toISOString().slice(0,10);
- for(const s of[...L.filter(s=>/date|tarikh/i.test(s)),...L]){const m=s.match(DATE),d=m&&asIso(m[1]);if(d&&d>='2000'&&d<=soon){r.date=d;break}}
+ for(const s of[...L.filter(s=>/date|tarikh/i.test(s)),...L]){const m=s.match(DATE),d=m&&asIso(m[1]);if(d&&d>='2000'&&d<=soon){(r.dates=r.dates||[]).includes(d)||r.dates.push(d);r.date=r.date||d}}
  /* invoice number */
  for(const k of['inv(?:oice|\\.)?','receipt|resit','bill|cash ?sales?','doc(?:ument)?','trans(?:action)?|trx','ref(?:erence)?']){
   const re=new RegExp(`\\b(?:${k})(?![a-z])\\s*(?:no|num(?:ber)?|#)?\\s*[.:#\\-]*\\s*([A-Za-z0-9][A-Za-z0-9\\-/]{2,})`,'ig');
-  for(const s of L){if(/reg|\bsst\b|\bgst\b|\btel\b/i.test(s))continue;for(const m of s.matchAll(re)){if(!r.inv&&/\d/.test(m[1])&&!DATE.test(m[1]))r.inv=m[1]}}
+  for(const s of L){if(/reg|\bsst\b|\bgst\b|\btel\b/i.test(s))continue;for(const m of s.matchAll(re)){if(/\d/.test(m[1])&&!DATE.test(m[1])){(r.invs=r.invs||[]).includes(m[1])||r.invs.push(m[1]);r.inv=r.inv||m[1]}}}
   if(r.inv)break}
  /* amount: the payable total, never cash tendered or change */
  const nums=s=>[...s.replace(/(\d)\s*[.,]\s*(\d\d)(?!\d)/g,'$1.$2').matchAll(/(?<![\d.])(\d{1,3}(?:,\d{3})+|\d+)\.(\d\d)(?![\d.%])/g)].map(m=>+(m[1].replace(/,/g,'')+'.'+m[2]));
@@ -1411,12 +1412,12 @@ function parseReceipt(text){
   if(r.amount!=='')break}
  return r;
 }
-async function photoCanvas(file){
+async function photoCanvas(file,rot=0){
  const url=URL.createObjectURL(file);
  try{const img=new Image();img.src=url;await img.decode();
   const w=img.naturalWidth,h=img.naturalHeight,k=Math.min(2400/Math.max(w,h),Math.max(1,1100/w));
-  const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
-  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+  const c=document.createElement('canvas'),sw=rot%180?h:w,sh=rot%180?w:h;c.width=Math.round(sw*k);c.height=Math.round(sh*k);
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.translate(c.width/2,c.height/2);g.rotate(rot*Math.PI/180);g.drawImage(img,-w*k/2,-h*k/2,w*k,h*k);g.setTransform(1,0,0,1,0,0);
   /* grey with stronger contrast helps faded thermal paper */
   const d=g.getImageData(0,0,c.width,c.height),p=d.data,hist=new Array(256).fill(0);
   for(let i=0;i<p.length;i+=4){const v=(p[i]*299+p[i+1]*587+p[i+2]*114)/1000|0;p[i]=v;hist[v]++}
@@ -1425,23 +1426,54 @@ async function photoCanvas(file){
   g.putImageData(d,0,0);return c;
  }finally{URL.revokeObjectURL(url)}
 }
-async function readReceipt(file,progress){
+async function readReceipt(file,progress,rot=0,psm='4'){
  await script('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
  const worker=await Tesseract.createWorker('eng',1,{logger:m=>m.status==='recognizing text'&&progress(Math.round(m.progress*100))});
- try{await worker.setParameters({tessedit_pageseg_mode:'4',preserve_interword_spaces:'1'});return(await worker.recognize(await photoCanvas(file))).data.text}finally{worker.terminate()}
+ try{await worker.setParameters({tessedit_pageseg_mode:psm,preserve_interword_spaces:'1'});return(await worker.recognize(await photoCanvas(file,rot))).data.text}finally{worker.terminate()}
+}
+/* every decimal number on the receipt, the likely payable total first, so a wrong guess is one tap to fix */
+function amountCandidates(text){
+ const L=String(text).split(/\r?\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean),out=[];
+ L.forEach((line,i)=>{
+  const t=line.replace(/(\d)\s*[.,]\s*(\d\d)(?!\d)/g,'$1.$2');
+  for(const m of t.matchAll(/(?<![\d.])(\d{1,3}(?:,\d{3})+|\d+)\.(\d\d)(?![\d.%])/g)){
+   const v=+(m[1].replace(/,/g,'')+'.'+m[2]);if(!(v>0)||(/round|adj/i.test(t)&&!/total/i.test(t)))continue;
+   const lab=t.replace(m[0],'').replace(/[^A-Za-z ]/g,' ').replace(/\s+/g,' ').trim().slice(0,16);
+   const sc=/grand\s*total|round|nett?|net\s*(total|amt|amount)|total\s*(amount|amt|due|payable)|amount\s*(due|payable)|jumlah/i.test(t)?3:/\btotal\b/i.test(t)&&!/sub|qty|tax|sst|gst/i.test(t)?2:/cash|tender|change|baki|visa|master|card/i.test(t)?0:1;
+   out.push({v,lab,sc,i})}});
+ const seen=new Set();return out.sort((x,y)=>y.sc-x.sc||y.i-x.i).filter(x=>!seen.has(x.v)&&seen.add(x.v)).slice(0,8);
 }
 async function fillFromPhoto(file,stat){
- const alive=()=>stat.isConnected&&$('#dlg').open;
- try{
-  const text=await readReceipt(file,n=>{if(alive())stat.textContent=`Reading receipt… ${n}%`});
-  if(!alive())return;
-  const r=parseReceipt(text),missing=[];
-  /* only fill empty boxes: anything already typed stays */
-  for(const[k,id,label] of[['shop','cshop','shop name'],['date','cdate','date'],['inv','cinv','invoice number'],['amount','camt','amount']]){
-   const e=$('#'+id);if(e.value!=='')continue;if(r[k]!=='')e.value=k==='amount'?r[k].toFixed(2):r[k];else missing.push(label)}
-  stat.textContent=missing.length?`Not found: ${missing.join(', ')}. Type it in and check the rest against the receipt.`:'Check every box against the receipt, then press Save.';
-  $('#rtext').innerHTML=`<details><summary>Text read from the photo</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(text)}</pre></details>`;
- }catch(e){console.error(e);if(alive()){stat.className='tag bad';stat.textContent='Could not read the photo. Check the internet connection, or type the details.'}}
+ const alive=()=>stat.isConnected&&$('#dlg').open;let rot=0;const auto={};
+ const run=async()=>{
+  try{
+   stat.className='tag warn';stat.textContent=rot?`Photo turned ${rot}° · reading again…`:'Reading receipt… you can type while waiting';
+   const prog=n=>{if(alive())stat.textContent=`Reading receipt… ${n}%`};
+   let text=await readReceipt(file,prog,rot),r=parseReceipt(text);
+   if(alive()&&(r.amount===''||!r.date)){stat.textContent='Reading again with another method…';
+    const t2=await readReceipt(file,prog,rot,'6'),r2=parseReceipt(t2);text+='\n--- second reading ---\n'+t2;
+    for(const k of['shop','date','inv','amount'])if(r[k]==='')r[k]=r2[k];
+    for(const k of['dates','invs','shops'])r[k]=[...new Set([...(r[k]||[]),...(r2[k]||[])])]}
+   if(!alive())return;
+   const missing=[];
+   /* boxes you typed stay as they are; boxes the app filled earlier are refreshed */
+   for(const[k,id,label] of[['shop','cshop','shop name'],['date','cdate','date'],['inv','cinv','invoice number'],['amount','camt','amount']]){
+    const e=$('#'+id);if(!e)continue;if(e.value!==''&&e.value!==auto[k])continue;
+    if(r[k]!==''){e.value=k==='amount'?r[k].toFixed(2):r[k];auto[k]=e.value}else{e.value='';delete auto[k];missing.push(label)}}
+   stat.className='tag warn';
+   stat.textContent=missing.length?`Not found: ${missing.join(', ')}. Tap a choice below or type it, then check against the receipt.`:'Check every box against the receipt. If one is wrong, tap the right choice below.';
+   const am=amountCandidates(text),ch=(lab,id,vals)=>vals.length?`<p class="row" style="gap:5px;align-items:center;margin:4px 0"><small style="min-width:62px">${lab}</small>${vals.map(([v,t])=>`<button type="button" class="s" data-fill="${id}" data-v="${esc(v)}">${esc(t)}</button>`).join('')}</p>`:'';
+   $('#rtext').innerHTML=`<p class="row" style="gap:6px;margin:6px 0"><button type="button" class="s" id="rRot">↻ Rotate photo and read again</button></p>`+
+    ch('Amount','camt',am.map(x=>[x.v.toFixed(2),x.v.toFixed(2)+(x.lab?' · '+x.lab:'')]))+
+    ch('Date','cdate',(r.dates||[]).slice(0,4).map(d=>[d,dmy(d)]))+
+    ch('Invoice','cinv',(r.invs||[]).slice(0,4).map(v=>[v,v]))+
+    ch('Shop','cshop',(r.shops||[]).map(v=>[v,v]))+
+    `<details><summary>Text read from the photo</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(text)}</pre></details>`;
+   $$('#rtext [data-fill]').forEach(b=>b.onclick=()=>{const e=$('#'+b.dataset.fill);e.value=b.dataset.v;auto[{camt:'amount',cdate:'date',cinv:'inv',cshop:'shop'}[b.dataset.fill]]=e.value;e.dispatchEvent(new Event('input',{bubbles:true}));toast('Filled')});
+   $('#rRot').onclick=()=>{rot=(rot+90)%360;run()};
+  }catch(e){console.error(e);if(alive()){stat.className='tag bad';stat.textContent='Could not read the photo. Check the internet connection, or type the details.'}}
+ };
+ run();
 }
 
 function lotRow(){return`<div class="row lr" style="margin-top:6px"><div class="g"><label>Qty received</label><input class="q" type="number" step="any" min="0"></div><div class="g"><label>Expiry date</label><input class="e" type="date"></div><div class="g"><label>Batch (optional)</label><input class="b"></div><label><input type="checkbox" class="ne"> No expiry</label></div>`}
