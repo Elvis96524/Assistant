@@ -202,6 +202,7 @@ button.ol b{font-size:14px}
  .lst table.pk td.c-no[data-a]{cursor:pointer;user-select:none}
  .lst table.pk td.c-no .lk{display:inline-block;width:1.3em;text-align:center;color:#8a99a3}
  .lst table.pk td.c-no.ldn,.lst table.pk td.c-no.ldn .lk{color:#14824a}.lst table.pk td.c-no.ldn .lk{font-weight:900}
+ .ldrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;padding:12px;border:2px solid var(--pri);border-radius:12px;margin-top:10px}.ldt{font-size:20px;font-weight:800}.ldctl{display:flex;gap:8px;align-items:center}.ldctl button{min-width:48px;min-height:48px;font-size:18px}
  .ldprog{font-size:12px;font-weight:700;white-space:nowrap;padding:3px 9px;border-radius:99px;background:#fff3d6;border:1px solid #d58f00;color:#7a5200}.ldprog.full{background:#dcf3e4;border-color:#14824a;color:#0c5a31}
  .lst table.pk td.c-po,.lst table.pk td.c-bc{display:flex;gap:4px;align-items:center;overflow:hidden}
  .lst table.pk td.c-ac{overflow:visible;display:flex;gap:4px;align-items:center}
@@ -372,7 +373,13 @@ function ask(msg,cancel='Cancel',extra=''){
 const tell=msg=>ask(msg,'');
 function download(name,text,type='text/csv'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 const csv=rows=>'﻿'+rows.map(r=>r.map(v=>{let s=String(v??'');if(/^[=+\-@]/.test(s)&&isNaN(s))s="'"+s;return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s}).join(',')).join('\r\n');
-function move(type,k,qty,lot,ref){DB.moves.push({ts:new Date().toISOString(),type,k,qty:r3(qty),expiry:lot?.expiry||'',ref:ref||'',by:me()})}
+/* Unit converter: stock of an item is counted in its smallest unit. Bigger units (carton) are shells that point to it, so receiving or adding in cartons is converted. */
+const numT=x=>String(+(+x).toFixed(3));
+function fmtQ(k,q,unit){const it=DB.items[k]||{},u=unit||it.unit||'',pk=[...(it.packs||[])].sort((a,b)=>b.per-a.per);
+ if(!pk.length)return`${fq(q)} ${u}`.trim();
+ let left=r3(q),out=[];for(const p of pk){const n=Math.floor(left/p.per+1e-9);if(n>0){out.push(`${n} ${p.unit}`);left=r3(left-n*p.per)}}
+ if(left>0||!out.length)out.push(`${numT(left)} ${u}`);return out.join(' + ')}
+function move(type,k,qty,lot,ref){const sh=DB.items[k]?.packOf;if(sh){k=sh.k;qty=qty*sh.per}DB.moves.push({ts:new Date().toISOString(),type,k,qty:r3(qty),expiry:lot?.expiry||'',ref:ref||'',by:me()})}
 
 /* ---------- FEFO engine ---------- */
 const fefo=(a,b)=>(a.expiry||'9999').localeCompare(b.expiry||'9999')||a.received.localeCompare(b.received);
@@ -380,7 +387,7 @@ const lotsOf=k=>DB.lots.filter(l=>l.k===k&&l.qty>0).sort(fefo);
 /* A pick keeps its quantity in the stock item's unit; per = order units in one stock unit. */
 const pickKey=(l,p)=>p.k||l.k, pickQty=p=>p.qty*(p.per||1);
 const loadedBoxQty=(o,l)=>r3((o.boxes||[]).filter(b=>b.loaded).reduce((t,b)=>t+b.items.filter(i=>i.lid===l.id).reduce((u,i)=>u+i.qty,0),0));
-const lineLoaded=(o,l)=>!!l.ld||(l.qty>0&&loadedBoxQty(o,l)>=l.qty-1e-6);
+const lineLoaded=(o,l)=>{if(l.ld)return true;const bq=loadedBoxQty(o,l);if(l.qty>0&&bq>=l.qty-1e-6)return true;const pl=ldPlan(l);return!!pl&&(l.ldc||0)>=pl.n&&(pl.rem<=0||!!l.ldl||bq>=pl.rem-1e-6)};
 const packedQty=l=>r3(l.picks.reduce((s,p)=>s+pickQty(p),0));
 const ownKey=l=>keyOf(l.name,l.unit);
 const isMatched=l=>!!l.parts?.length||l.k!==ownKey(l);
@@ -413,7 +420,7 @@ function needsOf(ln){
 /* Shares stock and incoming PO quantity: each list's own goods first, then the rest by earliest delivery. */
 function plan(){
  const lots=DB.lots.filter(l=>l.qty>0).sort(fefo).map(l=>({...l}));
- const inc=DB.pos.filter(p=>!p.closed).flatMap(p=>{const o=poOrder(p)?.id;return p.lines.map(l=>({po:p.id,o,k:l.k,left:poOutstanding(l)}))}).filter(x=>x.left>0);
+ const inc=DB.pos.filter(p=>!p.closed).flatMap(p=>{const o=poOrder(p)?.id;return p.lines.map(l=>{const sh=DB.items[l.k]?.packOf;return{po:p.id,o,k:sh?sh.k:l.k,left:poOutstanding(l)*(sh?sh.per:1)}})}).filter(x=>x.left>0);
  const out={},jobs=[];
  DB.orders.filter(o=>!o.closed).sort((a,b)=>(a.deliver||'9999').localeCompare(b.deliver||'9999')||a.created.localeCompare(b.created)).forEach(o=>{
   o.lines.forEach(ln=>{
@@ -448,7 +455,7 @@ function takeFEFO(k,qty,minDate,type,ref,own='',kept=new Map()){
   for(const l of lots){if(left<=0)break;const q=r3(Math.min(max(l),l.qty,left));if(!(q>0))continue;l.qty=r3(l.qty-q);left=r3(left-q);got.set(l,r3((got.get(l)||0)+q))}
  return[...got].map(([l,q])=>{move(type,k,-q,l,ref);return{lotId:l.id,expiry:l.expiry,qty:q}});
 }
-function addLot(k,qty,expiry,ref,batch){const l={id:uid(),k,qty:r3(qty),expiry:expiry||'',received:today(),ref:ref||'',batch:batch||''};DB.lots.push(l);return l}
+function addLot(k,qty,expiry,ref,batch){const sh=DB.items[k]?.packOf;if(sh){k=sh.k;qty=qty*sh.per}const l={id:uid(),k,qty:r3(qty),expiry:expiry||'',received:today(),ref:ref||'',batch:batch||''};DB.lots.push(l);return l}
 
 /* ---------- permissions: the admin ticks what each user may do ---------- */
 /* [heading, key that shows the page, its label, extra actions] */
@@ -653,7 +660,7 @@ function vPack(){
  if(o){
   const P=plan(),n={all:o.lines.length,short:0,ready:0,done:0,tl:0};let cat=null,zc=null,rows='';
   const info=zoneSorted(o).map(l=>{const pk=packedQty(l),p=P[l.id]||{avail:0,short:0,toOrder:0,alloc:[]};
-   const g=pk>=l.qty?'done':o.closed||p.short>0?'short':'ready';n[g]++;const ld=lineLoaded(o,l),part=!ld&&loadedBoxQty(o,l)>0;if(!ld)n.tl++;return{l,pk,p,g,ld,part}});
+   const g=pk>=l.qty?'done':o.closed||p.short>0?'short':'ready';n[g]++;const ld=lineLoaded(o,l),part=!ld&&(loadedBoxQty(o,l)>0||!!l.ldc||!!l.ldl);if(!ld)n.tl++;return{l,pk,p,g,ld,part}});
   if(packZ!=='all'&&!info.some(x=>zoneOf(x.l)===packZ))packZ='all';
   const zs=ZONES.map(z=>{const L=info.filter(x=>zoneOf(x.l)===z[0]);return{z,t:L.length,d:L.filter(x=>x.g==='done').length}}).filter(x=>x.t);
   const zoneBar=`<div class="zones mini"><button class="${packZ==='all'?'on':''} ${n.done===info.length?'full':''}" data-a="zone" data-id="all"><b>All</b> <span>${n.done}/${info.length}</span><i class="zb"><i style="width:${pct(n.done,info.length)}%"></i></i></button>${zs.map(x=>`<button class="z-${x.z[0]} ${packZ===x.z[0]?'on':''} ${x.d===x.t?'full':''}" data-a="zone" data-id="${x.z[0]}"><b>${x.z[2]} ${x.z[1]}</b> <span>${x.d===x.t?'✔ ':''}${x.d}/${x.t}</span><i class="zb"><i style="width:${pct(x.d,x.t)}%"></i></i></button>`).join('')}</div>`;
@@ -663,7 +670,7 @@ function vPack(){
    const zn=zoneOf(l);
    if(zn!==zc){zc=zn;cat=null;const Z=zs.find(x=>x.z[0]===zn);rows+=`<tr class="cat zh z-${zn}"><td colspan="10">${zIcon(zn)} <b>${zName(zn)}</b> · ${Z.d}/${Z.t} packed${Z.d===Z.t?' ✔':''}<i class="zb"><i style="width:${pct(Z.d,Z.t)}%"></i></i></td></tr>`}
    if(l.cat!==cat){cat=l.cat;if(cat)rows+=`<tr class="cat"><td colspan="10">${esc(cat)}</td></tr>`}
-   const named=isMatched(l),line=(w,a)=>`${w} ${named?esc(iname(a.k||l.k))+' ':''}${fq(a.qty)}${named?' '+esc(iunit(a.k||l.k)):''} · ${a.expiry?'exp '+dmy(a.expiry):'no expiry'}${a.held?' · 🔒 held for this list':''}`;
+   const named=isMatched(l),line=(w,a)=>`${w} ${named?esc(iname(a.k||l.k))+' ':''}${DB.items[a.k||l.k]?.packs?.length?esc(fmtQ(a.k||l.k,a.qty)):fq(a.qty)+(named?' '+esc(iunit(a.k||l.k)):'')} · ${a.expiry?'exp '+dmy(a.expiry):'no expiry'}${a.held?' · 🔒 held for this list':''}`;
    const lots=[...l.picks.map(a=>line('✔',a)),...(o.closed?[]:p.alloc.map(a=>line('Take',a)))].join(' | ');
    const chosen=named?partsOf(l).map(x=>`↪ ${esc(iname(x.k))}: ${fq(x.qty)} ${esc(l.unit)}${aliasOf(ownKey(l))?.k===x.k?' ⭐ remembered':''}`).join(' | '):'';
    const btn=o.closed?'':[pk<l.qty&&p.avail>0?`<button class="s p" data-a="pick" data-id="${l.id}">Pick</button>`:'',pk?`<button class="s" data-a="undo" data-id="${l.id}">Undo pick</button>`:'',].join(' ');
@@ -696,7 +703,9 @@ function vPack(){
   filter:k=>{packF=k;render()},
   pick:id=>pickDlg(o,id),
   ld:id=>{const l=o.lines.find(x=>x.id===id);if(!l)return;
-   if(l.ld){delete l.ld;delete l.ldBy;delete l.ldAt}
+   const lp=ldPlan(l);
+   if(lp&&!(l.qty>0&&loadedBoxQty(o,l)>=l.qty-1e-6))return ldDlg(o,l,lp);
+   if(l.ld){delete l.ld;delete l.ldBy;delete l.ldAt;delete l.ldt;delete l.ldc;delete l.ldl}
    else if(lineLoaded(o,l)){return toast('This item was loaded by its box label. To undo, scan that box label and choose Undo.')}
    else{l.ld=true;l.ldBy=me();l.ldAt=new Date().toISOString()}
    save();render()},
@@ -768,7 +777,7 @@ function linkDlg(o,id){
   $$('#lsel [data-rm]').forEach(b=>b.onclick=()=>{sel.splice(+b.dataset.rm,1);chosen();list()});summary();remember()};
  const list=()=>{const words=$('#ls').value.trim().toUpperCase().split(/\s+/).filter(Boolean);
   const hit=stock.filter(x=>words.every(w=>iname(x.k).includes(w)||DB.items[x.k].barcodes.some(b=>b.toUpperCase()===w)));
-  $('#lres').innerHTML=hit.map(x=>{const on=sel.some(y=>y.k===x.k),u=esc(iunit(x.k));return`<button class="ol hd ${on?'on':''}" data-k="${esc(x.k)}" ${on||!x.valid?'disabled':''}><b>${esc(iname(x.k))}</b><span class="tag ${x.valid?'ok':'bad'} end">${fq(x.total)} ${u}</span><span style="width:100%">${x.lots.map(a=>`${fq(a.qty)} · ${a.expiry?'exp '+dmy(a.expiry):'no expiry'}${a.expiry&&a.expiry<minDate?' <b>(expires before delivery)</b>':''}`).join('<br>')}${on?'<br><b>✔ Chosen</b>':''}</span></button>`}).join('')||`<p><b>${stock.length?'No stock matches your search':'No stock in Stock Balance'}</b></p>`;
+  $('#lres').innerHTML=hit.map(x=>{const on=sel.some(y=>y.k===x.k),u=esc(iunit(x.k));return`<button class="ol hd ${on?'on':''}" data-k="${esc(x.k)}" ${on||!x.valid?'disabled':''}><b>${esc(iname(x.k))}</b><span class="tag ${x.valid?'ok':'bad'} end">${esc(fmtQ(x.k,x.total))}</span><span style="width:100%">${x.lots.map(a=>`${esc(fmtQ(x.k,a.qty))} · ${a.expiry?'exp '+dmy(a.expiry):'no expiry'}${a.expiry&&a.expiry<minDate?' <b>(expires before delivery)</b>':''}`).join('<br>')}${on?'<br><b>✔ Chosen</b>':''}</span></button>`}).join('')||`<p><b>${stock.length?'No stock matches your search':'No stock in Stock Balance'}</b></p>`;
   $$('#lres [data-k]').forEach(b=>b.onclick=()=>{const x=stock.find(y=>y.k===b.dataset.k),same=iunit(x.k)===l.unit,rest=Math.max(0,r3(l.qty-total()));
    sel.push({k:x.k,qty:rest?(same?Math.min(rest,x.valid):rest):'',per:same?1:''});$('#ls').value='';chosen();list()})};
  $('#ls').oninput=list;
@@ -1119,8 +1128,17 @@ const ERRP='<p id="aerr" class="tag bad" role="alert" style="white-space:normal"
 
 /* ---------- Delivery Order: made from a packing list, or typed in new. Both give the same form and the next FSDO/yymm/000X number ---------- */
 const DO_UNITS=()=>[...new Set(Object.values(DB.items).map(i=>i.unit).filter(Boolean))].sort();
+
+/* DO quantity in the item's standard units: 5 CTN -> "120 TIN (5 CTN)", 49 TIN -> "49 TIN (2 CTN + 1 TIN)" */
+function doQty(l){
+ const nm=cleanName(l.orig||l.name||''),u=String(l.unit||'').trim().toUpperCase(),q=+l.qty||0;
+ const bk=Object.keys(DB.items).find(k=>{const x=DB.items[k];return x.name===nm&&x.packs?.length&&(x.unit===u||x.packs.some(p=>p.unit===u))});
+ if(!bk)return{qty:q,unit:l.unit||'',note:'',pack:''};
+ const b=DB.items[bk],pk=b.packs.find(p=>p.unit===u),base=pk?r3(q*pk.per):q,txt=fmtQ(bk,base),plain=`${numT(base)} ${b.unit}`;
+ return{qty:base,unit:b.unit,note:txt===plain?'':txt,pack:txt===plain&&base<Math.max(...b.packs.map(p=>p.per))?'':txt,bk};
+}
 function doLinesFrom(o,mode){
- return o.lines.map(l=>({name:l.name,unit:l.unit,qty:mode==='ordered'?l.qty:packedQty(l),remark:''})).filter(l=>l.qty>0);
+ return [...o.lines].sort((a,b)=>(parseFloat(a.no)||0)-(parseFloat(b.no)||0)||String(a.no).localeCompare(String(b.no),undefined,{numeric:true})).map(l=>{const sub=isMatched(l)?[...new Set(partsOf(l).map(x=>iname(x.k)).filter(n=>n!==cleanName(l.name)))].join(' + '):'';return{name:sub||l.name,orig:sub?l.name:'',unit:l.unit,qty:mode==='ordered'?l.qty:Math.min(l.qty,packedQty(l)),expiry:[...new Set(l.picks.map(a=>a.expiry).filter(Boolean))].sort().map(dmy).join(', '),remark:''}}).filter(l=>l.qty>0);
 }
 function vDO(){
  if(!DB.dos.some(d=>d.id===curDO))curDO=null;
@@ -1135,8 +1153,8 @@ function vDO(){
  $('#main').innerHTML=`<div class="top"><div class="card pkh"><div class="row fn" style="gap:6px;margin-bottom:6px"><button class="s p" data-a="print">🖨 Print DO</button><button class="s p" data-a="${d.status==='delivered'?'undeliver':'deliver'}">${d.status==='delivered'?'↩ Back to “to deliver”':'✔ Mark delivered'}</button><button class="s" data-a="edit">✎ Edit</button><button class="s" data-a="exp">Export CSV</button><button class="s d" data-a="del">Delete</button></div>
  <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button class="s" data-a="back">← All DO</button><b>${esc(d.no)}</b> ${d.status==='delivered'?`<span class="tag ok">✔ Delivered ${dmy(d.recvDate)}${d.recvBy?' · received by '+esc(d.recvBy):''}</span>`:'<span class="tag warn">To deliver</span>'}</div>
  <div class="doinfo">${info.map(([k,v])=>`<span><small>${k}</small><b>${esc(v)}</b></span>`).join('')}</div></div></div>
- <div class="card lst"><div class="gt" style="--c:50px minmax(240px,1fr) 100px 80px minmax(160px,1fr);--mw:700px"><div class="gh"><span>No</span><span>Item name</span><span class="n">Qty</span><span>Unit</span><span>Remark</span></div>${d.lines.map((l,i)=>`<div class="gr"><span class="c-no"><b>${i+1}</b></span><span class="c-nm" title="${esc(l.name)}"><b>${esc(l.name)}</b></span><span class="n">${fq(l.qty)}</span><span>${esc(l.unit)}</span><span>${esc(l.remark||'')}</span></div>`).join('')}</div></div>`;
- bind({back:()=>{curDO=null;render()},print:()=>printDO(d),edit:()=>doDlg(d.id),exp:()=>download(`${d.no.replace(/\//g,'-')}.csv`,csv([['DO no',d.no],['Date',dmy(d.date)],['Vessel',d.vessel||d.deliverTo||''],['Packing list',d.plNo||''],['Order no',d.po||''],['Location',d.location||''],['Vehicle',d.vehicle||''],['Driver',d.driver||''],[],['No','Item name','Qty','Unit','Remark'],...d.lines.map((l,i)=>[i+1,l.name,l.qty,l.unit,l.remark||''])])),
+ <div class="card lst"><div class="gt" style="--c:50px minmax(300px,2fr) 170px 90px 70px 150px;--mw:900px"><div class="gh"><span>No</span><span>Item name</span><span>Packaging</span><span class="n">Qty</span><span>Unit</span><span>Expiry</span></div>${d.lines.map((l,i)=>`<div class="gr"><span class="c-no"><b>${i+1}</b></span><span class="c-nm" style="white-space:normal;overflow:visible" title="${esc(l.name)}"><b>${esc(l.name)}</b>${l.orig?` <i class="mut">(replaces ${esc(l.orig)})</i>`:''}</span><span>${esc(doQty(l).pack)}</span><span class="n">${fq(doQty(l).qty)}</span><span>${esc(doQty(l).unit)}</span><span>${esc(l.expiry||'')}</span></div>`).join('')}</div></div>`;
+ bind({back:()=>{curDO=null;render()},print:()=>printDO(d),edit:()=>doDlg(d.id),exp:()=>download(`${d.no.replace(/\//g,'-')}.csv`,csv([['DO no',d.no],['Date',dmy(d.date)],['Vessel',d.vessel||d.deliverTo||''],['Packing list',d.plNo||''],['Order no',d.po||''],['Location',d.location||''],['Vehicle',d.vehicle||''],['Driver',d.driver||''],[],['No','Item name','Packaging','Qty','Unit','Expiry'],...d.lines.map((l,i)=>{const q=doQty(l);return[i+1,l.name+(l.orig?` (replaces ${l.orig})`:''),q.pack,q.qty,q.unit,l.expiry||'']})])),
   deliver:()=>doDeliverDlg(d),undeliver:()=>{d.status='open';delete d.recvBy;delete d.recvDate;save();render()},
   del:async()=>{if(!await ask(`Delete ${d.no}?`))return;DB.dos=DB.dos.filter(x=>x.id!==d.id);curDO=null;save();render()}},
   {print:'do.view',exp:'do.view',back:'do.view',deliver:'do.edit',undeliver:'do.edit',edit:'do.edit',del:'do.edit'});
@@ -1153,9 +1171,9 @@ function doPickPL(){
 }
 function doDlg(id,order,mode){
  const old=id?DB.dos.find(x=>x.id===id):null;if(id&&!old)return;
- const x=old?JSON.parse(JSON.stringify(old)):order?{date:today(),orderId:order.id,plNo:order.no||'',po:order.po||'',vessel:order.vessel||'',location:order.location||'',port:order.port||'',vehicle:'',driver:'',deliverTo:'',remarks:'',lines:doLinesFrom(order,mode||'packed')}:{date:today(),orderId:'',plNo:'',po:'',vessel:'',location:'',port:'',vehicle:'',driver:'',deliverTo:'',remarks:'',lines:[{name:'',unit:'',qty:'',remark:''}]};
+ const x=old?JSON.parse(JSON.stringify(old)):order?{date:today(),orderId:order.id,plNo:order.no||'',po:order.po||'',vessel:order.vessel||'',location:order.location||'',port:order.port||'',vehicle:'',driver:'',deliverTo:'',remarks:'',lines:doLinesFrom(order,mode||'packed')}:{date:today(),orderId:'',plNo:'',po:'',vessel:'',location:'',port:'',vehicle:'',driver:'',deliverTo:'',remarks:'',lines:[{name:'',unit:'',qty:'',expiry:'',remark:''}]};
  const names=[...new Set(Object.values(DB.items).map(i=>i.name))].sort();
- const row=l=>`<tr class="dl"><td class="dno"></td><td><input class="dn" list="dnames" value="${esc(l.name)}" placeholder="Item name" autocomplete="off"></td><td><input class="dq" type="number" step="any" min="0" value="${l.qty}" style="min-width:70px"></td><td><input class="du" list="dunits" value="${esc(l.unit)}" style="min-width:60px"></td><td><input class="dr" value="${esc(l.remark||'')}" placeholder="Remark"></td><td><button class="s d" type="button" data-rm title="Remove line">✕</button></td></tr>`;
+ const row=l=>`<tr class="dl" data-orig="${esc(l.orig||'')}"><td class="dno"></td><td><input class="dn" list="dnames" value="${esc(l.name)}" placeholder="Item name" autocomplete="off"></td><td><input class="dq" type="number" step="any" min="0" value="${l.qty}" style="min-width:70px"></td><td><input class="du" list="dunits" value="${esc(l.unit)}" style="min-width:60px"></td><td class="dsh mut"></td><td><input class="de" value="${esc(l.expiry||'')}" placeholder="dd/mm/yyyy" style="min-width:110px"></td><td><button class="s d" type="button" data-rm title="Remove line">✕</button></td></tr>`;
  const f=(i,lab,v,ex='')=>`<div class="g"><label for="${i}">${lab}</label><input id="${i}" value="${esc(v||'')}" ${ex}></div>`;
  modal(`<h2>${old?'Edit '+esc(old.no):'New delivery order'}${order&&!old?' — from '+esc(order.no):''}</h2>
  <div class="row"><button class="p" id="dSave">Save DO</button><button data-x>Cancel</button></div>${ERRP}
@@ -1163,16 +1181,17 @@ function doDlg(id,order,mode){
  <div class="row">${f('dpl','Packing list no',x.plNo)}${f('dpo','Order no / client PO',x.po)}${f('dloc','Location',x.location)}${f('dport','Port',x.port)}</div>
  <div class="row">${f('dveh','Vehicle no',x.vehicle)}${f('ddrv','Driver',x.driver)}</div>
  <datalist id="dnames">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><datalist id="dunits">${DO_UNITS().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
- <table class="cards" id="dlt"><tr class="head"><th>No</th><th>Item name</th><th>Qty</th><th>Unit</th><th>Remark</th><th></th></tr>${x.lines.map(row).join('')}</table>
+ <table class="cards" id="dlt"><tr class="head"><th>No</th><th>Item name</th><th>Qty</th><th>Unit</th><th>Shows on DO</th><th>Expiry</th><th></th></tr>${x.lines.map(row).join('')}</table>
  <p><button class="s p" type="button" id="dAdd">➕ Add line</button></p>
  <label for="drem">Remarks</label><input id="drem" value="${esc(x.remarks)}">`);
  const renum=()=>$$('#dlt .dl').forEach((r,i)=>r.querySelector('.dno').textContent=i+1);
- const wire=r=>{r.querySelector('[data-rm]').onclick=()=>{r.remove();renum()};
+ const show=r=>{const q=doQty({name:r.dataset.orig||r.querySelector('.dn').value,unit:r.querySelector('.du').value,qty:r.querySelector('.dq').value});r.querySelector('.dsh').textContent=q.qty?`${numT(q.qty)} ${q.unit}${q.pack?' = '+q.pack:''}`:''};
+ const wire=r=>{r.querySelector('[data-rm]').onclick=()=>{r.remove();renum()};['.dn','.dq','.du'].forEach(c=>r.querySelector(c).addEventListener('input',()=>show(r)));r.addEventListener('change',()=>show(r));show(r);
   r.querySelector('.dn').onchange=e=>{const it=Object.values(DB.items).find(i=>i.name===cleanName(e.target.value)||i.name===e.target.value.toUpperCase());if(it){e.target.value=it.name;if(!r.querySelector('.du').value)r.querySelector('.du').value=it.unit}}};
  $$('#dlt .dl').forEach(wire);renum();
- $('#dAdd').onclick=()=>{$('#dlt').insertAdjacentHTML('beforeend',row({name:'',unit:'',qty:'',remark:''}));const r=$$('#dlt .dl').at(-1);wire(r);renum();r.scrollIntoView({block:'center'});r.querySelector('.dn').focus()};
+ $('#dAdd').onclick=()=>{$('#dlt').insertAdjacentHTML('beforeend',row({name:'',unit:'',qty:'',expiry:'',remark:''}));const r=$$('#dlt .dl').at(-1);wire(r);renum();r.scrollIntoView({block:'center'});r.querySelector('.dn').focus()};
  $('#dSave').onclick=()=>{
-  const lines=$$('#dlt .dl').map(r=>({name:r.querySelector('.dn').value.trim().toUpperCase(),unit:r.querySelector('.du').value.trim().toUpperCase(),qty:r3(r.querySelector('.dq').value||0),remark:r.querySelector('.dr').value.trim()})).filter(l=>l.name||l.qty);
+  const lines=$$('#dlt .dl').map(r=>({name:r.querySelector('.dn').value.trim().toUpperCase(),unit:r.querySelector('.du').value.trim().toUpperCase(),qty:r3(r.querySelector('.dq').value||0),expiry:r.querySelector('.de').value.trim(),orig:r.dataset.orig||'',remark:''})).filter(l=>l.name||l.qty);
   if(!$('#ddate').value)return formError('Choose the date');
   if(!lines.length)return formError('Add at least one item');
   const bad=lines.find(l=>!l.name||!(l.qty>0));if(bad)return formError(bad.name?`Enter the quantity for ${bad.name}`:'A line has no item name');
@@ -1186,7 +1205,7 @@ function doDeliverDlg(d){
  $('#rOk').onclick=()=>{d.status='delivered';d.recvDate=$('#rdate').value||today();d.recvBy=$('#rby').value.trim();save();closeModal();render()};
 }
 function printDO(d){
- doPrint(head('DELIVERY ORDER')+`<table style="margin-bottom:8px"><tr><td>Deliver to: <b>${esc(d.vessel||d.deliverTo||'')}</b><br>${esc(d.location||'')} ${esc(d.port||'')}<br>Order no: ${esc(d.po||'')}</td><td>DO no: <b>${esc(d.no)}</b><br>Date: ${dmy(d.date)}<br>Packing list: ${esc(d.plNo||'')}${d.vehicle||d.driver?`<br>Vehicle: ${esc(d.vehicle||'')} &nbsp; Driver: ${esc(d.driver||'')}`:''}</td></tr></table><table><thead><tr><th>No</th><th>Particular</th><th>Qty</th><th>Unit</th><th>Remark</th></tr></thead><tbody>${d.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.name)}</td><td class="n">${fq(l.qty)}</td><td>${esc(l.unit)}</td><td>${esc(l.remark||'')}</td></tr>`).join('')}</tbody></table>${d.remarks?`<p>Remarks: ${esc(d.remarks)}</p>`:''}<p style="font-size:11px">Goods received in good order and condition.</p>`,['Prepared by','Delivered by (driver)','Received by (name, sign & company chop)']);
+ doPrint(head('DELIVERY ORDER')+`<table style="margin-bottom:8px"><tr><td>Deliver to: <b>${esc(d.vessel||d.deliverTo||'')}</b><br>${esc(d.location||'')} ${esc(d.port||'')}<br>Order no: ${esc(d.po||'')}</td><td>DO no: <b>${esc(d.no)}</b><br>Date: ${dmy(d.date)}<br>Packing list: ${esc(d.plNo||'')}${d.vehicle||d.driver?`<br>Vehicle: ${esc(d.vehicle||'')} &nbsp; Driver: ${esc(d.driver||'')}`:''}</td></tr></table><table><thead><tr><th>No</th><th style="width:48%">Particular</th><th>Packaging</th><th>Qty</th><th>Unit</th><th>Expiry</th></tr></thead><tbody>${d.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.name)}${l.orig?` <i>(replaces ${esc(l.orig)})</i>`:''}</td><td>${esc(doQty(l).pack)}</td><td class="n">${fq(doQty(l).qty)}</td><td>${esc(doQty(l).unit)}</td><td>${esc(l.expiry||'')}</td></tr>`).join('')}</tbody></table>${d.remarks?`<p>Remarks: ${esc(d.remarks)}</p>`:''}<p style="font-size:11px">Goods received in good order and condition.</p>`,['Prepared by','Delivered by (driver)','Received by (name, sign & company chop)']);
 }
 
 function vAccount(){
@@ -1483,16 +1502,16 @@ function linkBarcode(k,c){const other=byBarcode(c);if(other===k)return true;if(o
 /* ---------- Stock balance ---------- */
 function vStock(){
  $('#main').innerHTML=`<div class="top"><div class="card"><div class="row"><div class="g"><label>Search name or barcode</label><input id="sq" value="${esc(stockQ)}"></div><div class="g"><label>Show</label><select id="sf">${[['all','All items in stock'],['exp','Expired'],['soon7','Expiring within 7 days'],['soon30','Expiring within 30 days'],['zero','Zero stock']].map(([v,n])=>`<option value="${v}" ${v===stockF?'selected':''}>${n}</option>`).join('')}</select></div></div>
- <div class="row fn" style="gap:6px"><button class="s p" data-a="add">➕ Add stock</button><button class="s p" data-a="scan">📷 Scan</button><button class="s" data-a="moves">🕘 Latest movements</button><button class="s" data-a="imp">Import stock CSV</button><button class="s" data-a="tpl">CSV template</button><button class="s" data-a="exp">Export balance</button><button class="s" data-a="hist">Export movements</button></div><input type="file" id="fcsv" accept=".csv" hidden></div></div><div class="lst"><div class="card" id="slist"></div></div>`;
+ <div class="row fn" style="gap:6px"><button class="s p" data-a="add">➕ Add stock</button><button class="s p" data-a="scan">📷 Scan</button><button class="s" data-a="moves">🕘 Latest movements</button><button class="s" data-a="uomall">⚖ Set units for all items</button><button class="s" data-a="imp">Import stock CSV</button><button class="s" data-a="tpl">CSV template</button><button class="s" data-a="exp">Export balance</button><button class="s" data-a="hist">Export movements</button></div><input type="file" id="fcsv" accept=".csv" hidden></div></div><div class="lst"><div class="card" id="slist"></div></div>`;
  $('#sq').oninput=e=>{stockQ=e.target.value;stockList()};
  $('#sf').onchange=e=>{stockF=e.target.value;stockList()};
  $('#fcsv').onchange=e=>importCSV(e.target.files[0]);
- bind({add:()=>addStockDlg(),imp:()=>$('#fcsv').click(),
+ bind({add:()=>addStockDlg(),uomall:()=>uomAllDlg(),imp:()=>$('#fcsv').click(),
   tpl:()=>download('opening-stock-template.csv',csv([['name','unit','qty','expiry (DD/MM/YYYY)','barcode','batch'],['CABBAGE ROUND','KG',25,'10/12/2026','','']])),
   moves:()=>modal(`<h2>Latest movements</h2><div class="scroll"><table><tr><th>When</th><th>Type</th><th>Item</th><th class="n">Qty</th><th>Expiry</th><th>Reference</th><th>By</th></tr>${DB.moves.slice(-25).reverse().map(m=>`<tr><td>${new Date(m.ts).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'})}</td><td>${m.type}</td><td>${esc(iname(m.k))}</td><td class="n">${m.qty>0?'+':''}${fq(m.qty)}</td><td>${dmy(m.expiry)}</td><td>${esc(m.ref)}</td><td>${esc(m.by)}</td></tr>`).join('')||'<tr><td>No movements yet</td></tr>'}</table></div><p class="row"><button data-x>Close</button></p>`),
   scan:()=>scan(c=>{const k=byBarcode(c);if(k){stockQ=c;stockF='all';render()}else addStockDlg('',c)}),
   exp:()=>download(`stock-${today()}.csv`,csv([['Item','Unit','Qty','Expiry','Received','Batch','Reference','Barcodes'],...DB.lots.filter(l=>l.qty>0).sort((a,b)=>iname(a.k).localeCompare(iname(b.k))||fefo(a,b)).map(l=>[iname(l.k),iunit(l.k),l.qty,dmy(l.expiry),dmy(l.received),l.batch,l.ref,DB.items[l.k].barcodes.join(' ')])])),
-  hist:()=>download(`movements-${today()}.csv`,csv([['Time','Type','Item','Unit','Qty','Expiry','Reference','By'],...DB.moves.map(m=>[m.ts,m.type,iname(m.k),iunit(m.k),m.qty,dmy(m.expiry),m.ref,m.by])]))},{add:'stock.edit',imp:'stock.edit',tpl:'stock.edit'});
+  hist:()=>download(`movements-${today()}.csv`,csv([['Time','Type','Item','Unit','Qty','Expiry','Reference','By'],...DB.moves.map(m=>[m.ts,m.type,iname(m.k),iunit(m.k),m.qty,dmy(m.expiry),m.ref,m.by])]))},{add:'stock.edit',uomall:'stock.edit',imp:'stock.edit',tpl:'stock.edit'});
  stockList();
 }
 const expTag=e=>{if(!e)return'<span class="tag">No expiry</span>';const d=days(e);return`<span class="tag ${d<0?'bad':d<=7?'warn':'ok'}">${dmy(e)} · ${d<0?'EXPIRED':d+' d'}</span>`};
@@ -1501,13 +1520,15 @@ function stockList(){
  const q=stockQ.trim().toUpperCase(),open=new Set($$('#slist details[open]').map(d=>d.dataset.k));
  const list=Object.keys(DB.items).sort((a,b)=>iname(a).localeCompare(iname(b))).filter(k=>!q||iname(k).includes(q)||DB.items[k].barcodes.some(b=>b.toUpperCase()===q)).map(k=>({k,lots:lotsOf(k)})).filter(({lots})=>
   stockF==='zero'?!lots.length:stockF==='exp'?lots.some(l=>l.expiry&&days(l.expiry)<0):stockF.startsWith('soon')?lots.some(l=>l.expiry&&days(l.expiry)>=0&&days(l.expiry)<=+stockF.slice(4)):lots.length||q);
- $('#slist').innerHTML=(list.length?'<div class="gt" style="--c:minmax(220px,1fr) 110px 150px 140px 160px;--mw:820px"><div class="gh sh"><span>Item name</span><span class="n">Total</span><span>Barcode</span><span>Expired</span><span>Next expiry</span></div>':'')+list.map(({k,lots})=>{const tot=lots.reduce((s,l)=>s+l.qty,0),ex=lots.filter(l=>l.expiry&&l.expiry<today()).reduce((s,l)=>s+l.qty,0),next=lots.find(l=>l.expiry&&l.expiry>=today());
-  return`<details data-k="${esc(k)}" ${open.has(k)||list.length===1?'open':''}><summary><span><b>${esc(iname(k))}</b></span><span class="n"><b>${fq(tot)}</b> ${esc(iunit(k))}</span><span>${DB.items[k].barcodes.length?'▮ '+esc(DB.items[k].barcodes[0])+(DB.items[k].barcodes.length>1?' +'+(DB.items[k].barcodes.length-1):''):'–'}</span><span>${ex?`<span class="tag bad">${fq(ex)} expired</span>`:'–'}</span><span>${next?expTag(next.expiry):'–'}</span></summary>
-  <div class="gt in" style="--c:60px 170px 90px 110px minmax(140px,1fr) minmax(170px,1fr) 160px;--mw:900px"><div class="gh"><span>Take order</span><span>Expiry</span><span class="n">Qty</span><span>Received</span><span>Reference / batch</span><span>Held</span><span>Action</span></div>${lots.map((l,i)=>`<div class="gr lot2"><span>${i+1}</span><span>${expTag(l.expiry)}</span><span class="n">${fq(l.qty)}</span><span>${dmy(l.received)}</span><span>${esc(l.ref||'')}${l.batch?' · batch '+esc(l.batch):''}</span><span>${H.get(l.id)?`<span class="tag warn">🔒 ${fq(H.get(l.id).qty)} held for ${Object.keys(H.get(l.id).by).map(esc).join(', ')}</span>`:'–'}</span><span class="acts"><button class="s" data-s="adj" data-id="${l.id}">Adjust</button><button class="s d" data-s="off" data-id="${l.id}">Write off</button></span></div>`).join('')||'<div class="gr lot2"><span style="grid-column:1/-1">No stock</span></div>'}</div>
-  <p class="row"><button class="s" data-s="issue" data-id="${esc(k)}">Issue (FEFO)</button><button class="s" data-s="add" data-id="${esc(k)}">Add stock</button><button class="s" data-s="bc" data-id="${esc(k)}">Add barcode</button><span>${DB.items[k].barcodes.map(b=>`${esc(b)} <button class="s" data-s="unbc" data-id="${esc(k)}" data-b="${esc(b)}">✕</button>`).join(' ')}</span></p></details>`}).join('')+(list.length?'</div>':'<p>No stock to show</p>');
+ $('#slist').innerHTML=(list.length?'<div class="gt" style="--c:minmax(220px,1fr) 190px 150px 140px 160px;--mw:900px"><div class="gh sh"><span>Item name</span><span class="n">Total</span><span>Barcode</span><span>Expired</span><span>Next expiry</span></div>':'')+list.map(({k,lots})=>{const tot=lots.reduce((s,l)=>s+l.qty,0),ex=lots.filter(l=>l.expiry&&l.expiry<today()).reduce((s,l)=>s+l.qty,0),next=lots.find(l=>l.expiry&&l.expiry>=today());
+  return`<details data-k="${esc(k)}" ${open.has(k)||list.length===1?'open':''}><summary><span><b>${esc(iname(k))}</b></span><span class="n"><b>${esc(fmtQ(k,tot))}</b></span><span>${DB.items[k].barcodes.length?'▮ '+esc(DB.items[k].barcodes[0])+(DB.items[k].barcodes.length>1?' +'+(DB.items[k].barcodes.length-1):''):'–'}</span><span>${ex?`<span class="tag bad">${fq(ex)} expired</span>`:'–'}</span><span>${next?expTag(next.expiry):'–'}</span></summary>
+  <div class="gt in" style="--c:60px 170px 150px 110px minmax(140px,1fr) minmax(170px,1fr) 160px;--mw:960px"><div class="gh"><span>Take order</span><span>Expiry</span><span class="n">Qty</span><span>Received</span><span>Reference / batch</span><span>Held</span><span>Action</span></div>${lots.map((l,i)=>`<div class="gr lot2"><span>${i+1}</span><span>${expTag(l.expiry)}</span><span class="n">${esc(fmtQ(l.k,l.qty))}</span><span>${dmy(l.received)}</span><span>${esc(l.ref||'')}${l.batch?' · batch '+esc(l.batch):''}</span><span>${H.get(l.id)?`<span class="tag warn">🔒 ${fq(H.get(l.id).qty)} held for ${Object.keys(H.get(l.id).by).map(esc).join(', ')}</span>`:'–'}</span><span class="acts"><button class="s" data-s="adj" data-id="${l.id}">Adjust</button><button class="s d" data-s="off" data-id="${l.id}">Write off</button></span></div>`).join('')||'<div class="gr lot2"><span style="grid-column:1/-1">No stock</span></div>'}</div>
+  <p class="row"><button class="s" data-s="issue" data-id="${esc(k)}">Issue (FEFO)</button><button class="s" data-s="add" data-id="${esc(k)}">Add stock</button><button class="s" data-s="bc" data-id="${esc(k)}">Add barcode</button><button class="s" data-s="uom" data-id="${esc(k)}">⚖ Units${DB.items[k].packs?.length?' ('+DB.items[k].packs.map(q=>'1 '+esc(q.unit)+' = '+q.per+' '+esc(DB.items[k].unit)).join(', ')+')':''}</button><span>${DB.items[k].barcodes.map(b=>`${esc(b)} <button class="s" data-s="unbc" data-id="${esc(k)}" data-b="${esc(b)}">✕</button>`).join(' ')}</span></p></details>`}).join('')+(list.length?'</div>':'<p>No stock to show</p>');
  if(!can('stock.edit'))$$('#slist [data-s]').forEach(b=>b.remove());
  $$('#slist [data-s]').forEach(b=>b.onclick=async()=>{const id=b.dataset.id,a=b.dataset.s,lot=DB.lots.find(l=>l.id===id);
   if(a==='add')return addStockDlg(id);
+  if(a==='uom')return uomDlg(id);
+  if(a==='uomall')return uomAllDlg();
   if(a==='bc')return scan(c=>{linkBarcode(id,c);render()});
   if(a==='unbc'){if(await ask('Remove this barcode?')){DB.items[id].barcodes=DB.items[id].barcodes.filter(x=>x!==b.dataset.b);save();stockList()}return}
   if(a==='issue'){const usable=r3(lotsOf(id).filter(l=>!l.expiry||l.expiry>=today()).reduce((s,l)=>s+l.qty,0));
@@ -1520,14 +1541,98 @@ function stockList(){
   $('#aOk').onclick=()=>{const v=$('#aq').value,q=r3(v),r=$('#ar').value.trim();if(v===''||q<0||!r)return toast('Quantity and reason are required');const diff=r3(q-lot.qty);lot.qty=q;lot.expiry=$('#ae').value;move('ADJUST',lot.k,diff,lot,r);save();closeModal();render()};
  });
 }
+
+
+/* Loading check for items of one carton or more: a window with one tick per carton (and one for the loose part) */
+function ldPlan(l){const q=doQty(l);if(!q.bk)return null;const b=DB.items[q.bk],big=[...b.packs].sort((x,y)=>y.per-x.per)[0],n=Math.floor(q.qty/big.per+1e-9);
+ if(n<1)return null;const rem=r3(q.qty-n*big.per);return{n,rem,big:big.unit,small:b.unit,text:`${numT(q.qty)} ${b.unit} = ${q.pack||fmtQ(q.bk,q.qty)}`}}
+function ldDlg(o,l,pl){
+ const bq=loadedBoxQty(o,l),viaQR=pl.rem>0&&bq>=pl.rem-1e-6;
+ let c=l.ld?pl.n:Math.min(l.ldc||0,pl.n),lo=!!l.ld||!!l.ldl||viaQR;
+ modal(`<h2>Loading: ${esc(l.no)}. ${esc(l.name)}</h2><p class="mut">Ordered ${esc(l.qty)} ${esc(l.unit)}${l.unit!==pl.small?'':' = '+esc(pl.text.split(' = ')[1]||'')}. Cartons have no label: tick them here. Loose ${esc(pl.small)} are in a box with a sticker: scan its QR code, or tick here.</p>
+ <p class="row"><button class="p" id="ldOk">Done</button><button data-x>Cancel</button><b id="ldCnt"></b></p>
+ <div class="ldrow"><div class="ldt">📦 ${pl.n} ${esc(pl.big)}</div><div class="ldctl"><button id="cM" class="s">−</button><b id="cN"></b><button id="cP" class="s">+</button><button id="cA" class="s p">All ${pl.n}</button></div></div>
+ ${pl.rem>0?`<div class="ldrow"><div class="ldt">🏷 ${numT(pl.rem)} ${esc(pl.small)} loose</div><div class="ldctl"><button id="lT" class="s"></button></div><p class="mut" style="margin:0;flex-basis:100%" id="lNote"></p></div>`:''}`);
+ const draw=()=>{$('#cN').textContent=`${c} / ${pl.n} ${pl.big}`;const t=$('#lT');if(t){t.textContent=lo?'✔ Loaded':'☐ Tick when loaded';t.classList.toggle('p',lo);$('#lNote').textContent=viaQR?'Loaded by scanning the box label.':'';t.disabled=viaQR}
+  $('#ldCnt').textContent=c>=pl.n&&(pl.rem<=0||lo)?'✔ All loaded':'Not complete yet'};
+ $('#cM').onclick=()=>{c=Math.max(0,c-1);draw()};$('#cP').onclick=()=>{c=Math.min(pl.n,c+1);draw()};$('#cA').onclick=()=>{c=pl.n;draw()};
+ if($('#lT'))$('#lT').onclick=()=>{lo=!lo;draw()};draw();
+ $('#ldOk').onclick=()=>{const done=c>=pl.n&&(pl.rem<=0||lo);
+  if(c)l.ldc=c;else delete l.ldc;if(lo&&!viaQR)l.ldl=true;else delete l.ldl;delete l.ldt;
+  if(done){l.ld=true;l.ldBy=me();l.ldAt=new Date().toISOString()}else{delete l.ld;delete l.ldBy;delete l.ldAt}
+  save();closeModal();render()};
+}
+/* ---------- Units (carton / tin): stock is counted in the smallest unit, shown as "2 CTN + 2 TIN" ---------- */
+function uomDlg(k){
+ const it=DB.items[k];if(!it)return;if(it.packOf)k=it.packOf.k;const b=DB.items[k];
+ const lots=lotsOf(k),tot=r3(lots.reduce((t,l)=>t+l.qty,0));
+ modal(`<h2>Units: ${esc(b.name)}</h2>
+ <p class="mut">Count this item in its smallest unit (for example TIN). Cartons are then converted by the app: an order for 50 TIN picks "2 CTN + 2 TIN", and a delivery of cartons is added as tins.</p>
+ ${b.packs?.length?`<p>Now: ${b.packs.map(q=>`<b>1 ${esc(q.unit)} = ${q.per} ${esc(b.unit)}</b>`).join(', ')}. Stock is counted in ${esc(b.unit)}.</p>`:`<p>Stock is now counted in <b>${esc(b.unit)}</b> (${fmtQ(k,tot)}).</p>`}
+ <div class="row"><div class="g"><label for="ubig">Carton</label><input id="ubig" value="${b.packs?.length?'':'CTN'}" autocomplete="off"></div><div class="g"><label for="usmall">Unit inside (TIN, BTL...)</label><input id="usmall" value="${b.packs?.length?esc(b.unit):'TIN'}" autocomplete="off"></div><div class="g"><label for="uper">1 CTN = how many?</label><input id="uper" type="number" step="any" min="2" inputmode="decimal"></div></div>
+ <p id="uprev" class="mut"></p><p class="row"><button class="p" id="uOk">Save units</button><button data-x>Cancel</button></p>`);
+ const norm=v=>String(v).trim().toUpperCase();
+ const prev=()=>{const big=norm($('#ubig').value),sm=norm($('#usmall').value),per=+$('#uper').value;let t='';
+  if(big&&sm&&per>1){const cur=b.unit;const bigStock=DB.items[keyOf(b.name,big)];
+   const bq=bigStock&&bigStock!==b?r3(lotsOf(keyOf(b.name,big)).reduce((s,l)=>s+l.qty,0)):0;
+   t=cur===big?`Your stock of ${fq(tot)} ${big} becomes ${fq(tot*per)} ${sm}, shown as ${fmtQ2(tot*per,per,big,sm)}.`:cur===sm?`${big} becomes a bigger pack of ${sm}.${bq?` The ${fq(bq)} ${big} already in stock becomes ${fq(bq*per)} ${sm}.`:''}`:`One of the two units must be the item's current unit (${cur}).`}
+  $('#uprev').textContent=t};
+ const fmtQ2=(q,per,big,sm)=>{const n=Math.floor(q/per+1e-9),r=r3(q-n*per);return[n?`${n} ${big}`:'',r||!n?`${numT(r)} ${sm}`:''].filter(Boolean).join(' + ')};
+ ['ubig','usmall','uper'].forEach(i=>$('#'+i).oninput=prev);prev();
+ $('#uOk').onclick=async()=>{const big=norm($('#ubig').value),sm=norm($('#usmall').value),per=+$('#uper').value;
+  if(!big||!sm||big===sm)return toast('Enter the carton unit and the unit inside');if(!(per>1))return toast('Enter how many are inside one carton');
+  if(b.unit!==big&&b.unit!==sm)return toast(`One of the two units must be the item's current unit (${b.unit})`);
+  if(b.packs?.some(q=>q.unit===big&&q.per!==per)&&!await ask(`This item already has 1 ${big} = ${b.packs.find(q=>q.unit===big).per} ${sm}. Changing it is not supported here.`))return;
+  if(b.packs?.some(q=>q.unit===big)){closeModal();return toast('This unit pair is already set')}
+  if(!await ask(`Save 1 ${big} = ${per} ${sm} for ${b.name}? Stock will then be counted in ${sm}.`))return;
+  uomApply(k,big,sm,per);save();closeModal();render();toast('Units saved')};
+}
+function uomApply(k,big,small,per){
+ const it=DB.items[k],name=it.name,base=it.unit===small?k:item(name,small),B=DB.items[base],sk=item(name,big),S=DB.items[sk];
+ B.packs=(B.packs||[]).filter(q=>q.unit!==big);B.packs.push({unit:big,per});
+ if(B.alias&&B.alias.k===sk)delete B.alias;
+ if(sk!==base){
+  /* the carton item becomes a shell: its stock moves to the small unit, and later cartons are converted on the way in */
+  let moved=0;DB.lots.forEach(l=>{if(l.k===sk){l.k=base;l.qty=r3(l.qty*per);moved++}});
+  S.barcodes.forEach(c=>{if(!B.barcodes.includes(c))B.barcodes.push(c)});S.barcodes=[];
+  S.packOf={k:base,per};S.alias={k:base,per:1/per};if(S.zone&&!B.zone)B.zone=S.zone;
+  Object.entries(DB.items).forEach(([kk,x])=>{if(x.alias&&x.alias.k===sk&&kk!==sk){x.alias={k:base,per:x.alias.per/per}}});
+  DB.orders.forEach(o=>o.lines.forEach(l=>{
+   if(l.parts)l.parts=l.parts.map(q=>q.k===sk?{...q,k:base,per:(q.per||1)/per}:q);
+   l.picks=l.picks.map(q=>(q.k||l.k)===sk?{...q,k:base,qty:r3(q.qty*per),per:(q.per||1)/per}:q);
+   if(ownKey(l)===sk&&!l.parts?.length)l.parts=[{k:base,qty:l.qty,per:1/per}]}));
+  if(moved)move('CONVERT',base,0,null,`Units: 1 ${big} = ${per} ${small}`)}
+}
+
+/* Set the standard units of every item in one go */
+const BIGU=['CTN','CARTON','BOX','CASE','PACK','PKT','BAG','SACK','CRATE','TRAY'];
+function uomAllDlg(){
+ const names=[...new Set(Object.values(DB.items).filter(i=>!i.packOf).map(i=>i.name))].sort();
+ const rows=names.map(n=>{const ks=Object.keys(DB.items).filter(k=>DB.items[k].name===n&&!DB.items[k].packOf);
+  const base=ks.find(k=>DB.items[k].packs?.length);
+  if(base)return{n,done:DB.items[base].packs.map(q=>`1 ${q.unit} = ${q.per} ${DB.items[base].unit}`).join(', ')};
+  const u=DB.items[ks[0]].unit,isBig=BIGU.includes(u);return{n,u,big:isBig?u:'CTN',small:isBig?'':u}});
+ modal(`<h2>Standard units for all items</h2><p class="mut">Type the number inside one carton for each item, for example 1 CTN = 24 TIN (type 24). Leave it blank for items that are only counted in one unit. Only the filled rows are saved. Check the numbers first, they cannot be changed here afterwards.</p>
+ <p class="row"><button class="p" id="uaOk">Save all</button><button data-x>Cancel</button></p>
+ <div class="card lst"><div class="gt" style="--c:minmax(220px,1fr) 90px 90px 110px;--mw:560px"><div class="gh"><span>Item</span><span>Carton</span><span>Unit inside</span><span>1 CTN = ?</span></div>${rows.map((r,i)=>r.done?`<div class="gr"><span class="c-nm"><b>${esc(r.n)}</b></span><span style="grid-column:2/5" class="mut">✔ ${esc(r.done)}</span></div>`:`<div class="gr ua" data-i="${i}"><span class="c-nm"><b>${esc(r.n)}</b></span><input class="ub" value="${esc(r.big)}" aria-label="Carton unit ${esc(r.n)}"><input class="us" value="${esc(r.small)}" aria-label="Unit inside ${esc(r.n)}"><input class="up" type="number" step="any" min="2" inputmode="decimal" aria-label="How many ${esc(r.n)}"></div>`).join('')}</div></div>`);
+ $('#uaOk').onclick=async()=>{const todo=[];let bad='';
+  $$('#dlg .ua').forEach(el=>{const r=rows[+el.dataset.i],per=+el.querySelector('.up').value,big=el.querySelector('.ub').value.trim().toUpperCase(),sm=el.querySelector('.us').value.trim().toUpperCase();
+   if(!el.querySelector('.up').value)return;
+   if(!(per>1)||!big||!sm||big===sm)return bad=bad||`Check the units of ${r.n}`;
+   if(r.u!==big&&r.u!==sm)return bad=bad||`${r.n}: one unit must be ${r.u}`;
+   todo.push({r,big,sm,per})});
+  if(bad)return toast(bad);if(!todo.length)return toast('Nothing filled in');
+  if(!await ask(`Save units for ${todo.length} item(s)? Their stock will be counted in the small unit.`))return;
+  todo.forEach(t=>uomApply(keyOf(t.r.n,t.r.u),t.big,t.sm,t.per));save();closeModal();render();toast(todo.length+' item(s) updated')};
+}
 function addStockDlg(k='',code=''){
  if(!can('stock.edit'))return toast(code?'This barcode is not linked to any item':'You cannot change stock');
  const keys=Object.keys(DB.items).sort();
  modal(`<h2>Add stock</h2>${code?`<p>New barcode <b>${esc(code)}</b> will be linked to the item you choose.</p>`:''}<label>Item</label><select id="ni"><option value="">+ New item</option>${keys.map(x=>`<option value="${esc(x)}" ${x===k?'selected':''}>${esc(iname(x))} (${esc(iunit(x))})</option>`).join('')}</select>
  <div id="nw" class="row"><div class="g"><label>New item name</label><input id="nn"></div><div class="g"><label>Unit</label><input id="nu" value="KG"></div></div>
- ${lotRow()}<label>Reference</label><input id="nr" value="Opening stock"><p class="row"><button class="p" id="nOk">Add</button><button data-x>Cancel</button></p>`);
- const t=()=>$('#nw').hidden=!!$('#ni').value;$('#ni').onchange=t;t();
- $('#nOk').onclick=()=>{const q=r3($('#dlg .q').value),e=$('#dlg .e').value,ne=$('#dlg .ne').checked;let key=$('#ni').value;
+ <div id="nup" class="g" hidden><label for="nuq">Quantity is in</label><select id="nuq"></select></div>${lotRow()}<label>Reference</label><input id="nr" value="Opening stock"><p class="row"><button class="p" id="nOk">Add</button><button data-x>Cancel</button></p>`);
+ const t=()=>{$('#nw').hidden=!!$('#ni').value;const it=DB.items[$('#ni').value],pk=it?.packs||[];$('#nup').hidden=!pk.length;$('#nuq').innerHTML=pk.length?`<option value="1">${esc(it.unit)}</option>`+pk.map(q=>`<option value="${q.per}">${esc(q.unit)} (1 = ${q.per} ${esc(it.unit)})</option>`).join(''):''};$('#ni').onchange=t;t();
+ $('#nOk').onclick=()=>{const q=r3($('#dlg .q').value*($('#nup').hidden?1:+$('#nuq').value||1)),e=$('#dlg .e').value,ne=$('#dlg .ne').checked;let key=$('#ni').value;
   if(!(q>0))return toast('Enter a quantity');if(!e&&!ne)return toast('Enter expiry date or tick “No expiry”');
   if(!key){if(!cleanName($('#nn').value)||!$('#nu').value.trim())return toast('Enter item name and unit');key=item($('#nn').value,$('#nu').value)}
   if(code&&!linkBarcode(key,code))return;
@@ -1589,7 +1694,7 @@ function doPrint(html,sign){
   fill=Math.max(0,Math.round(fill));
  }catch(e){fill=0}
  box.classList.remove('pm');box.innerHTML=make(fill);window.print()}
-function printPacking(o){let cat=null,zc=null;const zcount={};o.lines.forEach(l=>{const z=zoneOf(l);zcount[z]=(zcount[z]||0)+1});doPrint(head('PACKING LIST')+`<table style="margin-bottom:8px"><tr><td>Location: ${esc(o.location)}<br>Vessel: ${esc(o.vessel)}<br>Boat-run: ${esc(o.boat)}<br>Port: ${esc(o.port)}</td><td>Packing no: <b>${esc(o.no||'')}</b><br>Order no: ${esc(o.po)}<br>POB: ${esc(o.pob)}<br>Date order: ${dmy(o.dateOrder)}<br>Date deliver: ${dmy(o.deliver)}</td></tr></table><table><thead><tr><th>No</th><th>Particular</th><th>Ordered</th><th>Unit</th><th>Packed</th><th>Expiry</th><th>Check</th></tr></thead><tbody>${zoneSorted(o).map(l=>{let h='';const z=zoneOf(l);if(z!==zc){zc=z;cat=null;h+=`<tr><th colspan="7" style="background:#c9d6dc">${zName(z).toUpperCase()} · ${zcount[z]} item${zcount[z]>1?'s':''}</th></tr>`}if(l.cat!==cat){cat=l.cat;if(cat)h+=`<tr><th colspan="7">${esc(cat)}</th></tr>`}return h+`<tr><td>${esc(l.no)}</td><td>${esc(l.name)}${isMatched(l)?partsOf(l).map(x=>`<br>- ${esc(iname(x.k))}: ${fq(x.qty)} ${esc(l.unit)}`).join(''):''}${linePOs(o,l,null).filter(x=>x.over).map(x=>`<br><i>${esc(x.no)}: ${esc(x.text)}</i>`).join('')}</td><td class="n">${fq(l.qty)}</td><td>${esc(l.unit)}</td><td class="n">${l.picks.length?fq(packedQty(l)):''}</td><td>${l.picks.map(a=>a.expiry?(isMatched(l)?esc(iname(pickKey(l,a)))+' ':'')+dmy(a.expiry)+' ('+fq(a.qty)+')':'').filter(Boolean).join('<br>')}</td><td></td></tr>`}).join('')}</tbody></table>`,['Packed by','Checked by','Received by'])}
+function printPacking(o){let cat=null,zc=null;const zcount={};o.lines.forEach(l=>{const z=zoneOf(l);zcount[z]=(zcount[z]||0)+1});doPrint(head('PACKING LIST')+`<table style="margin-bottom:8px"><tr><td>Location: ${esc(o.location)}<br>Vessel: ${esc(o.vessel)}<br>Boat-run: ${esc(o.boat)}<br>Port: ${esc(o.port)}</td><td>Packing no: <b>${esc(o.no||'')}</b><br>Order no: ${esc(o.po)}<br>POB: ${esc(o.pob)}<br>Date order: ${dmy(o.dateOrder)}<br>Date deliver: ${dmy(o.deliver)}</td></tr></table><table><thead><tr><th>No</th><th>Particular</th><th>Ordered</th><th>Unit</th><th>Packed</th><th>Expiry</th><th>Check</th></tr></thead><tbody>${zoneSorted(o).map(l=>{let h='';const z=zoneOf(l);if(z!==zc){zc=z;cat=null;h+=`<tr><th colspan="7" style="background:#c9d6dc">${zName(z).toUpperCase()} · ${zcount[z]} item${zcount[z]>1?'s':''}</th></tr>`}if(l.cat!==cat){cat=l.cat;if(cat)h+=`<tr><th colspan="7">${esc(cat)}</th></tr>`}return h+`<tr><td>${esc(l.no)}</td><td>${esc(l.name)}${isMatched(l)?partsOf(l).map(x=>`<br>- ${esc(iname(x.k))}: ${fq(x.qty)} ${esc(l.unit)}`).join(''):''}${linePOs(o,l,null).filter(x=>x.over).map(x=>`<br><i>${esc(x.no)}: ${esc(x.text)}</i>`).join('')}</td><td class="n">${fq(l.qty)}</td><td>${esc(l.unit)}</td><td class="n">${l.picks.length?fq(packedQty(l)):''}</td><td>${l.picks.map(a=>a.expiry?(isMatched(l)?esc(iname(pickKey(l,a)))+' ':'')+dmy(a.expiry)+' ('+(DB.items[pickKey(l,a)]?.packs?.length?fmtQ(pickKey(l,a),a.qty):fq(a.qty))+')':'').filter(Boolean).join('<br>')}</td><td></td></tr>`}).join('')}</tbody></table>`,['Packed by','Checked by','Received by'])}
 function printPO(p){const s=DB.suppliers.find(x=>x.id===p.supplierId)||{},tot=p.lines.reduce((a,l)=>a+(l.price||0)*l.qty,0),full=p.lines.every(l=>l.price!=null);
  doPrint(head('PURCHASE ORDER')+`<table style="margin-bottom:8px"><tr><td>To: <b>${esc(s.name)}</b><br>${esc(s.address)}<br>Attn: ${esc(s.contact)} ${esc(s.phone)}<br>${esc(s.email)}</td><td>PO no: <b>${p.no}</b><br>Date: ${dmy(p.date)}<br>Deliver by: ${dmy(p.needBy)}</td></tr></table><table><thead><tr><th>No</th><th>Particular</th><th>Qty</th><th>Unit</th><th>Price (RM)</th><th>Amount (RM)</th></tr></thead><tbody>${p.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.name)}</td><td class="n">${fq(l.qty)}</td><td>${esc(l.unit)}</td><td class="n">${l.price==null?'':money(l.price)}</td><td class="n">${l.price==null?'':money(l.price*l.qty)}</td></tr>`).join('')}${tot?`<tr><th colspan="5">${full?'TOTAL':'SUBTOTAL (priced items only)'}</th><td class="n"><b>${money(tot)}</b></td></tr>`:''}</tbody></table>${p.remarks?`<p>Remarks: ${esc(p.remarks)}</p>`:''}`,['Prepared by','Approved by','Supplier acknowledgement'])}
 
