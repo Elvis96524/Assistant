@@ -5,20 +5,16 @@
   {
    "id": "Fusheng",
    "role": "admin",
-   "salt": "mjL6xaqZgsJqF2oKG/eJ8w==",
-   "iv": "ahukfn6V3LOrR725",
-   "data": "BM1xVBivQ2zbMQbjCcWY+oGqss5/HVHfAa8YfEN6Ei4F58eYdyTeRoD5c+w9RVfGHXZL+jwEkCNXL8/YLSmdZRAt8rVATEmxM8ZCB5h9aI4YD/clDJrKsTUblbraQSPXdA30XTcDduFG04GFvSGpCiD5fupH4pvZ5fDEMd7KyZ+o7JJD8pa+zeLjMQfC+Z86GME0IgbwNnaBDe9/n63woQxqPa8mv9d/",
-   "pin": true,
-   "c": true
+   "salt": "V0dHBz424Pq32UZ1TsmOIA==",
+   "iv": "UhJ1fGM5rUMgO6fy",
+   "data": "4JWuX29E6IcbcNY792MydiBC4Ra15zZbiEY3ZhwTMyEwxtSNhB+0h7Bnbb8a1ehW9J5r40yAK/i9RCvD8BoduAX3Oq9yt8mGTfC7duvFiA7FFuXbQEOoAE5WRocwoY1a4pnaPgugNLtXUQGswzYYc/OinLv2hKC2MDwVufPol4ZVi6B5tIlnxWq1rgJQH/kmxfJTKfPh9os6wJQ9NGx8MXpuCLesns9U"
   },
   {
    "id": "Rose",
    "role": "user",
    "salt": "+0DhCXM2n/8zOnTgszkC9g==",
    "iv": "GWRUrr39Kxyp39z/",
-   "data": "Bmqba1URhfjY8RONUBfuVIcFDZY6/NSAny225NzekEW1y+H0CBphxIWjgpZCa3NG8Q2KSTvAKvYL1/vvsbCDHxazTDMXSxVfV16RGqH6yGBXwgz/VOnFagqg6FDoFotPogckHzQzjftPyowVBdkcnUvmglrrADh4WUPruXQ1O+A2GAqDCqMXRw66CKCKl6X3WE79HjqHfUZHUFbhuLgkf0nPxjiSGlNh",
-   "pin": true,
-   "c": true
+   "data": "Bmqba1URhfjY8RONUBfuVIcFDZY6/NSAny225NzekEW1y+H0CBphxIWjgpZCa3NG8Q2KSTvAKvYL1/vvsbCDHxazTDMXSxVfV16RGqH6yGBXwgz/VOnFagqg6FDoFotPogckHzQzjftPyowVBdkcnUvmglrrADh4WUPruXQ1O+A2GAqDCqMXRw66CKCKl6X3WE79HjqHfUZHUFbhuLgkf0nPxjiSGlNh"
   }
  ]
 }
