@@ -1,5 +1,5 @@
 /* Change VERSION whenever you upload new app files. */
-const VERSION='fs-store-v52';
+const VERSION='fs-store-v57';
 const SHELL=['./','index.html','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('fs-store-')&&n!==VERSION).map(n=>caches.delete(n)))).then(()=>self.clients.claim()))});

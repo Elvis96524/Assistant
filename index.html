@@ -336,6 +336,9 @@ button.ol b{font-size:14px}
 const blank=()=>({items:{},lots:[],moves:[],orders:[],suppliers:[],pos:[],approvals:[],petty:[],pettySums:[],dos:[],access:{},seq:1,company:{name:'FU SHENG OFFSHORE SUPPLY SDN BHD',address:'LOT1890, 2ND FLOOR, JALAN MS2/1, MARINA SQUARE 2, MARINA PARKCITY,\nJALAN TEMENGGONG DATUK OYONG LAWAI JAU,\n98000 MIRI, SARAWAK'}});
 let DB=blank();
 let doQ='',curDO=null;
+/* re-draw but stay at the same place in the list; a line just ticked stays visible in the To load filter */
+let keepL=new Set();
+function renderKeep(id){if(id)keepL.add(id);const y=document.querySelector('.lst')?.scrollTop||0;render();const c=document.querySelector('.lst');if(c)c.scrollTop=y}
 let packF='all',tab='home',curOrder=null,draft=null,stockQ='',stockF='all';
 
 /* ---------- helpers ---------- */
@@ -527,7 +530,10 @@ function bind(map,need={}){$$('#main [data-a]').forEach(el=>{const p=need[el.dat
 /* ---------- search: hides rows without redrawing, so typed entries and the cursor stay ---------- */
 let packQ='',packLQ='',poQ='',poLQ='';
 const qText=a=>esc(a.filter(Boolean).join(' ').toUpperCase());
-const hit=(el,q)=>q.trim().toUpperCase().split(/\s+/).every(w=>(el.dataset.q||'').includes(w));
+/* search: every typed word must be found; punctuation and spaces are ignored ("1.5 L" finds "1.5L", "bayam spinach" finds "BAYAM / SPINACH") */
+const sqz=t=>String(t).toUpperCase().replace(/[^A-Z0-9\u00C0-\uFFFF]/g,'');
+const wordsIn=(text,q)=>{const T=String(text).toUpperCase(),S=sqz(T);return q.trim().toUpperCase().split(/\s+/).filter(Boolean).every(w=>T.includes(w)||(sqz(w)&&S.includes(sqz(w))))};
+const hit=(el,q)=>wordsIn(el.dataset.q||'',q);
 const searchBox=(label,value)=>`<input type="search" id="find" placeholder="🔍 ${label}" aria-label="${label}" value="${esc(value)}" autocomplete="off">`;
 const NOHIT='<p id="nohit" hidden><b>Nothing matches your search</b></p>';
 function wireSearch(set,apply){const i=$('#find');if(!i)return;i.oninput=()=>{set(i.value);apply()};apply()}
@@ -541,7 +547,7 @@ function linePOs(o,l,P){
   const hit=p.lines.filter(x=>keys.has(x.k));if(!hit.length)return[];
   const mine=p.orderId?p.orderId===o.id:!!p.ref&&p.ref===o.po&&(p.vessel||'')===(o.vessel||'');
   if(p.closed&&!hit.some(x=>x.received>0))return[];
-  if(!mine&&!(!p.closed&&hit.some(x=>coming.has(x.k)&&poOutstanding(x)>0)))return[];
+  if(!mine)return[];
   const wait=p.closed?[]:hit.filter(x=>poOutstanding(x)>0);
   /* how much came in against this PO, and how much of it is more than the PO asked for */
   const recv=hit.filter(x=>x.received>0).map(x=>`${fq(x.received)} ${x.unit}`).join(' + '),over=hit.filter(x=>r3(x.received-x.qty)>0).map(x=>`${fq(r3(x.received-x.qty))} ${x.unit}`).join(' + ');
@@ -665,7 +671,7 @@ function vPack(){
   const zs=ZONES.map(z=>{const L=info.filter(x=>zoneOf(x.l)===z[0]);return{z,t:L.length,d:L.filter(x=>x.g==='done').length}}).filter(x=>x.t);
   const zoneBar=`<div class="zones mini"><button class="${packZ==='all'?'on':''} ${n.done===info.length?'full':''}" data-a="zone" data-id="all"><b>All</b> <span>${n.done}/${info.length}</span><i class="zb"><i style="width:${pct(n.done,info.length)}%"></i></i></button>${zs.map(x=>`<button class="z-${x.z[0]} ${packZ===x.z[0]?'on':''} ${x.d===x.t?'full':''}" data-a="zone" data-id="${x.z[0]}"><b>${x.z[2]} ${x.z[1]}</b> <span>${x.d===x.t?'✔ ':''}${x.d}/${x.t}</span><i class="zb"><i style="width:${pct(x.d,x.t)}%"></i></i></button>`).join('')}</div>`;
   if(packF!=='all'&&!n[packF])packF='all';
-  info.filter(x=>(packF==='all'||x.g===packF||(packF==='tl'&&!x.ld))&&(packZ==='all'||zoneOf(x.l)===packZ)).forEach(({l,pk,p,g,ld,part})=>{
+  info.filter(x=>(packF==='all'||x.g===packF||(packF==='tl'&&(!x.ld||keepL.has(x.l.id))))&&(packZ==='all'||zoneOf(x.l)===packZ)).forEach(({l,pk,p,g,ld,part})=>{
    const st=g==='done'?'<span class="tag ok">✔ Packed</span>':o.closed?'<span class="tag bad">Short</span>':g==='ready'?'<span class="tag ok">Pick</span>':p.toOrder<=0?'<span class="tag warn">Ordered</span>':'<span class="tag bad">Short</span>';
    const zn=zoneOf(l);
    if(zn!==zc){zc=zn;cat=null;const Z=zs.find(x=>x.z[0]===zn);rows+=`<tr class="cat zh z-${zn}"><td colspan="10">${zIcon(zn)} <b>${zName(zn)}</b> · ${Z.d}/${Z.t} packed${Z.d===Z.t?' ✔':''}<i class="zb"><i style="width:${pct(Z.d,Z.t)}%"></i></i></td></tr>`}
@@ -685,7 +691,7 @@ function vPack(){
    const det=[chosen,lots,boxTag.replace(/<\/?div[^>]*>/g,'')].filter(Boolean).join(' | ');
    rows+=`<tr data-q="${qText([l.no+'.',l.name,l.cat,zName(zn),...pos.map(x=>x.no),...(named?partsOf(l).map(x=>iname(x.k)):[]),...(DB.items[l.k]?.barcodes||[])])}"><td class="c-no ${ld?'ldn':''}" ${can('pack.pick')?`data-a="ld" data-id="${l.id}" role="button" tabindex="0"`:''} title="${ld?'Loaded'+(l.ld&&l.ldBy?' by '+esc(l.ldBy):''):part?'Part loaded':'Not loaded yet. Tap to tick when loaded'}"><span class="lk">${ld?'✔':part?'◐':'☐'}</span> ${esc(l.no)}</td><td class="c-nm" title="${esc(l.name)}">${esc(l.name)}</td><td class="n c-or">${fq(l.qty)} ${esc(l.unit)}</td><td class="n c-st">${o.closed?'–':fq(p.avail)}</td><td class="n c-pk">${fq(pk)}</td><td class="c-po">${poTags||'<span class="mut">–</span>'}</td><td class="c-bc">${bcChip||'<span class="mut">–</span>'}</td><td class="c-sd">${st}</td><td class="c-ac">${btn}${match?' '+match:''}</td><td class="c-dt" title="${det.replace(/<br>/g,' | ').replace(/"/g,'&quot;')}">${det.replace(/<br>/g,' | ')}</td></tr>`});
   h+=`<div class="card top pkh"><div class="hd" style="margin-bottom:4px"><button class="s" data-a="back">← All orders</button><b>${esc(o.no||'')}</b><b class="vs">🚢 ${esc(o.vessel)}</b><span>${esc(o.location)} · Order ${esc(o.po||'-')} · Deliver <b>${dmy(o.deliver)||'?'}</b> · ${esc(o.port)}</span>${o.closed?'<span class="tag end">Closed</span>':''}</div>
-  <div class="row fn" style="gap:6px;margin-bottom:6px">${o.closed?`<button class="s p" data-a="reopen">Reopen order</button>`:`<button class="s p" data-a="scan">📷 Scan item</button><button class="s p" data-a="boxpack">📦 Pack into boxes</button><button class="s p" data-a="packAll">✔ Pack all</button><button class="s p" data-a="mkpo">🛒 Order shortage</button><button class="s p" data-a="mkdo">🚚 Create DO</button><button class="s" data-a="close">Close order</button>`}<button class="s" data-a="print">🖨 Print</button><button class="s" data-a="zones">🗂 Set types</button><button class="s" data-a="labels">${(()=>{const bx=o.boxes||[];return'🏷 Box labels'+(bx.length?` (${bx.filter(x=>x.loaded).length}/${bx.length} loaded)`:'')})()}</button><button class="s" data-a="csv">Export CSV</button><button class="s" data-a="edit">Edit order</button><button class="s d" data-a="del">Delete order</button></div>
+  <div class="row fn" style="gap:6px;margin-bottom:6px">${o.closed?`<button class="s p" data-a="reopen">Reopen order</button>`:`<button class="s p" data-a="scan">📷 Scan item</button><button class="s p" data-a="scanload">📷 Scan to load</button><button class="s p" data-a="boxpack">📦 Pack into boxes</button><button class="s p" data-a="packAll">✔ Pack all</button><button class="s p" data-a="mkpo">🛒 Order shortage</button><button class="s p" data-a="mkdo">🚚 Create DO</button><button class="s" data-a="close">Close order</button>`}<button class="s" data-a="print">🖨 Print</button><button class="s" data-a="zones">🗂 Set types</button><button class="s" data-a="labels">${(()=>{const bx=o.boxes||[];return'🏷 Box labels'+(bx.length?` (${bx.filter(x=>x.loaded).length}/${bx.length} loaded)`:'')})()}</button><button class="s" data-a="csv">Export CSV</button><button class="s" data-a="edit">Edit order</button><button class="s d" data-a="del">Delete order</button></div>
   <div class="srow"><span class="ldprog ${n.tl?'':'full'}" title="Items loaded into the container">🚚 Loaded ${o.lines.length-n.tl}/${o.lines.length}</span><div class="chips mini">${[['all','All',''],['ready','Pick','ok'],['short','Short','bad'],['done','Packed','ok'],['tl','To load','']].map(([k,t,c])=>`<button class="${c} ${packF===k?'on':''}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div>${searchBox('Search item in this order',packLQ)}</div>${zoneBar}</div>
   <div class="card lst">${NOHIT}<table class="cards pk"><thead><tr><th>No</th><th>Item name</th><th class="n">Order</th><th class="n">Stock</th><th class="n">Packed</th><th>PO number</th><th>Barcode</th><th>Status</th><th>Action</th><th>Picked / box</th></tr></thead><tbody>${rows}</tbody></table></div>`;
  }
@@ -694,13 +700,14 @@ function vPack(){
  bind({
   manual:()=>{draft=newDraft();draft.lines.push({no:1,cat:'',name:'',qty:'',unit:'KG'});render()},
   sample:()=>{draft=sampleDraft();render()},
-  open:id=>{curOrder=id;packF='all';packZ='all';packLQ='';render()},
+  open:id=>{curOrder=id;keepL=new Set();packF='all';packZ='all';packLQ='';render()},
   zone:z=>{packZ=z;render()},
   boxpack:()=>boxPackDlg(o),
+  scanload:()=>scan(code=>{const r=boxFrom(code);r?openBox(r):toast('This is not a box label QR code')}),
   zones:()=>zoneDlg(o),
   bc:id=>{const l=o.lines.find(x=>x.id===id);scan(c=>{if(linkBarcode(keyFor(l),c))render()})},
   back:()=>{curOrder=null;render()},
-  filter:k=>{packF=k;render()},
+  filter:k=>{packF=k;keepL=new Set();render()},
   pick:id=>pickDlg(o,id),
   ld:id=>{const l=o.lines.find(x=>x.id===id);if(!l)return;
    const lp=ldPlan(l);
@@ -708,7 +715,7 @@ function vPack(){
    if(l.ld){delete l.ld;delete l.ldBy;delete l.ldAt;delete l.ldt;delete l.ldc;delete l.ldl}
    else if(lineLoaded(o,l)){return toast('This item was loaded by its box label. To undo, scan that box label and choose Undo.')}
    else{l.ld=true;l.ldBy=me();l.ldAt=new Date().toISOString()}
-   save();render()},
+   save();renderKeep(l.id)},
   undo:async id=>{const l=o.lines.find(x=>x.id===id);if(!await ask(`Return ${fq(packedQty(l))} ${l.unit} of ${l.name} to stock?`))return;unpick(o,l);save();render()},
   link:id=>linkDlg(o,id),
   gopo:id=>{tab='po';curPO=id;poF='all';poLQ='';render()},
@@ -726,7 +733,7 @@ function vPack(){
   csv:()=>{const P=plan();download(`packing-${o.po.replace(/\W+/g,'-')}.csv`,csv([['No','Type','Category','Particular','Ordered','Unit','Packed','Loaded','Available','Short','Lots picked (qty@expiry)'],...o.lines.map(l=>[l.no,zName(zoneOf(l)),l.cat,l.name,l.qty,l.unit,packedQty(l),lineLoaded(o,l)?'Yes':'No',P[l.id]?.avail??'',P[l.id]?.short??'',l.picks.map(a=>`${isMatched(l)?iname(pickKey(l,a))+' ':''}${a.qty}@${a.expiry||'-'}`).join('; ')])]))},
   edit:()=>{draft=JSON.parse(JSON.stringify(o));draft.editing=o.id;draft.warn=[];render()},
   del:async()=>{if(!await ask('Delete this order? Picked stock will be returned.'))return;if(!o.closed)o.lines.forEach(l=>unpick(o,l));else if(!await ask('This order is closed. Delete the record only (stock is NOT returned)?'))return;DB.orders=DB.orders.filter(x=>x!==o);curOrder=null;save();render()}
- },{manual:'pack.edit',sample:'pack.edit',close:'pack.edit',reopen:'pack.edit',edit:'pack.edit',del:'pack.edit',pick:'pack.pick',undo:'pack.pick',link:'pack.pick',unmatch:'pack.pick',scan:'pack.pick',packAll:'pack.pick',mkpo:'po.create',mkdo:'do.edit',labels:'pack.pick',boxpack:'pack.pick',zones:'pack.pick',bc:'pack.pick'});
+ },{manual:'pack.edit',sample:'pack.edit',close:'pack.edit',reopen:'pack.edit',edit:'pack.edit',del:'pack.edit',pick:'pack.pick',undo:'pack.pick',link:'pack.pick',unmatch:'pack.pick',scan:'pack.pick',packAll:'pack.pick',mkpo:'po.create',mkdo:'do.edit',labels:'pack.pick',scanload:'pack.pick',boxpack:'pack.pick',zones:'pack.pick',bc:'pack.pick'});
  if(!o)return wireSearch(v=>packQ=v,()=>listSearch(packQ));
  /* a category heading shows only when one of its items does */
  wireSearch(v=>packLQ=v,()=>{let n=0,cat=null,any=false,zr=null,za=false;const closeC=()=>{if(cat)cat.hidden=!any},closeZ=()=>{if(zr)zr.hidden=!za};
@@ -776,7 +783,7 @@ function linkDlg(o,id){
   $$('#lsel [data-f]').forEach(e=>e.oninput=()=>{sel[e.closest('[data-i]').dataset.i][e.dataset.f]=e.value;summary()});
   $$('#lsel [data-rm]').forEach(b=>b.onclick=()=>{sel.splice(+b.dataset.rm,1);chosen();list()});summary();remember()};
  const list=()=>{const words=$('#ls').value.trim().toUpperCase().split(/\s+/).filter(Boolean);
-  const hit=stock.filter(x=>words.every(w=>iname(x.k).includes(w)||DB.items[x.k].barcodes.some(b=>b.toUpperCase()===w)));
+  const hit=stock.filter(x=>wordsIn(iname(x.k)+' '+DB.items[x.k].barcodes.join(' '),words.join(' ')));
   $('#lres').innerHTML=hit.map(x=>{const on=sel.some(y=>y.k===x.k),u=esc(iunit(x.k));return`<button class="ol hd ${on?'on':''}" data-k="${esc(x.k)}" ${on||!x.valid?'disabled':''}><b>${esc(iname(x.k))}</b><span class="tag ${x.valid?'ok':'bad'} end">${esc(fmtQ(x.k,x.total))}</span><span style="width:100%">${x.lots.map(a=>`${esc(fmtQ(x.k,a.qty))} · ${a.expiry?'exp '+dmy(a.expiry):'no expiry'}${a.expiry&&a.expiry<minDate?' <b>(expires before delivery)</b>':''}`).join('<br>')}${on?'<br><b>✔ Chosen</b>':''}</span></button>`}).join('')||`<p><b>${stock.length?'No stock matches your search':'No stock in Stock Balance'}</b></p>`;
   $$('#lres [data-k]').forEach(b=>b.onclick=()=>{const x=stock.find(y=>y.k===b.dataset.k),same=iunit(x.k)===l.unit,rest=Math.max(0,r3(l.qty-total()));
    sel.push({k:x.k,qty:rest?(same?Math.min(rest,x.valid):rest):'',per:same?1:''});$('#ls').value='';chosen();list()})};
@@ -1501,7 +1508,7 @@ function linkBarcode(k,c){const other=byBarcode(c);if(other===k)return true;if(o
 
 /* ---------- Stock balance ---------- */
 function vStock(){
- $('#main').innerHTML=`<div class="top"><div class="card"><div class="row"><div class="g"><label>Search name or barcode</label><input id="sq" value="${esc(stockQ)}"></div><div class="g"><label>Show</label><select id="sf">${[['all','All items in stock'],['exp','Expired'],['soon7','Expiring within 7 days'],['soon30','Expiring within 30 days'],['zero','Zero stock']].map(([v,n])=>`<option value="${v}" ${v===stockF?'selected':''}>${n}</option>`).join('')}</select></div></div>
+ $('#main').innerHTML=`<div class="top"><div class="card"><div class="row"><div class="g"><label>Search name or barcode</label><input id="sq" type="search" placeholder="🔍 Type name or barcode" autocomplete="off" value="${esc(stockQ)}"></div><div class="g"><label>Show</label><select id="sf">${[['all','All items in stock'],['exp','Expired'],['soon7','Expiring within 7 days'],['soon30','Expiring within 30 days'],['zero','Zero stock']].map(([v,n])=>`<option value="${v}" ${v===stockF?'selected':''}>${n}</option>`).join('')}</select></div></div>
  <div class="row fn" style="gap:6px"><button class="s p" data-a="add">➕ Add stock</button><button class="s p" data-a="scan">📷 Scan</button><button class="s" data-a="moves">🕘 Latest movements</button><button class="s" data-a="uomall">⚖ Set units for all items</button><button class="s" data-a="imp">Import stock CSV</button><button class="s" data-a="tpl">CSV template</button><button class="s" data-a="exp">Export balance</button><button class="s" data-a="hist">Export movements</button></div><input type="file" id="fcsv" accept=".csv" hidden></div></div><div class="lst"><div class="card" id="slist"></div></div>`;
  $('#sq').oninput=e=>{stockQ=e.target.value;stockList()};
  $('#sf').onchange=e=>{stockF=e.target.value;stockList()};
@@ -1517,8 +1524,8 @@ function vStock(){
 const expTag=e=>{if(!e)return'<span class="tag">No expiry</span>';const d=days(e);return`<span class="tag ${d<0?'bad':d<=7?'warn':'ok'}">${dmy(e)} · ${d<0?'EXPIRED':d+' d'}</span>`};
 function stockList(){
  const H=holds(plan());
- const q=stockQ.trim().toUpperCase(),open=new Set($$('#slist details[open]').map(d=>d.dataset.k));
- const list=Object.keys(DB.items).sort((a,b)=>iname(a).localeCompare(iname(b))).filter(k=>!q||iname(k).includes(q)||DB.items[k].barcodes.some(b=>b.toUpperCase()===q)).map(k=>({k,lots:lotsOf(k)})).filter(({lots})=>
+ const q=stockQ.trim(),open=new Set($$('#slist details[open]').map(d=>d.dataset.k));
+ const list=Object.keys(DB.items).sort((a,b)=>iname(a).localeCompare(iname(b))).filter(k=>!q||wordsIn(iname(k)+' '+DB.items[k].barcodes.join(' ')+' '+(DB.items[k].zone||''),q)).map(k=>({k,lots:lotsOf(k)})).filter(({lots})=>
   stockF==='zero'?!lots.length:stockF==='exp'?lots.some(l=>l.expiry&&days(l.expiry)<0):stockF.startsWith('soon')?lots.some(l=>l.expiry&&days(l.expiry)>=0&&days(l.expiry)<=+stockF.slice(4)):lots.length||q);
  $('#slist').innerHTML=(list.length?'<div class="gt" style="--c:minmax(220px,1fr) 190px 150px 140px 160px;--mw:900px"><div class="gh sh"><span>Item name</span><span class="n">Total</span><span>Barcode</span><span>Expired</span><span>Next expiry</span></div>':'')+list.map(({k,lots})=>{const tot=lots.reduce((s,l)=>s+l.qty,0),ex=lots.filter(l=>l.expiry&&l.expiry<today()).reduce((s,l)=>s+l.qty,0),next=lots.find(l=>l.expiry&&l.expiry>=today());
   return`<details data-k="${esc(k)}" ${open.has(k)||list.length===1?'open':''}><summary><span><b>${esc(iname(k))}</b></span><span class="n"><b>${esc(fmtQ(k,tot))}</b></span><span>${DB.items[k].barcodes.length?'▮ '+esc(DB.items[k].barcodes[0])+(DB.items[k].barcodes.length>1?' +'+(DB.items[k].barcodes.length-1):''):'–'}</span><span>${ex?`<span class="tag bad">${fq(ex)} expired</span>`:'–'}</span><span>${next?expTag(next.expiry):'–'}</span></summary>
@@ -1560,7 +1567,7 @@ function ldDlg(o,l,pl){
  $('#ldOk').onclick=()=>{const done=c>=pl.n&&(pl.rem<=0||lo);
   if(c)l.ldc=c;else delete l.ldc;if(lo&&!viaQR)l.ldl=true;else delete l.ldl;delete l.ldt;
   if(done){l.ld=true;l.ldBy=me();l.ldAt=new Date().toISOString()}else{delete l.ld;delete l.ldBy;delete l.ldAt}
-  save();closeModal();render()};
+  save();closeModal();renderKeep(l.id)};
 }
 /* ---------- Units (carton / tin): stock is counted in the smallest unit, shown as "2 CTN + 2 TIN" ---------- */
 function uomDlg(k){
@@ -1752,12 +1759,11 @@ function labelDlg(o){
  <div id="bxl">${bx.map(b=>{const it=boxItems(o,b);return`<div class="rline ${b.loaded?'done':'wait'}"><div class="hd"><label><input type="checkbox" data-bp="${b.id}" checked> <b>Box ${b.n}</b>${b.zone?` <span class="tag z-${b.zone}">${zIcon(b.zone)} ${zName(b.zone)}</span>`:''}</label><span class="tag ${b.loaded?'ok':'warn'} end">${b.loaded?'✔ Loaded '+esc(boxWhen(b))+(b.loadedBy?' · '+esc(b.loadedBy):''):'Not loaded'}</span></div>
   <div class="mut">${it.length} item(s): ${it.map(x=>esc(boxQty(x.qty)+' '+x.unit+' '+x.name)).join(' · ')||'—'}</div>
   <div class="row" style="gap:6px;margin-top:6px"><button class="s" data-be="${b.id}">Edit items</button><button class="s" data-bl="${b.id}">${b.loaded?'Undo loaded':'Mark loaded'}</button><button class="s d" data-bd="${b.id}">Delete</button></div></div>`}).join('')||'<p>No boxes yet. Add a box and choose the items that go inside.</p>'}</div>
- <p class="row"><button class="s p" id="bxAdd">➕ Add box</button><button class="s" id="bxScan">📷 Scan label QR to tick loaded</button></p>
+ <p class="row"><button class="s p" id="bxAdd">➕ Add box</button></p>
  <label for="bxPos">Start printing at sticker (to reuse a part-used sheet)</label><select id="bxPos"><option value="1">1 · top left</option><option value="2">2 · top right</option><option value="3">3 · bottom left</option><option value="4">4 · bottom right</option></select>`);
  const d=$('#dlg');
  $('#bxAdd').onclick=()=>boxEdit(o,'');
- $('#bxScan').onclick=()=>{closeModal();scan(code=>{const r=boxFrom(code);r?openBox(r):toast('This is not a box label QR code')})};
- $('#bxPrint').onclick=()=>{const ids=[...d.querySelectorAll('[data-bp]:checked')].map(x=>x.dataset.bp),sel=bx.filter(b=>ids.includes(b.id));
+  $('#bxPrint').onclick=()=>{const ids=[...d.querySelectorAll('[data-bp]:checked')].map(x=>x.dataset.bp),sel=bx.filter(b=>ids.includes(b.id));
   if(!sel.length)return toast('Tick at least one box');printLabels(o,sel,+$('#bxPos').value)};
  d.querySelectorAll('[data-be]').forEach(b=>b.onclick=()=>boxEdit(o,b.dataset.be));
  d.querySelectorAll('[data-bl]').forEach(b=>b.onclick=()=>{const x=o.boxes.find(y=>y.id===b.dataset.bl);x.loaded=!x.loaded;x.loadedBy=x.loaded?me():'';x.loadedAt=x.loaded?new Date().toISOString():'';save();render();labelDlg(o)});
@@ -1931,7 +1937,7 @@ function setState(t,bad){const e=$('#state');e.textContent=session?t:'';e.classN
 function save(){if(!session)return false;pending=true;persist();setState('⟳ Saving…');kick(0);return true}
 function kick(ms){clearTimeout(timer);timer=setTimeout(flush,ms)}
 /* true while replacing the data on screen would lose something the user is entering */
-function blocked(){return !!(draft||$('#ask').open||$('#dlg').open||$('#scanDlg').open||$$('.rl input, #dono').some(i=>i.type==='checkbox'?i.checked:i.value))}
+function blocked(){return !!(draft||(document.activeElement?.matches?.('input[type=search],#sq'))||$('#ask').open||$('#dlg').open||$('#scanDlg').open||$$('.rl input, #dono').some(i=>i.type==='checkbox'?i.checked:i.value))}
 async function flush(){
  if(pushing||!pending||!session)return;
  pushing=true;let wait=700;
@@ -2024,7 +2030,7 @@ async function loadUsers(){
 async function writeUsers(cfg,token,message){
  const p=repoPath(cfg)+'/contents/users.json';let s;
  try{s=(await gh(p,token)).sha}catch(e){if(e.status!==404)throw e}
- await gh(p,token,{method:'PUT',body:{message,...WHO,content:enc64(JSON.stringify(cfg,null,1)),...(s&&{sha:s})}});
+ await gh(p,token,{method:'PUT',body:{message,...WHO,content:enc64(JSON.stringify({...cfg,users:(cfg.users||[]).map(({pin,c,...u})=>u)},null,1)),...(s&&{sha:s})}});
 }
 const freshUsers=async(cfg,token)=>JSON.parse(dec64((await gh(repoPath(cfg)+'/contents/users.json',token)).content));
 
@@ -2037,12 +2043,18 @@ $('#busy').addEventListener('cancel',e=>e.preventDefault());
 function screen(html){$('#state').textContent='';$('#nav').innerHTML='';$('#main').innerHTML=html;['bSync','bUsers','bBackup','bRestore','bOut','bHome'].forEach(i=>$('#'+i).hidden=true);$('#who').textContent=''}
 const field=(id,label,type='text',val='',attr='')=>`<label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(val)}" autocomplete="${type==='password'?'off':'on'}" autocapitalize="none" spellcheck="false" ${attr}>`;
 const val=id=>$('#'+id).value.trim();
-const PIN=/^\d{8}$/, PINATTR='inputmode="numeric" maxlength="8"';
-const checkPass=p=>{if(!PIN.test(p))throw new Error('Password must be exactly 8 digits (numbers only).')};
+/* Passwords: the repository is public, so the password is the only lock. Long, with letters and a number or symbol. */
+const PASSHELP='At least 12 characters, with letters and a number or symbol. A phrase such as river-lamp-tiger-47 is fine. Do not use names, the company name, "password" or simple patterns.';
+function passErr(p,id){
+ const l=String(p).toLowerCase();
+ if(p.length<12||!/[a-z]/i.test(p)||!/[^a-z\s]/i.test(p)||new Set(l).size<6)return'Password too weak. '+PASSHELP;
+ if(/password|passw0rd|qwerty|123456|abcdef|welcome|letmein|fusheng|admin|iloveyou|000000|111111/.test(l.replace(/[^a-z0-9]/g,''))||(id&&l.includes(String(id).toLowerCase())))return'Password too easy to guess. '+PASSHELP;
+ return''}
+const checkPass=(p,id)=>{const e=passErr(p,id);if(e)throw new Error(e)};
 async function guarded(btn,fn){const msg=$('#msg')||$('#umsg');btn.disabled=true;msg.textContent='Please wait…';try{await fn();msg.textContent=''}catch(e){msg.textContent=e.message;if($('#dlg').open)toast(e.message)}finally{btn.disabled=false}}
 
 /* Each user entry is the token and data key, locked with that user's password and the setup key. */
-const sealFor=async(pass,extra)=>({...await seal(JSON.stringify({t:session.token,k:session.key,...extra}),secret(pass,session.code)),pin:PIN.test(pass),c:!!session.code});
+const sealFor=async(pass,extra)=>(await seal(JSON.stringify({t:session.token,k:session.key,...extra}),pass));
 async function ensureBranch(c,token){
  try{await gh(repoPath(c)+'/git/ref/heads/'+BRANCH,token);return}catch(e){if(e.status!==404)throw e}
  const main=(await gh(repoPath(c),token)).default_branch;
@@ -2053,21 +2065,19 @@ function setupScreen(){
  const g=guessRepo();
  screen(`<div class="card" style="max-width:480px;margin:auto"><h2>First-time setup (admin only)</h2>
  ${field('so','GitHub username')}${field('sr','Repository name',undefined,g.repo)}
- ${field('su','Admin ID')}${field('sp','Admin password (8 digits)','password','',PINATTR)}${field('sp2','Repeat password','password','',PINATTR)}
+ ${field('su','Admin ID')}${field('sp','Admin password (12+ characters)','password')}${field('sp2','Repeat password','password')}<p class="mut">${PASSHELP}</p>
  ${field('st','GitHub token','password')}
  <p><button class="p" id="sGo">Set up</button></p><p id="msg" role="status"></p></div>`);
  $('#sGo').onclick=e=>guarded(e.target,async()=>{
   const cfg={owner:val('so'),repo:val('sr'),users:[]},id=val('su'),pass=$('#sp').value,token=val('st');
   if(!cfg.owner||!cfg.repo||!id||!token)throw new Error('Fill in every field.');
-  checkPass(pass);if(pass!==$('#sp2').value)throw new Error('The passwords do not match.');
+  checkPass(pass,id);if(pass!==$('#sp2').value)throw new Error('The passwords do not match.');
   let existing=null;try{existing=await freshUsers(cfg,token)}catch(x){if(x.status!==404)throw x}
   if(existing?.users?.length)throw new Error('Setup was already done. Wait a few minutes and reload the page to sign in.');
   await ensureBranch(cfg,token);
-  session={owner:cfg.owner,repo:cfg.repo,id,role:'admin',token,key:newKey(),code:newCode()};sha=null;
+  session={owner:cfg.owner,repo:cfg.repo,id,role:'admin',token,key:newKey()};sha=null;
   let found=true;try{await remoteSha()}catch(x){if(x.status!==404)throw x;found=false}
   if(found){session=null;throw new Error('Data from an earlier setup exists and cannot be opened with a new key. See "Problems" in README.md.')}
-  if(!await showCode(session.code)){session=null;throw new Error('Setup cancelled.')}
-  store.set(CODEKEY,session.code);
   /* users first: if this is interrupted, signing in still works */
   const sealed=await sealFor(pass);cfg.users=[{id,role:'admin',...sealed}];
   await writeUsers(cfg,token,'Set up users');
@@ -2076,10 +2086,10 @@ function setupScreen(){
  });
 }
 function loginScreen(cfg){
- const needs=cfg.users.some(u=>u.c),ready=!!store.get(CODEKEY);
+ const needs=true,ready=!!store.get(CODEKEY);
  const setupBox=`<p class="row" style="gap:8px"><button type="button" class="p" id="qScan">📷 Scan setup QR code</button><button type="button" id="qPic">🖼 Use a QR photo</button></p><input type="file" id="qFile" accept="image/*" hidden><div id="qReader" hidden></div>`;
- screen(`<form class="card" id="lf" style="max-width:380px;margin:auto"><h2>Sign in</h2>${field('lu','User ID')}${field('lp','Password','password','',cfg.users.every(u=>u.pin)?PINATTR:'')}
- ${!needs?'':ready?`<details><summary>Set up this device again</summary>${setupBox}</details>`:`<p id="qState" class="tag warn" style="white-space:normal">New device: scan the setup QR code from your admin first</p>${setupBox}`}
+ screen(`<form class="card" id="lf" style="max-width:380px;margin:auto"><h2>Sign in</h2>${field('lu','User ID')}${field('lp','Password','password')}
+ <details><summary>Old account with a setup QR code</summary>${setupBox}</details>
  <details><summary>Admin: replace an expired token</summary>${field('lt','New GitHub token','password')}</details>
  <p><button class="p" id="lGo">Sign in</button></p><p id="msg" role="status"></p></form>`);
  const useKey=text=>{const k=readKey(text);if(!k){$('#msg').textContent='That is not the setup QR code.';return}
@@ -2092,9 +2102,9 @@ function loginScreen(cfg){
  }
  $('#lf').onsubmit=e=>{e.preventDefault();guarded($('#lGo'),async()=>{
   const latest=await loadUsers()||cfg,u=latest.users.find(x=>x.id.toLowerCase()===val('lu').toLowerCase()),pass=$('#lp').value,fresh=val('lt');let p;
-  const code=u?.c?store.get(CODEKEY)||'':'';
-  if(u?.c&&!code)throw new Error('This device is not set up yet. Scan the setup QR code first.');
-  try{p=JSON.parse(await open_(u,secret(pass,code)))}catch(x){throw new Error('Wrong ID or password, or this device needs the latest setup QR code. A new account can take a few minutes to appear.')}
+  let code='';
+  try{p=JSON.parse(await open_(u,pass))}catch(x){const sc=store.get(CODEKEY);if(sc){try{p=JSON.parse(await open_(u,secret(pass,sc)));code=sc}catch(y){}}}
+  if(!p)throw new Error('Wrong ID or password. A new account can take a few minutes to appear.');
   if(fresh&&u.role!=='admin')throw new Error('Only the admin can replace the token.');
   session={owner:latest.owner,repo:latest.repo,id:u.id,role:u.role,token:fresh||p.t,key:p.k,oldKey:p.o,code,stamp:u.data};
   try{
@@ -2102,6 +2112,7 @@ function loginScreen(cfg){
    if(fresh){const c=await freshUsers(session,fresh),sealed=await sealFor(pass,{o:p.o});c.users=c.users.map(x=>x.id===u.id?{id:u.id,role:u.role,...sealed}:x);await writeUsers(c,fresh,'Replace token');session.stamp=sealed.data}
   }catch(x){session=null;throw new Error('Password accepted, but the data could not be opened. '+x.message)}
   if(code)store.set(CODEKEY,code);store.set(SKEY,session);await start();
+  if(passErr(pass,u.id))weakDlg();
  })};
 }
 async function start(){
@@ -2119,8 +2130,14 @@ async function start(){
  render();
  if(pending){setState('⟳ Saving…');kick(0)}else{setState('✔ Saved');if(c)pull()}
  if(pendingBox){const r=pendingBox;pendingBox=null;history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>openBox(r),300)}
- if(session.role==='admin'&&!session.code)tell('Security upgrade needed: open Users > "Replace token and setup QR code".');
 }
+function weakDlg(){
+ modal(`<h2>Choose a stronger password</h2><p>Your password is too short or too easy to guess. Set a new one now.</p><p class="mut">${PASSHELP}</p>${field('wp','New password','password')}${field('wp2','Repeat password','password')}<p id="umsg" role="status" style="font-weight:700"></p><p class="row"><button class="p" id="wGo">Save password</button><button id="wOut">Sign out</button></p>`);
+ $('#wOut').onclick=signOut;
+ $('#wGo').onclick=e=>guarded(e.target,async()=>{const pw=$('#wp').value;checkPass(pw,session.id);if(pw!==$('#wp2').value)throw new Error('The passwords do not match.');
+  const c=await freshUsers(session,session.token);if(!c.users.some(u=>u.id===session.id))throw new Error('Account not found. Try again in a minute.');
+  const sealed=await sealFor(pw,{o:session.oldKey});c.users=c.users.map(u=>u.id===session.id?{id:session.id,role:session.role,...sealed}:u);
+  await writeUsers(c,session.token,'Change password');session.stamp=sealed.data;session.code='';store.set(SKEY,session);closeModal();toast('Password changed')})}
 function signOut(){session=null;pending=false;clearTimeout(timer);store.del(SKEY);store.del(CKEY);location.reload()}
 $('#bOut').onclick=async()=>{if(await ask(pending?'Some changes are NOT yet saved to GitHub and will be LOST. Sign out anyway?':'Sign out on this device?'))signOut()};
 
@@ -2159,11 +2176,11 @@ function permsDlg(id){
  $('#pSave').onclick=e=>guarded(e.target,async()=>{const list=readPerms();needPage(list);await storeAccess(id,list);usersDlg();toast('Permissions saved')});
 }
 function usersDlg(){
- modal(`<h2>Users</h2><div id="ulist">Loading…</div>${session.code?'<p><button id="cShow">📱 Add a device (QR code)</button></p>':'<p class="tag warn">Devices are not protected yet</p>'}<h2 style="margin-top:12px">Add user or reset password</h2>
- ${field('un','User ID')}${field('up','New password (8 digits)','password','',PINATTR)}<label for="ur">Role</label><select id="ur"><option value="user">User (you choose what they can do)</option><option value="admin">Admin (can do everything and manage users)</option></select>
+ modal(`<h2>Users</h2><div id="ulist">Loading…</div>${session.code?'<p><button id="cShow">📱 Setup QR code (old accounts)</button></p>':''}<h2 style="margin-top:12px">Add user or reset password</h2>
+ ${field('un','User ID')}${field('up','New password (12+ characters)','password')}<p class="mut">${PASSHELP}</p><label for="ur">Role</label><select id="ur"><option value="user">User (you choose what they can do)</option><option value="admin">Admin (can do everything and manage users)</option></select>
  <div id="pbox"></div><p id="umsg" role="status" style="font-weight:700"></p>
  <p class="row"><button class="p" id="uSave">Save user</button><button data-x>Close</button></p>
- <details ${session.code?'':'open'}><summary>Replace token and setup QR code</summary><p>Use when someone leaves, a device is lost, or the token is expiring. All devices must then scan the new QR code.</p>
+ <details><summary>Replace token and data key</summary><p>Use when someone leaves, a device is lost, or the token is expiring. All other users are removed and must be added again.</p>
  ${field('rt','New GitHub token','password')}${field('rp','Your password','password')}<p><button class="d" id="rGo">Replace now</button></p></details>`);
  wirePerms([]);
  $('#ur').onchange=()=>$('#pbox').hidden=$('#ur').value==='admin';
@@ -2173,14 +2190,13 @@ function usersDlg(){
   c=c||await freshUsers(session,session.token);
   $('#ulist').innerHTML=c.users.map(u=>`<div class="rline"><div class="hd"><b>${esc(u.id)}</b><span class="tag">${esc(u.role)}</span>${u.id===session.id?'<span class="end">(you)</span>':`<span class="end">${u.role==='admin'?'':`<button class="s" data-p="${esc(u.id)}">Permissions</button> `}<button class="s d" data-u="${esc(u.id)}">Remove</button></span>`}</div><div>${esc(accessText(u))}</div></div>`).join('');
   $$('#ulist [data-p]').forEach(b=>b.onclick=()=>permsDlg(b.dataset.p));
-  $$('#ulist [data-u]').forEach(b=>b.onclick=()=>guarded(b,async()=>{if(!await ask(`Remove ${b.dataset.u}? To fully block this person, also use "Replace token and setup QR code".`))return;const c=await freshUsers(session,session.token);c.users=c.users.filter(u=>u.id!==b.dataset.u);await writeUsers(c,session.token,'Remove user');delete DB.access[b.dataset.u.toLowerCase()];save();await list(c)}));
+  $$('#ulist [data-u]').forEach(b=>b.onclick=()=>guarded(b,async()=>{if(!await ask(`Remove ${b.dataset.u}? To fully block this person, also use "Replace token and data key".`))return;const c=await freshUsers(session,session.token);c.users=c.users.filter(u=>u.id!==b.dataset.u);await writeUsers(c,session.token,'Remove user');delete DB.access[b.dataset.u.toLowerCase()];save();await list(c)}));
  }
  list().catch(e=>$('#umsg').textContent=e.message);
  if($('#cShow'))$('#cShow').onclick=()=>ask('On the new device, open the app and tap "Scan setup QR code", then sign in. Only show this to your own staff.','',qrBlock(session.code));
  $('#uSave').onclick=e=>guarded(e.target,async()=>{
   const id=val('un'),pass=$('#up').value,role=$('#ur').value,perms=readPerms();
-  if(!session.code)throw new Error('First use "Replace token and setup QR code" below.');
-  if(!id)throw new Error('Enter a user ID.');checkPass(pass);
+  if(!id)throw new Error('Enter a user ID.');checkPass(pass,id);
   const self=id.toLowerCase()===session.id.toLowerCase();
   if(self&&role!=='admin')throw new Error('You cannot remove your own admin role.');
   if(role==='user')needPage(perms);
@@ -2195,18 +2211,16 @@ function usersDlg(){
   const token=val('rt'),pass=$('#rp').value;if(!token)throw new Error('Enter the new token.');
   if(pending||pushing)throw new Error('Wait until it shows Saved.');
   const c=await freshUsers(session,token),mine=c.users.find(u=>u.id===session.id);
-  try{await open_(mine,secret(pass,mine.c?session.code:''))}catch(x){throw new Error('Your password is wrong.')}
-  if(token===session.token&&!session.code)throw new Error('Use a NEW token for the security upgrade.');
+  try{await open_(mine,pass)}catch(x){try{await open_(mine,secret(pass,session.code))}catch(y){throw new Error('Your password is wrong.')}}
   if(!await ask('All other users will be removed and must be added again. Continue?'))return;
   const old={...session};
   /* load the latest data with the current key before changing anything */
   session.token=token;let s,text;
   try{s=await remoteSha();text=await readBlob(s)}catch(x){session=old;throw x}
-  const next={...session,key:newKey(),oldKey:old.key,code:newCode()};
-  if(!await showCode(next.code)){session=old;throw new Error('Cancelled. Nothing was changed.')}
+  const next={...session,key:newKey(),oldKey:old.key,code:''};
   session=next;let sealed;
   try{sealed=await sealFor(pass,{o:old.key});c.users=[{id:session.id,role:'admin',...sealed}];await writeUsers(c,token,'Replace token and key')}catch(x){session=old;throw x}
-  session.stamp=sealed.data;store.set(CODEKEY,session.code);store.set(SKEY,session);
+  session.stamp=sealed.data;store.del(CODEKEY);store.set(SKEY,session);
   accept(text,s);
   try{await put(text);persist()}catch(x){throw new Error('Token and setup key saved, but the data was not re-encrypted: '+x.message+' Press the button again.')}
   render();usersDlg();toast('Done. Delete the old token on GitHub, then add users again.');
