@@ -64,7 +64,7 @@ details.card{border:1px solid var(--line);padding:6px 14px}details.card[open]{pa
 summary::before{content:"▸"}details[open]>summary::before{content:"▾"}
 dialog{border:0;border-radius:14px;padding:14px;width:min(560px,96vw);max-height:92vh}
 dialog::backdrop{background:#0008}
-#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:17px;padding:12px 18px;border-radius:10px;display:none;z-index:99;width:max-content;max-width:92vw}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:15px;pointer-events:none;opacity:.96;padding:9px 16px;border-radius:10px;display:none;z-index:99;width:max-content;max-width:92vw}
 @media screen{
  table.cards,table.cards tbody,table.cards tr,table.cards td{display:block;width:100%}
  table.cards thead,table.cards tr.head{display:none}
@@ -145,15 +145,17 @@ tr.zh td{background:var(--zc,#0b5a78)!important;color:#fff;font-size:14px}tr.zh 
 main{padding-bottom:110px}
 main.fx>.lst{padding-bottom:90px}
 @media screen and (max-width:700px){#tools button{display:none!important}}
-@media screen and (min-width:701px){#fab{width:54px!important;height:54px!important;right:12px!important;bottom:12px!important;font-size:11px!important}#fab span{font-size:18px!important}}
+@media screen and (min-width:701px){#fab{right:12px!important;bottom:12px!important}}
 @media screen{
- #fab{display:flex;flex-direction:column;align-items:center;justify-content:center;position:fixed;right:14px;bottom:18px;width:68px;height:68px;border-radius:50%;padding:0;background:var(--pri);border:3px solid #fff;color:#fff;font-size:13px;box-shadow:0 3px 12px #0007;z-index:20}
- #fab span{font-size:24px;line-height:1}
+ #fab{display:flex;flex-direction:column;align-items:center;justify-content:center;position:fixed;right:8px;bottom:10px;width:52px;height:52px;border-radius:50%;padding:0;background:var(--pri);border:2px solid #fff;color:#fff;font-size:10px;opacity:.94;box-shadow:0 3px 12px #0007;z-index:20}
+ #fab span{font-size:20px;line-height:1}
  #side[open]{display:flex;flex-direction:column;gap:7px;position:fixed;inset:0 0 0 auto;margin:0 0 0 auto;width:min(290px,85vw);height:100%;max-height:100%;border-radius:16px 0 0 16px;overflow-y:auto}
  #side button{width:100%;flex:none;text-align:left;min-height:44px;padding:6px 14px}
  #side button.x{text-align:center;border-color:transparent}
+ .att{margin:8px 8px 0}.att h2{margin:0 0 8px;font-size:18px}.att-i{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:44px;margin-bottom:6px;font-weight:600}.att-i .dot{width:12px;height:12px;border-radius:50%;flex:none;background:#2f6fb5}.att-i.bad .dot{background:#c22f22}.att-i.warn .dot{background:#d58f00}.att-i .go{margin-left:auto;font-size:22px}.ok-line{margin:0;color:#14824a;font-weight:700}
+ #side .mh{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--pri);margin-top:4px}
  #side hr{width:100%;border:0;border-top:2px solid var(--line);margin:2px 0}
- #toast{bottom:100px}
+ #toast{bottom:84px}
 }
 button.ol{display:block;width:100%;text-align:left;min-height:0;padding:8px 12px;margin-bottom:8px;font-weight:400}
 button.ol b{font-size:14px}
@@ -191,12 +193,21 @@ button.ol b{font-size:14px}
  .lst table.pk{display:block;min-width:1320px;width:100%}
  .lst table.pk thead,.lst table.pk tbody{display:block}
  .lst table.pk thead{position:sticky;top:0;z-index:3}
- .lst table.pk{--pkc:66px minmax(200px,1fr) 84px 66px 66px 200px 120px 118px 205px 120px}
+ .lst table.pk{--pkc:66px minmax(200px,1fr) 84px 66px 66px 200px 120px 118px 150px 120px}
+ @media (max-width:700px){.lst table.pk{--pkc:38px minmax(60px,1fr) 58px 72px 108px;min-width:0}.lst table.pk thead tr,.lst table.pk tbody tr:not(.cat){column-gap:6px!important;padding:4px 6px!important}body .lst table.pk :is(th,td):nth-child(4),.lst table.pk :is(th,td):nth-child(5),.lst table.pk :is(th,td):nth-child(6),.lst table.pk :is(th,td):nth-child(7),body .lst table.pk :is(th,td):nth-child(10){display:none!important}.lst table.pk td.c-nm{white-space:normal;line-height:1.15;font-size:13px}.lst table.pk td.c-sd .tag{font-size:12px;padding:2px 6px}body .lst details.rm .rmbc{display:block}body .lst details.rm .rmpo{display:flex;flex-wrap:wrap;gap:4px;border-top:1px solid var(--line);padding-top:6px}body .lst details.rm .rmpo:empty{display:none}}
  .lst table.pk thead tr,.lst table.pk tbody tr:not(.cat){display:grid!important;grid-template-columns:var(--pkc);column-gap:10px;align-items:center;overflow:visible!important;padding:4px 10px!important;margin-bottom:4px!important}
  .lst table.pk thead tr{background:var(--pri)!important;border:0!important;border-radius:8px;margin-bottom:6px!important;padding:7px 10px!important}
  .lst table.pk th{background:none;color:#fff;font-size:12px;text-align:left;padding:0;border:0;white-space:nowrap}.lst table.pk th.n{text-align:right}
  .lst table.pk tbody tr.cat{display:block;margin:6px 0 4px}
  .lst table.pk td{min-width:0;padding:0;overflow:hidden;white-space:nowrap;width:auto}.lst table.pk td:empty{display:block!important}
+ details.rm{position:relative;display:inline-block;vertical-align:middle;margin-left:6px}
+ details.rm>summary{list-style:none;cursor:pointer;min-width:40px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--pri);border-radius:8px;font-weight:800;font-size:20px;line-height:1;background:#fff;color:var(--pri)}
+ details.rm>summary::-webkit-details-marker{display:none}
+ details.rm>summary::marker,details.rm>summary::before{content:none!important;display:none!important}
+ details.rm .rmp{position:absolute;right:0;top:calc(100% + 4px);z-index:30;background:#fff;border:2px solid var(--pri);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:160px;box-shadow:0 6px 18px #0004;white-space:nowrap}
+ details.rm .rmp button{width:100%;text-align:left}
+ .rmpo,details.rm .rmbc{display:none}
+ .lst table.pk td.c-ac{overflow:visible}
  .lst table.pk td.c-nm{font-weight:700;text-overflow:ellipsis}.lst table.pk td.n{text-align:right!important}
  .lst table.pk td.c-no{font-weight:700;color:var(--pri)}
  .lst table.pk td.c-no[data-a]{cursor:pointer;user-select:none}
@@ -224,6 +235,7 @@ button.ol b{font-size:14px}
  .gt .gr.done{border-left-color:#14824a}.gt .gr.wait{border-left-color:#d58f00}.gt .gr.no{border-left-color:#c22f22}
  .gt .gr:has(.tag.ok):not(.wait):not(.no){border-left-color:#14824a}.gt .gr:has(.tag.warn){border-left-color:#d58f00}.gt .gr:has(.tag.bad):not(.done){border-left-color:#c22f22}
  .gt .gr[hidden]{display:none!important}
+ #dlt2 .gr input,#dlt2 .gr select{width:100%;min-width:0;min-height:36px;padding:5px 8px;font-size:14px}#dlt2 .gr .s{min-height:36px;padding:0}
  .gt .gr>*{min-width:0;overflow:hidden;text-overflow:ellipsis}
  .gt .gr .acts{display:flex;gap:5px;align-items:center;overflow:visible}
  .gt .gr .vs{font-size:14px}
@@ -318,7 +330,7 @@ button.ol b{font-size:14px}
 </style>
 </head>
 <body>
-<header><span style="display:flex;align-items:center;gap:10px"><button class="s" id="bHome" hidden>🏠 Home</button><b class="gohome" id="goHome">Fu Sheng Store</b></span><span id="tools"><span id="state" role="status"></span> <span id="who"></span> <button class="s" id="bSync" hidden>Refresh</button> <button class="s" id="bUsers" hidden>Users</button> <button class="s" id="bBackup" hidden>Backup</button> <button class="s" id="bRestore" hidden>Restore</button> <button class="s" id="bOut" hidden>Sign out</button><input type="file" id="fRestore" accept=".json" hidden></span></header>
+<header><span style="display:flex;align-items:center;gap:10px"><button class="s" id="bHome" hidden>🏠 Home</button><b class="gohome" id="goHome">Fu Sheng Store</b></span><span id="tools"><span id="state" role="status"></span> <span id="who"></span> <button class="s" id="bSync" hidden>Refresh</button> <button class="s" id="bUsers" hidden>Users</button> <button class="s" id="bLog" hidden>Activity</button> <button class="s" id="bBackup" hidden>Backup</button> <button class="s" id="bRestore" hidden>Restore</button> <button class="s" id="bOut" hidden>Sign out</button><input type="file" id="fRestore" accept=".json" hidden></span></header>
 <nav id="nav"></nav>
 <main id="main"></main>
 <dialog id="dlg"></dialog>
@@ -333,7 +345,7 @@ button.ol b{font-size:14px}
 
 <script>
 "use strict";
-const blank=()=>({items:{},lots:[],moves:[],orders:[],suppliers:[],pos:[],approvals:[],petty:[],pettySums:[],dos:[],access:{},seq:1,company:{name:'FU SHENG OFFSHORE SUPPLY SDN BHD',address:'LOT1890, 2ND FLOOR, JALAN MS2/1, MARINA SQUARE 2, MARINA PARKCITY,\nJALAN TEMENGGONG DATUK OYONG LAWAI JAU,\n98000 MIRI, SARAWAK'}});
+const blank=()=>({items:{},lots:[],moves:[],orders:[],suppliers:[],pos:[],approvals:[],petty:[],pettySums:[],dos:[],log:[],access:{},seq:1,company:{name:'FU SHENG OFFSHORE SUPPLY SDN BHD',address:'LOT1890, 2ND FLOOR, JALAN MS2/1, MARINA SQUARE 2, MARINA PARKCITY,\nJALAN TEMENGGONG DATUK OYONG LAWAI JAU,\n98000 MIRI, SARAWAK'}});
 let DB=blank();
 let doQ='',curDO=null;
 /* re-draw but stay at the same place in the list; a line just ticked stays visible in the To load filter */
@@ -510,8 +522,22 @@ function vHome(){
   do:`${DB.dos.filter(d=>d.status!=='delivered').length} DO to deliver<br>${DB.dos.filter(d=>d.status==='delivered').length} delivered`,
   stock:`${new Set(lots.map(l=>l.k)).size} items in stock<br>${exp} lot${exp===1?'':'s'} expiring within 30 days`};
  const col={pack:'#0b5a78',do:'#b5481f',po:'#8a6420',acc:'#2d7a3e',stock:'#8a2b7a'};
- $('#main').innerHTML=`<div class="home">${TABS.filter(t=>tabOk(t[0])).map(([k,n,i])=>`<button class="big" data-t="${k}" style="--zc:${col[k]}"><span aria-hidden="true">${i}</span>${n}<small>${info[k]}</small></button>`).join('')}</div>`;
+ /* what needs attention today */
+ const td=today(),att=[];
+ const expd=lots.filter(l=>l.expiry&&l.expiry<td).length,soon7=lots.filter(l=>l.expiry&&l.expiry>=td&&days(l.expiry)<=7).length,soon30=lots.filter(l=>l.expiry&&days(l.expiry)>7&&days(l.expiry)<=30).length;
+ const P0=plan(),shortN=open.flatMap(o=>o.lines.filter(l=>packedQty(l)<l.qty&&(P0[l.id]?.toOrder||0)>0)).length;
+ const lateO=open.filter(o=>o.deliver&&o.deliver<=new Date(Date.now()+2*864e5).toISOString().slice(0,10)&&o.lines.some(l=>packedQty(l)<l.qty)).length;
+ const latePO=DB.pos.filter(p=>!p.closed&&p.needBy&&p.needBy<td&&p.lines.some(l=>poOutstanding(l)>0)).length;
+ const notDel=DB.dos.filter(d=>d.status!=='delivered').length;
+ if(tabOk('stock')){if(expd)att.push(['bad',`${expd} stock lot${expd===1?'':'s'} expired`,()=>{tab='stock';stockF='exp';stockQ='';render()}]);if(soon7)att.push(['warn',`${soon7} lot${soon7===1?'':'s'} expiring within 7 days`,()=>{tab='stock';stockF='soon7';stockQ='';render()}]);if(soon30)att.push(['info',`${soon30} lot${soon30===1?'':'s'} expiring within 30 days`,()=>{tab='stock';stockF='soon30';stockQ='';render()}])}
+ if(tabOk('pack')){if(lateO)att.push(['bad',`${lateO} order${lateO===1?'':'s'} to deliver within 2 days and not fully packed`,()=>{tab='pack';curOrder=null;render()}]);if(shortN)att.push(['warn',`${shortN} order line${shortN===1?'':'s'} short of stock and not ordered yet`,()=>{tab='pack';curOrder=null;render()}])}
+ if(tabOk('po')&&latePO)att.push(['bad',`${latePO} PO${latePO===1?'':'s'} past the required delivery date`,()=>{tab='po';render()}]);
+ if(tabOk('do')&&notDel)att.push(['info',`${notDel} DO not yet delivered`,()=>{tab='do';render()}]);
+ if(tabOk('acc')&&apN)att.push(['info',`${apN} pending approval${apN===1?'':'s'}`,()=>{tab='acc';render()}]);
+ const attHtml=`<div class="card att"><h2>Needs attention today</h2>${att.length?att.map(([c,t],i)=>`<button class="att-i ${c}" data-i="${i}"><span class="dot"></span>${esc(t)}<span class="go">›</span></button>`).join(''):'<p class="ok-line">✔ Nothing urgent. All clear.</p>'}</div>`;
+ $('#main').innerHTML=attHtml+`<div class="home">${TABS.filter(t=>tabOk(t[0])).map(([k,n,i])=>`<button class="big" data-t="${k}" style="--zc:${col[k]}"><span aria-hidden="true">${i}</span>${n}<small>${info[k]}</small></button>`).join('')}</div>`;
  $$('#main .home button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();setTimeout(pull,0)});
+ $$('#main .att-i').forEach(b=>b.onclick=att[+b.dataset.i][2]);
 }
 function render(){
  ensureNos();migrateNos();
@@ -534,6 +560,12 @@ const qText=a=>esc(a.filter(Boolean).join(' ').toUpperCase());
 const sqz=t=>String(t).toUpperCase().replace(/[^A-Z0-9\u00C0-\uFFFF]/g,'');
 const wordsIn=(text,q)=>{const T=String(text).toUpperCase(),S=sqz(T);return q.trim().toUpperCase().split(/\s+/).filter(Boolean).every(w=>T.includes(w)||(sqz(w)&&S.includes(sqz(w))))};
 const hit=(el,q)=>wordsIn(el.dataset.q||'',q);
+/* packing list search: exact first. Step 1: each word starts a word of the item name, or is the line number or a barcode. Step 2, only if nothing matched: also the PO number, category and zone. Step 3, only if still nothing: anywhere in the text. */
+const nz=t=>' '+String(t).toUpperCase().replace(/[^A-Z0-9\u00C0-\uFFFF]+/g,' ').trim()+' ';
+function strictHit(el,q,more){const d=el.dataset;return q.trim().toUpperCase().split(/\s+/).filter(Boolean).every(w=>{
+ if(/^\d+\.?$/.test(w)){const n=w.replace('.','');return d.no===n||(n.length>=6&&(d.b||'').includes(n))}
+ const k=nz(w).trim();if(!k)return true;
+ return(d.n||'').includes(' '+k)||(w.length>=4&&(d.b||'').includes(w))||(more&&(d.o||'').includes(' '+k))})}
 const searchBox=(label,value)=>`<input type="search" id="find" placeholder="🔍 ${label}" aria-label="${label}" value="${esc(value)}" autocomplete="off">`;
 const NOHIT='<p id="nohit" hidden><b>Nothing matches your search</b></p>';
 function wireSearch(set,apply){const i=$('#find');if(!i)return;i.oninput=()=>{set(i.value);apply()};apply()}
@@ -679,9 +711,11 @@ function vPack(){
    const named=isMatched(l),line=(w,a)=>`${w} ${named?esc(iname(a.k||l.k))+' ':''}${DB.items[a.k||l.k]?.packs?.length?esc(fmtQ(a.k||l.k,a.qty)):fq(a.qty)+(named?' '+esc(iunit(a.k||l.k)):'')} · ${a.expiry?'exp '+dmy(a.expiry):'no expiry'}${a.held?' · 🔒 held for this list':''}`;
    const lots=[...l.picks.map(a=>line('✔',a)),...(o.closed?[]:p.alloc.map(a=>line('Take',a)))].join(' | ');
    const chosen=named?partsOf(l).map(x=>`↪ ${esc(iname(x.k))}: ${fq(x.qty)} ${esc(l.unit)}${aliasOf(ownKey(l))?.k===x.k?' ⭐ remembered':''}`).join(' | '):'';
-   const btn=o.closed?'':[pk<l.qty&&p.avail>0?`<button class="s p" data-a="pick" data-id="${l.id}">Pick</button>`:'',pk?`<button class="s" data-a="undo" data-id="${l.id}">Undo pick</button>`:'',].join(' ');
-   /* the match buttons sit beside the item name on a computer and with the other buttons on a phone */
-   const match=o.closed||!can('pack.pick')?'':`<button class="s" data-a="link" data-id="${l.id}">Match stock</button>${named?` <button class="s d" data-a="unmatch" data-id="${l.id}">Undo match</button>`:''}`;
+   const canPick=pk<l.qty&&p.avail>0,mine=o.closed||!can('pack.pick');
+   const sec=[pk&&canPick?`<button class="s" data-a="undo" data-id="${l.id}">Undo pick</button>`:'',mine?'':`<button class="s" data-a="link" data-id="${l.id}">Match stock</button>`,mine||!isMatched(l)?'':`<button class="s d" data-a="unmatch" data-id="${l.id}">Undo match</button>`,mine?'':`<button class="s rmbc" data-a="bc" data-id="${l.id}">▮ Barcode</button>`].filter(Boolean);
+   const mainB=o.closed?'':canPick?`<button class="s p" data-a="pick" data-id="${l.id}">Pick</button>`:pk?`<button class="s" data-a="undo" data-id="${l.id}">Undo pick</button>`:'';
+   const btn=mainB,match='';
+   const moreB=()=>sec.length?` <details class="rm"><summary title="More actions" aria-label="More actions">⋯</summary><div class="rmp">${sec.join('')}<div class="rmpo">${poTags}</div></div></details>`:'';
    const pos=linePOs(o,l,P[l.id]),poTags=pos.map(x=>{const t=`🛒 ${esc(x.no)}`,c=`pochip ${x.over?'over':x.wait?'wait':''}`;return can('po.view')?`<button class="${c}" data-a="gopo" data-id="${x.id}">${t}</button>`:`<span class="${c}">${t}</span>`}).join(' ');
    const bxs=(o.boxes||[]).map(b=>({b,q:b.items.filter(i=>i.lid===l.id).reduce((t,i)=>t+i.qty,0)})).filter(x=>x.q>0),
     boxTag=bxs.length?`<div class="lot">📦 ${bxs.map(x=>`Box ${x.b.n}: ${fq(x.q)} ${esc(l.unit)}${x.b.loaded?' ✔ loaded':''}`).join(' · ')}</div>`:'',
@@ -689,9 +723,9 @@ function vPack(){
     bcTxt=`▮ ${bcs.length?esc(bcs[0])+(bcs.length>1?' +'+(bcs.length-1):''):'Add barcode'}`,
     bcChip=o.closed||!can('pack.pick')?(bcs.length?`<span class="pochip bc">${bcTxt}</span>`:''):`<button class="pochip bc" data-a="bc" data-id="${l.id}" title="Scan to link a barcode to this item">${bcTxt}</button>`;
    const det=[chosen,lots,boxTag.replace(/<\/?div[^>]*>/g,'')].filter(Boolean).join(' | ');
-   rows+=`<tr data-q="${qText([l.no+'.',l.name,l.cat,zName(zn),...pos.map(x=>x.no),...(named?partsOf(l).map(x=>iname(x.k)):[]),...(DB.items[l.k]?.barcodes||[])])}"><td class="c-no ${ld?'ldn':''}" ${can('pack.pick')?`data-a="ld" data-id="${l.id}" role="button" tabindex="0"`:''} title="${ld?'Loaded'+(l.ld&&l.ldBy?' by '+esc(l.ldBy):''):part?'Part loaded':'Not loaded yet. Tap to tick when loaded'}"><span class="lk">${ld?'✔':part?'◐':'☐'}</span> ${esc(l.no)}</td><td class="c-nm" title="${esc(l.name)}">${esc(l.name)}</td><td class="n c-or">${fq(l.qty)} ${esc(l.unit)}</td><td class="n c-st">${o.closed?'–':fq(p.avail)}</td><td class="n c-pk">${fq(pk)}</td><td class="c-po">${poTags||'<span class="mut">–</span>'}</td><td class="c-bc">${bcChip||'<span class="mut">–</span>'}</td><td class="c-sd">${st}</td><td class="c-ac">${btn}${match?' '+match:''}</td><td class="c-dt" title="${det.replace(/<br>/g,' | ').replace(/"/g,'&quot;')}">${det.replace(/<br>/g,' | ')}</td></tr>`});
+   rows+=`<tr data-no="${esc(String(l.no))}" data-n="${esc(nz([l.name,...(named?partsOf(l).map(x=>iname(x.k)):[])].join(' ')))}" data-b="${esc((DB.items[l.k]?.barcodes||[]).join(' ').toUpperCase())}" data-o="${esc(nz([l.cat,zName(zn),...pos.map(x=>x.no)].filter(Boolean).join(' ')))}" data-q="${qText([l.no+'.',l.name,l.cat,zName(zn),...pos.map(x=>x.no),...(named?partsOf(l).map(x=>iname(x.k)):[]),...(DB.items[l.k]?.barcodes||[])])}"><td class="c-no ${ld?'ldn':''}" ${can('pack.pick')?`data-a="ld" data-id="${l.id}" role="button" tabindex="0"`:''} title="${ld?'Loaded'+(l.ld&&l.ldBy?' by '+esc(l.ldBy):''):part?'Part loaded':'Not loaded yet. Tap to tick when loaded'}"><span class="lk">${ld?'✔':part?'◐':'☐'}</span> ${esc(l.no)}</td><td class="c-nm" title="${esc(l.name)}">${esc(l.name)}</td><td class="n c-or">${fq(l.qty)} ${esc(l.unit)}</td><td class="n c-st">${o.closed?'–':fq(p.avail)}</td><td class="n c-pk">${fq(pk)}</td><td class="c-po">${poTags||'<span class="mut">–</span>'}</td><td class="c-bc">${bcChip||'<span class="mut">–</span>'}</td><td class="c-sd">${st}</td><td class="c-ac">${btn}${moreB()}</td><td class="c-dt" title="${det.replace(/<br>/g,' | ').replace(/"/g,'&quot;')}">${det.replace(/<br>/g,' | ')}</td></tr>`});
   h+=`<div class="card top pkh"><div class="hd" style="margin-bottom:4px"><button class="s" data-a="back">← All orders</button><b>${esc(o.no||'')}</b><b class="vs">🚢 ${esc(o.vessel)}</b><span>${esc(o.location)} · Order ${esc(o.po||'-')} · Deliver <b>${dmy(o.deliver)||'?'}</b> · ${esc(o.port)}</span>${o.closed?'<span class="tag end">Closed</span>':''}</div>
-  <div class="row fn" style="gap:6px;margin-bottom:6px">${o.closed?`<button class="s p" data-a="reopen">Reopen order</button>`:`<button class="s p" data-a="scan">📷 Scan item</button><button class="s p" data-a="scanload">📷 Scan to load</button><button class="s p" data-a="boxpack">📦 Pack into boxes</button><button class="s p" data-a="packAll">✔ Pack all</button><button class="s p" data-a="mkpo">🛒 Order shortage</button><button class="s p" data-a="mkdo">🚚 Create DO</button><button class="s" data-a="close">Close order</button>`}<button class="s" data-a="print">🖨 Print</button><button class="s" data-a="zones">🗂 Set types</button><button class="s" data-a="labels">${(()=>{const bx=o.boxes||[];return'🏷 Box labels'+(bx.length?` (${bx.filter(x=>x.loaded).length}/${bx.length} loaded)`:'')})()}</button><button class="s" data-a="csv">Export CSV</button><button class="s" data-a="edit">Edit order</button><button class="s d" data-a="del">Delete order</button></div>
+  <div class="row fn" style="gap:6px;margin-bottom:6px">${o.closed?`<button class="s p" data-a="reopen">Reopen order</button>`:`<button class="s p" data-g="1" data-a="scan">📷 Scan item</button><button class="s p" data-g="1" data-a="packAll">✔ Pack all</button><button class="s p" data-g="1" data-a="mkpo">🛒 Order shortage</button><button class="s p" data-g="2" data-a="boxpack">📦 Pack into boxes</button><button class="s p" data-g="2" data-a="scanload">📷 Scan to load</button><button class="s p" data-g="3" data-a="mkdo">🚚 Create DO</button><button class="s" data-g="4" data-a="close">Close order</button>`}<button class="s" data-g="3" data-a="print">🖨 Print</button><button class="s" data-g="1" data-a="zones">🗂 Set types</button><button class="s" data-g="2" data-a="labels">${(()=>{const bx=o.boxes||[];return'🏷 Box labels'+(bx.length?` (${bx.filter(x=>x.loaded).length}/${bx.length} loaded)`:'')})()}</button><button class="s" data-g="3" data-a="csv">Export CSV</button><button class="s" data-g="4" data-a="edit">Edit order</button><button class="s d" data-g="4" data-a="del">Delete order</button></div>
   <div class="srow"><span class="ldprog ${n.tl?'':'full'}" title="Items loaded into the container">🚚 Loaded ${o.lines.length-n.tl}/${o.lines.length}</span><div class="chips mini">${[['all','All',''],['ready','Pick','ok'],['short','Short','bad'],['done','Packed','ok'],['tl','To load','']].map(([k,t,c])=>`<button class="${c} ${packF===k?'on':''}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div>${searchBox('Search item in this order',packLQ)}</div>${zoneBar}</div>
   <div class="card lst">${NOHIT}<table class="cards pk"><thead><tr><th>No</th><th>Item name</th><th class="n">Order</th><th class="n">Stock</th><th class="n">Packed</th><th>PO number</th><th>Barcode</th><th>Status</th><th>Action</th><th>Picked / box</th></tr></thead><tbody>${rows}</tbody></table></div>`;
  }
@@ -732,12 +766,13 @@ function vPack(){
   print:()=>printPacking(o),
   csv:()=>{const P=plan();download(`packing-${o.po.replace(/\W+/g,'-')}.csv`,csv([['No','Type','Category','Particular','Ordered','Unit','Packed','Loaded','Available','Short','Lots picked (qty@expiry)'],...o.lines.map(l=>[l.no,zName(zoneOf(l)),l.cat,l.name,l.qty,l.unit,packedQty(l),lineLoaded(o,l)?'Yes':'No',P[l.id]?.avail??'',P[l.id]?.short??'',l.picks.map(a=>`${isMatched(l)?iname(pickKey(l,a))+' ':''}${a.qty}@${a.expiry||'-'}`).join('; ')])]))},
   edit:()=>{draft=JSON.parse(JSON.stringify(o));draft.editing=o.id;draft.warn=[];render()},
-  del:async()=>{if(!await ask('Delete this order? Picked stock will be returned.'))return;if(!o.closed)o.lines.forEach(l=>unpick(o,l));else if(!await ask('This order is closed. Delete the record only (stock is NOT returned)?'))return;DB.orders=DB.orders.filter(x=>x!==o);curOrder=null;save();render()}
+  del:async()=>{if(!await ask('Delete this order? Picked stock will be returned.'))return;logA('Deleted packing list '+(o.no||''));if(!o.closed)o.lines.forEach(l=>unpick(o,l));else if(!await ask('This order is closed. Delete the record only (stock is NOT returned)?'))return;DB.orders=DB.orders.filter(x=>x!==o);curOrder=null;save();render()}
  },{manual:'pack.edit',sample:'pack.edit',close:'pack.edit',reopen:'pack.edit',edit:'pack.edit',del:'pack.edit',pick:'pack.pick',undo:'pack.pick',link:'pack.pick',unmatch:'pack.pick',scan:'pack.pick',packAll:'pack.pick',mkpo:'po.create',mkdo:'do.edit',labels:'pack.pick',scanload:'pack.pick',boxpack:'pack.pick',zones:'pack.pick',bc:'pack.pick'});
  if(!o)return wireSearch(v=>packQ=v,()=>listSearch(packQ));
  /* a category heading shows only when one of its items does */
  wireSearch(v=>packLQ=v,()=>{let n=0,cat=null,any=false,zr=null,za=false;const closeC=()=>{if(cat)cat.hidden=!any},closeZ=()=>{if(zr)zr.hidden=!za};
-  $$('table.pk tbody tr').forEach(r=>{if(r.classList.contains('zh')){closeC();cat=null;closeZ();zr=r;za=false}else if(r.classList.contains('cat')){closeC();cat=r;any=false}else{r.hidden=!hit(r,packLQ);if(!r.hidden){any=true;za=true;n++}}});closeC();closeZ();$('#nohit').hidden=!!n});
+  const rowsAll=$$('table.pk tbody tr').filter(r=>!r.classList.contains('zh')&&!r.classList.contains('cat')),lv=rowsAll.some(r=>strictHit(r,packLQ))?1:rowsAll.some(r=>strictHit(r,packLQ,1))?2:0,match=r=>lv===1?strictHit(r,packLQ):lv===2?strictHit(r,packLQ,1):hit(r,packLQ);
+  $$('table.pk tbody tr').forEach(r=>{if(r.classList.contains('zh')){closeC();cat=null;closeZ();zr=r;za=false}else if(r.classList.contains('cat')){closeC();cat=r;any=false}else{r.hidden=!match(r);if(!r.hidden){any=true;za=true;n++}}});closeC();closeZ();$('#nohit').hidden=!!n});
 }
 function unpick(o,l){l.picks.forEach(a=>{let lot=DB.lots.find(x=>x.id===a.lotId);if(!lot){lot=addLot(pickKey(l,a),0,a.expiry,'Returned');lot.id=a.lotId}lot.qty=r3(lot.qty+a.qty);move('RETURN',lot.k,a.qty,lot,o.po)});l.picks=[]}
 function pickDlg(o,id){
@@ -808,9 +843,9 @@ function vDraft(){
  const d=draft,F=[['po','PO / order no'],['location','Location'],['vessel','Vessel'],['boat','Boat-run'],['pob','POB'],['dateOrder','Date order','date'],['deliver','Date deliver','date'],['port','Port delivery']];
  $('#main').innerHTML=`<div class="row wbar"><button class="p" data-a="ok">Save order and check stock</button><button data-a="cancel">Cancel</button></div><div class="card"><h2>Check the order before saving (${d.lines.length} items)</h2><div class="grid">${F.map(([k,n,t])=>`<div><label>${n}</label><input data-h="${k}" type="${t||'text'}" value="${esc(d[k])}"></div>`).join('')}</div></div>
  ${d.warn.length?`<div class="card warn"><b>These lines were not read as items. Compare with the form and add any that are missing:</b><br>${d.warn.map(esc).join('<br>')}</div>`:''}
- <div class="card scroll"><table><thead><tr><th>No</th><th>Category</th><th>Particular</th><th>Qty</th><th>Unit</th><th>Type</th><th></th></tr></thead><tbody>${d.lines.map((l,i)=>`<tr data-i="${i}">${[['no',55],['cat',110],['name',230],['qty',80],['unit',65]].map(([k,w])=>`<td><input data-f="${k}" style="min-width:${w}px" value="${esc(l[k])}" ${k==='qty'?'inputmode="decimal"':''} ${l.picks?.length&&(k==='name'||k==='unit')?'disabled':''}></td>`).join('')}<td><select data-f="zone" style="min-width:120px" aria-label="Storage type"><option value="">Auto → ${zName(zoneAuto(l))}</option>${ZONES.map(z=>`<option value="${z[0]}" ${l.zone===z[0]?'selected':''}>${z[2]} ${z[1]}</option>`).join('')}</select></td><td><button class="s d" data-a="rm" data-id="${i}" ${l.picks?.length?'disabled':''}>✕</button></td></tr>`).join('')}</tbody></table><p><button data-a="add">+ Add row</button></p></div>`;
+ <div class="card lst"><div class="gt" id="dlt2" style="--c:54px 125px minmax(220px,1fr) 84px 76px 160px 40px;--mw:800px"><div class="gh"><span>No</span><span>Category</span><span>Particular</span><span>Qty</span><span>Unit</span><span>Type</span><span></span></div>${d.lines.map((l,i)=>`<div class="gr" data-i="${i}">${['no','cat','name','qty','unit'].map(k=>`<input data-f="${k}" aria-label="${k}" value="${esc(l[k])}" ${k==='qty'?'inputmode="decimal"':''} ${l.picks?.length&&(k==='name'||k==='unit')?'disabled':''}>`).join('')}<select data-f="zone" aria-label="Storage type"><option value="">Auto → ${zName(zoneAuto(l))}</option>${ZONES.map(z=>`<option value="${z[0]}" ${l.zone===z[0]?'selected':''}>${z[2]} ${z[1]}</option>`).join('')}</select><button class="s d" data-a="rm" data-id="${i}" aria-label="Remove row" ${l.picks?.length?'disabled':''}>✕</button></div>`).join('')}</div><p><button data-a="add">+ Add row</button></p></div>`;
  $$('[data-h]').forEach(e=>e.oninput=()=>d[e.dataset.h]=e.value);
- $$('[data-f]').forEach(e=>e.oninput=()=>d.lines[e.closest('tr').dataset.i][e.dataset.f]=e.value);
+ $$('[data-f]').forEach(e=>e.oninput=()=>d.lines[e.closest('[data-i]').dataset.i][e.dataset.f]=e.value);
  bind({
   rm:i=>{d.lines.splice(+i,1);render()},
   add:()=>{const last=d.lines.at(-1);d.lines.push({no:(+last?.no||0)+1,cat:last?.cat||'',name:'',qty:'',unit:'KG'});render()},
@@ -836,7 +871,7 @@ function vDraft(){
     else if(a&&parts?.length===1&&parts[0].k===a.k&&parts[0].qty===prev.qty)parts=[{...parts[0],qty}];
     return{id:l.id||uid(),no:l.no,cat:String(l.cat||'').trim(),name,qty,unit,k,...(zValid(l.zone)&&{zone:l.zone}),...(parts&&{parts}),...(prev?.ld&&{ld:true,ldBy:prev.ldBy,ldAt:prev.ldAt}),picks:l.picks||[]}});
    o.lines.forEach(l=>{if(l.zone&&l.zone!=='special'&&DB.items[l.k])DB.items[l.k].zone=l.zone});
-   if(old)DB.orders[DB.orders.indexOf(old)]=o;else DB.orders.push(o);
+   if(old)DB.orders[DB.orders.indexOf(old)]=o;else DB.orders.push(o);logA((old?'Edited packing list ':'Created packing list ')+(o.no||'')+(o.vessel?' · '+o.vessel:''));
    curOrder=o.id;draft=null;save();render();if(auto)toast(`${auto} item${auto>1?'s':''} matched to stock by remembered name`)}
  });
 }
@@ -1026,7 +1061,7 @@ function poDlg(order){
    (g[s]=g[s]||[]).push({id:uid(),k,name:iname(k),unit:iunit(k),qty:q,price:t.querySelector('.pr').value===''?null:+t.querySelector('.pr').value,received:0})}
   if(!Object.keys(g).length)return poError('Enter at least one quantity',$('#dlg .q'));
   for(const[s,lines] of Object.entries(g)){DB.seq++;const no=nextNo('FSPO',DB.pos.map(x=>x.no));
-   DB.pos.push({id:uid(),no,date:today(),supplierId:s,needBy:$('#needBy').value,ref:order?.po||'',orderId:order?.id||'',forStock:order?$('#forWho').value==='stock':true,vessel:order?.vessel||'',port:order?.port||'',remarks:$('#rem').value.trim(),lines,closed:false});
+   logA('Created PO '+no);DB.pos.push({id:uid(),no,date:today(),supplierId:s,needBy:$('#needBy').value,ref:order?.po||'',orderId:order?.id||'',forStock:order?$('#forWho').value==='stock':true,vessel:order?.vessel||'',port:order?.port||'',remarks:$('#rem').value.trim(),lines,closed:false});
    lines.forEach(l=>DB.items[l.k].supplierId=s)}
   save();closeModal();tab='po';curPO=null;poView='';render();toast(`${Object.keys(g).length} PO created`)};
 }
@@ -1157,14 +1192,14 @@ function vDO(){
   return wireSearch(v=>doQ=v,()=>listSearch(doQ));
  }
  const info=[['Date',dmy(d.date)],['Vessel / deliver to',d.vessel||d.deliverTo],['Location',[d.location,d.port].filter(Boolean).join(' · ')],['Packing list',d.plNo],['Order no / client PO',d.po],['Vehicle no',d.vehicle],['Driver',d.driver],['Remarks',d.remarks]].filter(x=>x[1]);
- $('#main').innerHTML=`<div class="top"><div class="card pkh"><div class="row fn" style="gap:6px;margin-bottom:6px"><button class="s p" data-a="print">🖨 Print DO</button><button class="s p" data-a="${d.status==='delivered'?'undeliver':'deliver'}">${d.status==='delivered'?'↩ Back to “to deliver”':'✔ Mark delivered'}</button><button class="s" data-a="edit">✎ Edit</button><button class="s" data-a="exp">Export CSV</button><button class="s d" data-a="del">Delete</button></div>
+ $('#main').innerHTML=`<div class="top"><div class="card pkh"><div class="row fn" style="gap:6px;margin-bottom:6px"><button class="s p" data-a="print">🖨 Print DO</button><button class="s" data-a="photo">📷 Signed copy${d.photo?' ✔':''}</button><button class="s p" data-a="${d.status==='delivered'?'undeliver':'deliver'}">${d.status==='delivered'?'↩ Back to “to deliver”':'✔ Mark delivered'}</button><button class="s" data-a="edit">✎ Edit</button><button class="s" data-a="exp">Export CSV</button><button class="s d" data-a="del">Delete</button></div>
  <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button class="s" data-a="back">← All DO</button><b>${esc(d.no)}</b> ${d.status==='delivered'?`<span class="tag ok">✔ Delivered ${dmy(d.recvDate)}${d.recvBy?' · received by '+esc(d.recvBy):''}</span>`:'<span class="tag warn">To deliver</span>'}</div>
  <div class="doinfo">${info.map(([k,v])=>`<span><small>${k}</small><b>${esc(v)}</b></span>`).join('')}</div></div></div>
  <div class="card lst"><div class="gt" style="--c:50px minmax(300px,2fr) 170px 90px 70px 150px;--mw:900px"><div class="gh"><span>No</span><span>Item name</span><span>Packaging</span><span class="n">Qty</span><span>Unit</span><span>Expiry</span></div>${d.lines.map((l,i)=>`<div class="gr"><span class="c-no"><b>${i+1}</b></span><span class="c-nm" style="white-space:normal;overflow:visible" title="${esc(l.name)}"><b>${esc(l.name)}</b>${l.orig?` <i class="mut">(replaces ${esc(l.orig)})</i>`:''}</span><span>${esc(doQty(l).pack)}</span><span class="n">${fq(doQty(l).qty)}</span><span>${esc(doQty(l).unit)}</span><span>${esc(l.expiry||'')}</span></div>`).join('')}</div></div>`;
  bind({back:()=>{curDO=null;render()},print:()=>printDO(d),edit:()=>doDlg(d.id),exp:()=>download(`${d.no.replace(/\//g,'-')}.csv`,csv([['DO no',d.no],['Date',dmy(d.date)],['Vessel',d.vessel||d.deliverTo||''],['Packing list',d.plNo||''],['Order no',d.po||''],['Location',d.location||''],['Vehicle',d.vehicle||''],['Driver',d.driver||''],[],['No','Item name','Packaging','Qty','Unit','Expiry'],...d.lines.map((l,i)=>{const q=doQty(l);return[i+1,l.name+(l.orig?` (replaces ${l.orig})`:''),q.pack,q.qty,q.unit,l.expiry||'']})])),
-  deliver:()=>doDeliverDlg(d),undeliver:()=>{d.status='open';delete d.recvBy;delete d.recvDate;save();render()},
-  del:async()=>{if(!await ask(`Delete ${d.no}?`))return;DB.dos=DB.dos.filter(x=>x.id!==d.id);curDO=null;save();render()}},
-  {print:'do.view',exp:'do.view',back:'do.view',deliver:'do.edit',undeliver:'do.edit',edit:'do.edit',del:'do.edit'});
+  photo:()=>doPhoto(d),deliver:()=>doDeliverDlg(d),undeliver:()=>{logA('Reopened '+d.no);d.status='open';delete d.recvBy;delete d.recvDate;save();render()},
+  del:async()=>{if(!await ask(`Delete ${d.no}?`))return;logA('Deleted DO '+d.no);DB.dos=DB.dos.filter(x=>x.id!==d.id);curDO=null;save();render()}},
+  {print:'do.view',exp:'do.view',back:'do.view',photo:'do.edit',deliver:'do.edit',undeliver:'do.edit',edit:'do.edit',del:'do.edit'});
 }
 function doPickPL(){
  const L=[...DB.orders].sort((a,b)=>(a.closed?1:0)-(b.closed?1:0)||String(b.no).localeCompare(String(a.no)));
@@ -1204,12 +1239,23 @@ function doDlg(id,order,mode){
   const bad=lines.find(l=>!l.name||!(l.qty>0));if(bad)return formError(bad.name?`Enter the quantity for ${bad.name}`:'A line has no item name');
   const v={date:$('#ddate').value,vessel:$('#dves').value.trim(),deliverTo:$('#dto').value.trim(),plNo:$('#dpl').value.trim(),po:$('#dpo').value.trim(),location:$('#dloc').value.trim(),port:$('#dport').value.trim(),vehicle:$('#dveh').value.trim(),driver:$('#ddrv').value.trim(),remarks:$('#drem').value.trim(),lines:lines.map((l,i)=>({id:uid(),no:i+1,...l}))};
   if(old){const cur=DB.dos.find(y=>y.id===id);if(!cur)return formError('This DO was removed on another device');Object.assign(cur,v);curDO=id}
-  else{DB.seq++;const n={id:uid(),no:nextNo('FSDO',DB.dos.map(y=>y.no),v.date),orderId:x.orderId||'',status:'open',...v,by:me(),created:new Date().toISOString()};DB.dos.push(n);curDO=n.id}
+  else{DB.seq++;const n={id:uid(),no:nextNo('FSDO',DB.dos.map(y=>y.no),v.date),orderId:x.orderId||'',status:'open',...v,by:me(),created:new Date().toISOString()};DB.dos.push(n);curDO=n.id;logA('Created DO '+n.no)}
   save();closeModal();tab='do';render();toast('Saved')};
+}
+async function shrinkPhoto(file){
+ const url=URL.createObjectURL(file);
+ try{const img=new Image();img.src=url;await img.decode();const k=Math.min(1,1000/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}finally{URL.revokeObjectURL(url)}
+}
+function doPhoto(d){
+ modal(`<h2>Signed copy of ${esc(d.no)}</h2>${d.photo?`<img class="rcpt big" src="${d.photo}" alt="Signed delivery order" style="max-width:100%">`:'<p>No photo yet. Take a photo of the DO signed by the customer.</p>'}<p class="row"><button class="p" id="phNew">${d.photo?'Replace photo':'📷 Take / choose photo'}</button>${d.photo?'<button id="phDel">Remove</button>':''}<button data-x>Close</button></p><input type="file" id="phF" accept="image/*" hidden>`);
+ $('#phNew').onclick=()=>$('#phF').click();
+ $('#phF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{d.photo=await shrinkPhoto(f);logA('Added signed copy to '+d.no);save();closeModal();render();toast('Signed copy saved')}catch(x){tell('Could not read that photo.')}};
+ if(d.photo)$('#phDel').onclick=async()=>{if(await ask('Remove the signed copy?')){delete d.photo;logA('Removed signed copy from '+d.no);save();closeModal();render()}};
 }
 function doDeliverDlg(d){
  modal(`<h2>Mark ${esc(d.no)} delivered</h2><label for="rdate">Date delivered</label><input type="date" id="rdate" value="${today()}"><label for="rby">Received by (name)</label><input id="rby" autocomplete="off"><p class="row"><button class="p" id="rOk">Save</button><button data-x>Cancel</button></p>`);
- $('#rOk').onclick=()=>{d.status='delivered';d.recvDate=$('#rdate').value||today();d.recvBy=$('#rby').value.trim();save();closeModal();render()};
+ $('#rOk').onclick=()=>{d.status='delivered';d.recvDate=$('#rdate').value||today();d.recvBy=$('#rby').value.trim();logA('Marked '+d.no+' delivered');save();closeModal();render()};
 }
 function printDO(d){
  doPrint(head('DELIVERY ORDER')+`<table style="margin-bottom:8px"><tr><td>Deliver to: <b>${esc(d.vessel||d.deliverTo||'')}</b><br>${esc(d.location||'')} ${esc(d.port||'')}<br>Order no: ${esc(d.po||'')}</td><td>DO no: <b>${esc(d.no)}</b><br>Date: ${dmy(d.date)}<br>Packing list: ${esc(d.plNo||'')}${d.vehicle||d.driver?`<br>Vehicle: ${esc(d.vehicle||'')} &nbsp; Driver: ${esc(d.driver||'')}`:''}</td></tr></table><table><thead><tr><th>No</th><th style="width:48%">Particular</th><th>Packaging</th><th>Qty</th><th>Unit</th><th>Expiry</th></tr></thead><tbody>${d.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.name)}${l.orig?` <i>(replaces ${esc(l.orig)})</i>`:''}</td><td>${esc(doQty(l).pack)}</td><td class="n">${fq(doQty(l).qty)}</td><td>${esc(doQty(l).unit)}</td><td>${esc(l.expiry||'')}</td></tr>`).join('')}</tbody></table>${d.remarks?`<p>Remarks: ${esc(d.remarks)}</p>`:''}<p style="font-size:11px">Goods received in good order and condition.</p>`,['Prepared by','Delivered by (driver)','Received by (name, sign & company chop)']);
@@ -1509,17 +1555,28 @@ function linkBarcode(k,c){const other=byBarcode(c);if(other===k)return true;if(o
 /* ---------- Stock balance ---------- */
 function vStock(){
  $('#main').innerHTML=`<div class="top"><div class="card"><div class="row"><div class="g"><label>Search name or barcode</label><input id="sq" type="search" placeholder="🔍 Type name or barcode" autocomplete="off" value="${esc(stockQ)}"></div><div class="g"><label>Show</label><select id="sf">${[['all','All items in stock'],['exp','Expired'],['soon7','Expiring within 7 days'],['soon30','Expiring within 30 days'],['zero','Zero stock']].map(([v,n])=>`<option value="${v}" ${v===stockF?'selected':''}>${n}</option>`).join('')}</select></div></div>
- <div class="row fn" style="gap:6px"><button class="s p" data-a="add">➕ Add stock</button><button class="s p" data-a="scan">📷 Scan</button><button class="s" data-a="moves">🕘 Latest movements</button><button class="s" data-a="uomall">⚖ Set units for all items</button><button class="s" data-a="imp">Import stock CSV</button><button class="s" data-a="tpl">CSV template</button><button class="s" data-a="exp">Export balance</button><button class="s" data-a="hist">Export movements</button></div><input type="file" id="fcsv" accept=".csv" hidden></div></div><div class="lst"><div class="card" id="slist"></div></div>`;
+ <div class="row fn" style="gap:6px"><button class="s p" data-a="add">➕ Add stock</button><button class="s p" data-a="scan">📷 Scan</button><button class="s p" data-a="take">📝 Stock take</button><button class="s" data-a="moves">🕘 Latest movements</button><button class="s" data-a="uomall">⚖ Set units for all items</button><button class="s" data-a="imp">Import stock CSV</button><button class="s" data-a="tpl">CSV template</button><button class="s" data-a="exp">Export balance</button><button class="s" data-a="hist">Export movements</button></div><input type="file" id="fcsv" accept=".csv" hidden></div></div><div class="lst"><div class="card" id="slist"></div></div>`;
  $('#sq').oninput=e=>{stockQ=e.target.value;stockList()};
  $('#sf').onchange=e=>{stockF=e.target.value;stockList()};
  $('#fcsv').onchange=e=>importCSV(e.target.files[0]);
- bind({add:()=>addStockDlg(),uomall:()=>uomAllDlg(),imp:()=>$('#fcsv').click(),
+ bind({take:()=>stockTakeDlg(),add:()=>addStockDlg(),uomall:()=>uomAllDlg(),imp:()=>$('#fcsv').click(),
   tpl:()=>download('opening-stock-template.csv',csv([['name','unit','qty','expiry (DD/MM/YYYY)','barcode','batch'],['CABBAGE ROUND','KG',25,'10/12/2026','','']])),
   moves:()=>modal(`<h2>Latest movements</h2><div class="scroll"><table><tr><th>When</th><th>Type</th><th>Item</th><th class="n">Qty</th><th>Expiry</th><th>Reference</th><th>By</th></tr>${DB.moves.slice(-25).reverse().map(m=>`<tr><td>${new Date(m.ts).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'})}</td><td>${m.type}</td><td>${esc(iname(m.k))}</td><td class="n">${m.qty>0?'+':''}${fq(m.qty)}</td><td>${dmy(m.expiry)}</td><td>${esc(m.ref)}</td><td>${esc(m.by)}</td></tr>`).join('')||'<tr><td>No movements yet</td></tr>'}</table></div><p class="row"><button data-x>Close</button></p>`),
   scan:()=>scan(c=>{const k=byBarcode(c);if(k){stockQ=c;stockF='all';render()}else addStockDlg('',c)}),
   exp:()=>download(`stock-${today()}.csv`,csv([['Item','Unit','Qty','Expiry','Received','Batch','Reference','Barcodes'],...DB.lots.filter(l=>l.qty>0).sort((a,b)=>iname(a.k).localeCompare(iname(b.k))||fefo(a,b)).map(l=>[iname(l.k),iunit(l.k),l.qty,dmy(l.expiry),dmy(l.received),l.batch,l.ref,DB.items[l.k].barcodes.join(' ')])])),
-  hist:()=>download(`movements-${today()}.csv`,csv([['Time','Type','Item','Unit','Qty','Expiry','Reference','By'],...DB.moves.map(m=>[m.ts,m.type,iname(m.k),iunit(m.k),m.qty,dmy(m.expiry),m.ref,m.by])]))},{add:'stock.edit',uomall:'stock.edit',imp:'stock.edit',tpl:'stock.edit'});
+  hist:()=>download(`movements-${today()}.csv`,csv([['Time','Type','Item','Unit','Qty','Expiry','Reference','By'],...DB.moves.map(m=>[m.ts,m.type,iname(m.k),iunit(m.k),m.qty,dmy(m.expiry),m.ref,m.by])]))},{take:'stock.edit',add:'stock.edit',uomall:'stock.edit',imp:'stock.edit',tpl:'stock.edit'});
  stockList();
+}
+function stockTakeDlg(){
+ const ks=Object.keys(DB.items).filter(k=>!DB.items[k].packOf).sort((a,b)=>iname(a).localeCompare(iname(b)));
+ const sys=k=>r3(lotsOf(k).reduce((s,l)=>s+l.qty,0));
+ modal(`<h2>Stock take</h2><p>Type the quantity you counted (in ${'the item unit'}). Leave blank to skip an item. Only items that differ are adjusted.</p><input id="stq" type="search" placeholder="🔍 Filter items" autocomplete="off"><div class="scroll" style="max-height:55vh"><table><tr><th>Item</th><th class="n">System</th><th class="n">Counted</th></tr>${ks.map(k=>`<tr data-k="${esc(k)}" data-n="${esc(iname(k).toLowerCase())}"><td>${esc(iname(k))}</td><td class="n">${fq(sys(k))} ${esc(iunit(k))}</td><td class="n"><input type="number" step="any" min="0" inputmode="decimal" style="width:90px" data-c="${esc(k)}"></td></tr>`).join('')}</table></div><p class="row"><button class="p" id="stOk">Apply differences</button><button data-x>Cancel</button></p>`);
+ $('#stq').oninput=e=>{const q=e.target.value.toLowerCase().trim();$$('#dlg tr[data-k]').forEach(r=>r.hidden=!!q&&!q.split(/\s+/).every(w=>r.dataset.n.includes(w)))};
+ $('#stOk').onclick=async()=>{const ch=[];$$('#dlg [data-c]').forEach(i=>{if(i.value==='')return;const k=i.dataset.c,c=r3(i.value),d=r3(c-sys(k));if(c>=0&&d)ch.push([k,d])});
+  if(!ch.length)return toast('No differences to apply');
+  if(!await ask(`Adjust ${ch.length} item${ch.length>1?'s':''}?\n\n`+ch.slice(0,12).map(([k,d])=>`${iname(k)}: ${d>0?'+':''}${fq(d)} ${iunit(k)}`).join('\n')+(ch.length>12?`\n… and ${ch.length-12} more`:'')))return;
+  ch.forEach(([k,d])=>{if(d>0){const lot=addLot(k,d,'','Stock take');move('COUNT',k,d,lot,'Stock take')}else takeFEFO(k,-d,'','COUNT','Stock take')});
+  logA(`Stock take: ${ch.length} item${ch.length>1?'s':''} adjusted`);save();closeModal();render();toast('Stock take applied')};
 }
 const expTag=e=>{if(!e)return'<span class="tag">No expiry</span>';const d=days(e);return`<span class="tag ${d<0?'bad':d<=7?'warn':'ok'}">${dmy(e)} · ${d<0?'EXPIRED':d+' d'}</span>`};
 function stockList(){
@@ -1821,26 +1878,39 @@ addEventListener('hashchange',()=>{const r=boxFrom(location.hash);if(r&&session)
 /* ---------- Phone side menu: mirrors the page's function buttons ---------- */
 function menuItems(){
  const page=$$('#main .fn').flatMap(e=>e.tagName==='BUTTON'?[e]:[...e.querySelectorAll('input[type=file][data-label],button')]);
- page.sort((a,b)=>b.classList.contains('p')-a.classList.contains('p'));
+ page.sort((a,b)=>(+a.dataset.g||9)-(+b.dataset.g||9)||b.classList.contains('p')-a.classList.contains('p'));
  return[page,matchMedia('(max-width:700px)').matches?$$('#tools button').filter(b=>!b.hidden):[]];
 }
 const syncFab=()=>$('#fab').hidden=!menuItems().flat().length;
 new MutationObserver(syncFab).observe($('#main'),{childList:true,subtree:true});
 new MutationObserver(syncFab).observe($('#tools'),{attributes:true,subtree:true});
 $('#bHome').onclick=$('#goHome').onclick=()=>{if(session&&!draft&&!$('#dlg').open){tab='home';render()}};
+document.addEventListener('click',e=>{$$('details.rm[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
 $('#fab').onclick=()=>{
  const side=$('#side'),add=(label,cls,fn,off)=>{const b=document.createElement('button');b.textContent=label;b.className=cls;b.disabled=!!off;b.onclick=()=>{side.close();fn&&fn()};side.appendChild(b)};
  side.innerHTML='';add('✕ Close','x');
- menuItems().forEach(group=>{if(!group.length)return;if(side.children.length)side.appendChild(document.createElement('hr'));
-  group.forEach(el=>add(el.dataset.label||el.textContent,el.classList.contains('d')?'d':el.classList.contains('p')?'p':'',()=>el.click(),el.disabled))});
+ const GN={1:'Pick and pack',2:'Boxes and loading',3:'Documents',4:'Order'};
+ menuItems().forEach(group=>{if(!group.length)return;if(side.children.length)side.appendChild(document.createElement('hr'));let lastG=null;
+  group.forEach(el=>{if(el.dataset.g&&el.dataset.g!==lastG&&GN[el.dataset.g]){lastG=el.dataset.g;const h=document.createElement('div');h.className='mh';h.textContent=GN[lastG];side.appendChild(h)}add(el.dataset.label||el.textContent,el.classList.contains('d')?'d':el.classList.contains('p')?'p':'',()=>el.click(),el.disabled)})});
  side.showModal();side.scrollTop=0;
 };
 $('#side').onclick=e=>{if(e.target!==e.currentTarget)return;const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close()};
 
 /* ---------- Backup ---------- */
-$('#bBackup').onclick=()=>download(`fusheng-store-backup-${today()}.json`,JSON.stringify(DB),'application/json');
+const BK='fs_lastbackup';
+const lastBk=()=>{try{return localStorage.getItem(BK)||''}catch(e){return''}};
+function bkRemind(){if(!session||!can('backup')||bkRemind.done)return;bkRemind.done=true;const l=lastBk();if(!l||(Date.now()-new Date(l))/864e5>=7)setTimeout(()=>toast(l?'Last backup was '+Math.floor((Date.now()-new Date(l))/864e5)+' days ago. Tap Backup to save a copy.':'No backup saved on this device yet. Tap Backup to save a copy.'),1500)}
+$('#bBackup').onclick=()=>{
+ modal(`<h2>Backup</h2><p>Last backup on this device: <b>${lastBk()?new Date(lastBk()).toLocaleDateString('en-GB'):'never'}</b>. Save a copy at least once a week.</p><label for="bkp">Password for the file (recommended)</label><input id="bkp" type="password" autocomplete="new-password" placeholder="At least 10 characters, or leave empty for a plain file"><p class="row"><button class="p" id="bkOk">Save backup</button><button data-x>Cancel</button></p>`);
+ $('#bkOk').onclick=async()=>{const p=$('#bkp').value,j=JSON.stringify(DB);if(p&&p.length<10)return toast('Use at least 10 characters, or leave it empty');
+  const body=p?JSON.stringify({fsBackup:1,...await seal(j,p)}):j;download(`fusheng-store-backup-${today()}${p?'-locked':''}.json`,body,'application/json');try{localStorage.setItem(BK,new Date().toISOString())}catch(e){}closeModal();toast(p?'Locked backup saved. Keep the password safe.':'Backup saved')};
+};
 $('#bRestore').onclick=()=>$('#fRestore').click();
-$('#fRestore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d.items||!['lots','orders','pos','suppliers','moves'].every(k=>Array.isArray(d[k])))throw 0;if(!await ask('Replace ALL data on this device with this backup?'))return;const access=DB.access;DB=clean(Object.assign(blank(),d));DB.access=access;/* a restore never changes who may do what */curOrder=null;draft=null;save();render();toast('Restored')}catch(x){tell('This is not a valid backup file.')}};
+async function restoreData(d){if(!d.items||!['lots','orders','pos','suppliers','moves'].every(k=>Array.isArray(d[k])))throw 0;if(!await ask('Replace ALL data on this device with this backup?'))return;const access=DB.access;DB=clean(Object.assign(blank(),d));DB.access=access;/* a restore never changes who may do what */curOrder=null;draft=null;logA('Restored a backup');save();render();toast('Restored')}
+$('#fRestore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(x){return tell('This is not a valid backup file.')}
+ if(d&&d.fsBackup){modal(`<h2>Locked backup</h2><label for="rsp">Backup password</label><input id="rsp" type="password" autocomplete="off"><p class="row"><button class="p" id="rsOk">Open</button><button data-x>Cancel</button></p>`);
+  $('#rsOk').onclick=async()=>{let t;try{t=JSON.parse(await open_(d,$('#rsp').value))}catch(x){return toast('Wrong password, or the file is damaged')}closeModal();try{await restoreData(t)}catch(x){tell('This is not a valid backup file.')}};return}
+ try{await restoreData(d)}catch(x){tell('This is not a valid backup file.')}};
 </script>
 <script>
 "use strict";
@@ -1851,6 +1921,7 @@ $('#fRestore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if
 const BRANCH='data', API='https://api.github.com', SKEY='fsStore.session', CKEY='fsStore.cache', CODEKEY='fsStore.code', ITER=600000;
 let session=null, sha=null, base=null, pulling=false;
 function me(){return session?.id||''}
+function logA(text){DB.log=(DB.log||[]).concat([{id:uid(),ts:new Date().toISOString(),user:me(),text}]).slice(-1000)}
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 
 /* Strip characters that could inject markup from anything loaded from the repo or a backup. */
@@ -1986,6 +2057,7 @@ function merge(b,l,r){
  for(const k of new Set([...Object.keys(r.items),...Object.keys(l.items)])){const v=pick(b.items[k],l.items[k],r.items[k],true);if(v)out.items[k]=v}
  const had=new Set([...b.moves,...r.moves].map(J));
  out.moves=[...r.moves,...l.moves.filter(v=>!had.has(J(v)))].sort((x,y)=>x.ts.localeCompare(y.ts));
+ out.log=[...new Map([...(r.log||[]),...(l.log||[])].map(v=>[v.id,v])).values()].sort((x,y)=>x.ts.localeCompare(y.ts)).slice(-1000);
  out.access={};
  for(const k of new Set([...Object.keys(r.access||{}),...Object.keys(l.access||{})])){const v=pick(b.access?.[k],l.access?.[k],r.access?.[k],true);if(v)out.access[k]=v}
  out.seq=pick(b.seq,l.seq,r.seq);out.company=pick(b.company,l.company,r.company,true);
@@ -2040,7 +2112,7 @@ const hideBusy=()=>$('#busy').close();
 $('#busy').addEventListener('cancel',e=>e.preventDefault());
 
 /* ---------- screens ---------- */
-function screen(html){$('#state').textContent='';$('#nav').innerHTML='';$('#main').innerHTML=html;['bSync','bUsers','bBackup','bRestore','bOut','bHome'].forEach(i=>$('#'+i).hidden=true);$('#who').textContent=''}
+function screen(html){$('#state').textContent='';$('#nav').innerHTML='';$('#main').innerHTML=html;['bSync','bUsers','bLog','bBackup','bRestore','bOut','bHome'].forEach(i=>$('#'+i).hidden=true);$('#who').textContent=''}
 const field=(id,label,type='text',val='',attr='')=>`<label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(val)}" autocomplete="${type==='password'?'off':'on'}" autocapitalize="none" spellcheck="false" ${attr}>`;
 const val=id=>$('#'+id).value.trim();
 /* Passwords: the repository is public, so the password is the only lock. Long, with letters and a number or symbol. */
@@ -2117,7 +2189,7 @@ function loginScreen(cfg){
 }
 async function start(){
  $('#who').textContent=session.id;['bSync','bBackup','bOut'].forEach(i=>$('#'+i).hidden=false);
- $('#bUsers').hidden=$('#bRestore').hidden=session.role!=='admin';
+ $('#bUsers').hidden=$('#bRestore').hidden=$('#bLog').hidden=session.role!=='admin';bkRemind();
  const c=store.get(CKEY);sha=null;base=null;pending=false;DB=blank();
  if(c){ /* open at once from the copy on this device, then catch up */
   DB=clean(Object.assign(blank(),c.db));sha=c.sha;pending=!!(c.pending&&c.base);base=pending?c.base:JSON.stringify(DB);
@@ -2227,6 +2299,8 @@ function usersDlg(){
  });
 }
 $('#bUsers').onclick=usersDlg;
+$('#bLog').onclick=()=>{const rows=[...(DB.log||[]).map(x=>({ts:x.ts,by:x.user,t:x.text})),...DB.moves.map(m=>({ts:m.ts,by:m.by,t:`Stock ${m.type}: ${m.qty>0?'+':''}${fq(m.qty)} ${iname(m.k)}${m.ref?' ('+m.ref+')':''}`}))].sort((a,b)=>b.ts.localeCompare(a.ts)).slice(0,300);
+ modal(`<h2>Activity log</h2><div class="scroll" style="max-height:65vh"><table><tr><th>When</th><th>Who</th><th>What</th></tr>${rows.map(r=>`<tr><td>${new Date(r.ts).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'})}</td><td>${esc(r.by||'')}</td><td>${esc(r.t)}</td></tr>`).join('')||'<tr><td colspan="3">Nothing yet</td></tr>'}</table></div><p class="row"><button data-x>Close</button></p>`)};
 
 /* sign out if the account was removed or its password was reset (checked against GitHub, not the cached page) */
 async function checkAccount(saved){
