@@ -2117,12 +2117,27 @@ async function loadUsers(){
  if(g.owner){try{return JSON.parse(dec64((await gh(repoPath(g)+'/contents/users.json')).content))}catch(e){/* rate limit or not yet found: use the published file */}}
  const r=await fetch('users.json?t='+Date.now(),{cache:'no-store'});if(r.status===404)return null;if(!r.ok)throw new Error('Cannot read users.json ('+r.status+')');return r.json();
 }
+/* users.json version 2: only anonymous password-locked entries are public. The list of IDs and roles is locked with a
+   random key (uk) that every user's own entry holds, so IDs and roles are not readable without a password. */
+async function sealRaw(text,uk){const iv=crypto.getRandomValues(new Uint8Array(12));return{iv:b64(iv),data:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},await rawKey(uk),new TextEncoder().encode(text)))}}
+async function openRaw(o,uk){return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},await rawKey(uk),unb64(o.data)))}
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+async function packUsers(cfg,uk){const us=(cfg.users||[]).map(({pin,c,...u})=>u);
+ return{v:2,owner:cfg.owner,repo:cfg.repo,e:shuffle(us.filter(u=>u.data).map(u=>({salt:u.salt,iv:u.iv,data:u.data}))),l:await sealRaw(JSON.stringify(us.map(u=>({id:u.id,role:u.role,data:u.data||''}))),uk)}}
+async function unpackUsers(f,uk){
+ if(f.v!==2)return f;let l=null;
+ if(uk){try{l=JSON.parse(await openRaw(f.l,uk))}catch(e){}}
+ const by=new Map(f.e.map(x=>[x.data,x]));
+ return{...f,users:l?l.map(x=>({id:x.id,role:x.role,...(by.get(x.data)||{data:''})})):f.e.map(x=>({...x,id:''}))};
+}
+const hasUsers=c=>!!c&&(c.v===2?c.e?.length:c.users?.length);
 async function writeUsers(cfg,token,message){
  const p=repoPath(cfg)+'/contents/users.json';let s;
  try{s=(await gh(p,token)).sha}catch(e){if(e.status!==404)throw e}
- await gh(p,token,{method:'PUT',body:{message,...WHO,content:enc64(JSON.stringify({...cfg,users:(cfg.users||[]).map(({pin,c,...u})=>u)},null,1)),...(s&&{sha:s})}});
+ const file=session?.uk?await packUsers(cfg,session.uk):{...cfg,users:(cfg.users||[]).map(({pin,c,...u})=>u)};
+ await gh(p,token,{method:'PUT',body:{message,...WHO,content:enc64(JSON.stringify(file,null,1)),...(s&&{sha:s})}});
 }
-const freshUsers=async(cfg,token)=>JSON.parse(dec64((await gh(repoPath(cfg)+'/contents/users.json',token)).content));
+const freshUsers=async(cfg,token)=>unpackUsers(JSON.parse(dec64((await gh(repoPath(cfg)+'/contents/users.json',token)).content)),cfg.uk);
 
 /* ---------- loading window ---------- */
 function showBusy(msg){$('#busyMsg').textContent=msg;const d=$('#busy');if(!d.open)d.showModal()}
@@ -2144,7 +2159,7 @@ const checkPass=(p,id)=>{const e=passErr(p,id);if(e)throw new Error(e)};
 async function guarded(btn,fn){const msg=$('#msg')||$('#umsg');btn.disabled=true;msg.textContent='Please wait…';try{await fn();msg.textContent=''}catch(e){msg.textContent=e.message;if($('#dlg').open)toast(e.message)}finally{btn.disabled=false}}
 
 /* Each user entry is the token and data key, locked with that user's password and the setup key. */
-const sealFor=async(pass,extra)=>(await seal(JSON.stringify({t:session.token,k:session.key,...extra}),pass));
+const sealFor=async(pass,extra)=>(await seal(JSON.stringify({t:session.token,k:session.key,u:session.uk,i:session.id,...extra}),pass));
 async function ensureBranch(c,token){
  try{await gh(repoPath(c)+'/git/ref/heads/'+BRANCH,token);return}catch(e){if(e.status!==404)throw e}
  const main=(await gh(repoPath(c),token)).default_branch;
@@ -2165,7 +2180,7 @@ function setupScreen(){
   let existing=null;try{existing=await freshUsers(cfg,token)}catch(x){if(x.status!==404)throw x}
   if(existing?.users?.length)throw new Error('Setup was already done. Wait a few minutes and reload the page to sign in.');
   await ensureBranch(cfg,token);
-  session={owner:cfg.owner,repo:cfg.repo,id,role:'admin',token,key:newKey()};sha=null;
+  session={owner:cfg.owner,repo:cfg.repo,id,role:'admin',token,key:newKey(),uk:newKey()};sha=null;
   let found=true;try{await remoteSha()}catch(x){if(x.status!==404)throw x;found=false}
   if(found){session=null;throw new Error('Data from an earlier setup exists and cannot be opened with a new key. See "Problems" in README.md.')}
   /* users first: if this is interrupted, signing in still works */
@@ -2191,12 +2206,19 @@ function loginScreen(cfg){
    catch(x){$('#msg').textContent='No QR code could be read from that photo.'}};
  }
  $('#lf').onsubmit=e=>{e.preventDefault();guarded($('#lGo'),async()=>{
-  const latest=await loadUsers()||cfg,u=latest.users.find(x=>x.id.toLowerCase()===val('lu').toLowerCase()),pass=$('#lp').value,fresh=val('lt');let p;
+  const latest=await loadUsers()||cfg,typed=val('lu').toLowerCase(),pass=$('#lp').value,fresh=val('lt');let p,u;
   let code='';
-  try{p=JSON.parse(await open_(u,pass))}catch(x){const sc=store.get(CODEKEY);if(sc){try{p=JSON.parse(await open_(u,secret(pass,sc)));code=sc}catch(y){}}}
+  if(latest.v===2){ /* anonymous entries: try the password on each one, then read the locked list */
+   const hits=await Promise.all(latest.e.map(async en=>{try{return{en,p:JSON.parse(await open_(en,pass))}}catch(x){return null}}));
+   for(const h of hits){if(!h||!h.p.u||String(h.p.i||'').toLowerCase()!==typed)continue;
+    const full=await unpackUsers(latest,h.p.u),m=full.users.find(x=>x.data===h.en.data&&x.id.toLowerCase()===typed);if(m){u=m;p=h.p;break}}
+  }else{
+   u=latest.users.find(x=>x.id.toLowerCase()===typed);
+   try{p=JSON.parse(await open_(u,pass))}catch(x){const sc=store.get(CODEKEY);if(sc){try{p=JSON.parse(await open_(u,secret(pass,sc)));code=sc}catch(y){}}}
+  }
   if(!p)throw new Error('Wrong ID or password. A new account can take a few minutes to appear.');
   if(fresh&&u.role!=='admin')throw new Error('Only the admin can replace the token.');
-  session={owner:latest.owner,repo:latest.repo,id:u.id,role:u.role,token:fresh||p.t,key:p.k,oldKey:p.o,code,stamp:u.data};
+  session={owner:latest.owner,repo:latest.repo,id:u.id,role:u.role,token:fresh||p.t,key:p.k,oldKey:p.o,uk:p.u,code,stamp:u.data};
   try{
    try{await readBlob(await remoteSha())}catch(x){if(!(x.status===404&&u.role==='admin'))throw x;await ensureBranch(session,session.token);sha=null;await put(JSON.stringify(blank()));store.del(CKEY)}
    if(fresh){const c=await freshUsers(session,fresh),sealed=await sealFor(pass,{o:p.o});c.users=c.users.map(x=>x.id===u.id?{id:u.id,role:u.role,...sealed}:x);await writeUsers(c,fresh,'Replace token');session.stamp=sealed.data}
@@ -2270,6 +2292,9 @@ function usersDlg(){
  ${field('un','User ID')}${field('up','New password (12+ characters)','password')}<p class="mut">${PASSHELP}</p><label for="ur">Role</label><select id="ur"><option value="user">User (you choose what they can do)</option><option value="admin">Admin (can do everything and manage users)</option></select>
  <div id="pbox"></div><p id="umsg" role="status" style="font-weight:700"></p>
  <p class="row"><button class="p" id="uSave">Save user</button><button data-x>Close</button></p>
+ <div id="encBox"></div>
+ <details><summary style="color:#b00020">⚠ Delete everything</summary><p><b>This permanently deletes all store data and all users</b> (stock, orders, delivery orders, petty cash, activity log, every login). The app returns to first-time setup. It cannot be undone. Save a backup first.</p>
+ <p><button class="s" id="xBk">💾 Save a backup file first</button></p>${field('xp','Your password','password')}${field('xt','Type DELETE ALL to confirm')}<p><button class="d" id="xGo">Delete everything now</button></p></details>
  <details><summary>Replace token and data key</summary><p>Use when someone leaves, a device is lost, or the token is expiring. All other users are removed and must be added again.</p>
  ${field('rt','New GitHub token','password')}${field('rp','Your password','password')}<p><button class="d" id="rGo">Replace now</button></p></details>`);
  wirePerms([]);
@@ -2278,11 +2303,35 @@ function usersDlg(){
  $('#un').onchange=()=>{const a=accessOf(val('un'));if(a)setPerms(a)};
  async function list(c){
   c=c||await freshUsers(session,session.token);
-  $('#ulist').innerHTML=c.users.map(u=>`<div class="rline"><div class="hd"><b>${esc(u.id)}</b><span class="tag">${esc(u.role)}</span>${u.id===session.id?'<span class="end">(you)</span>':`<span class="end">${u.role==='admin'?'':`<button class="s" data-p="${esc(u.id)}">Permissions</button> `}<button class="s d" data-u="${esc(u.id)}">Remove</button></span>`}</div><div>${esc(accessText(u))}</div></div>`).join('');
+  $('#ulist').innerHTML=c.users.map(u=>`<div class="rline"><div class="hd"><b>${esc(u.id)}</b><span class="tag">${esc(u.role)}</span>${u.data?'':'<span class="tag warn">needs a new password</span>'}${u.id===session.id?'<span class="end">(you)</span>':`<span class="end">${u.role==='admin'?'':`<button class="s" data-p="${esc(u.id)}">Permissions</button> `}<button class="s d" data-u="${esc(u.id)}">Remove</button></span>`}</div><div>${esc(accessText(u))}</div></div>`).join('');
   $$('#ulist [data-p]').forEach(b=>b.onclick=()=>permsDlg(b.dataset.p));
   $$('#ulist [data-u]').forEach(b=>b.onclick=()=>guarded(b,async()=>{if(!await ask(`Remove ${b.dataset.u}? To fully block this person, also use "Replace token and data key".`))return;const c=await freshUsers(session,session.token);c.users=c.users.filter(u=>u.id!==b.dataset.u);await writeUsers(c,session.token,'Remove user');delete DB.access[b.dataset.u.toLowerCase()];save();await list(c)}));
  }
  list().catch(e=>$('#umsg').textContent=e.message);
+ if(!session.uk)$('#encBox').innerHTML=`<details open><summary>🔒 Hide user IDs in users.json</summary><p>Now anyone can read the user IDs and roles in <b>users.json</b> on GitHub. This locks them. <b>Every other user must then be given a new password</b> by you (use Save user below), because their old entries cannot be converted without their passwords.</p>${field('ep','Your password','password')}<p><button class="d" id="eGo">Lock user list</button></p></details>`;
+ $('#xBk').onclick=()=>{download(`fusheng-store-backup-${today()}.json`,JSON.stringify(DB),'application/json');try{localStorage.setItem(BK,new Date().toISOString())}catch(e){}toast('Backup saved')};
+ $('#xGo').onclick=e=>guarded(e.target,async()=>{
+  const pass=$('#xp').value;if($('#xt').value.trim()!=='DELETE ALL')throw new Error('Type DELETE ALL exactly to confirm.');
+  if(pending||pushing)throw new Error('Wait until it shows Saved.');
+  const c=await freshUsers(session,session.token),mine=c.users.find(u=>u.id===session.id);
+  try{await open_(mine,pass)}catch(x){try{await open_(mine,secret(pass,session.code))}catch(y){throw new Error('Your password is wrong.')}}
+  if(!await ask('LAST WARNING: all data and all users will be deleted from GitHub and from this device. This cannot be undone.','Cancel'))return;
+  /* data first: if this stops half way, the admin can still sign in and try again */
+  try{const sh=await remoteSha();await gh(dataPath(),session.token,{method:'DELETE',body:{message:'Update',...WHO,sha:sh,branch:BRANCH}})}catch(x){if(x.status!==404)throw x}
+  const up=repoPath(session)+'/contents/users.json';
+  try{const sh=(await gh(up,session.token)).sha;await gh(up,session.token,{method:'DELETE',body:{message:'Update',...WHO,sha:sh}})}catch(x){if(x.status!==404)throw x}
+  pending=false;clearTimeout(timer);['fsStore.session','fsStore.cache',CODEKEY,BK].forEach(k=>{try{store.del(k)}catch(x){}try{localStorage.removeItem(k)}catch(x){}});
+  try{(await caches.keys()).forEach(k=>caches.delete(k))}catch(x){}
+  screen('<div class="card"><h2>Everything was deleted</h2><p>All data and users are gone. Reload the page to start the first-time setup again.</p><button class="p" onclick="location.reload()">Reload</button></div>');closeModal()});
+ if($('#eGo'))$('#eGo').onclick=e=>guarded(e.target,async()=>{
+  const pass=$('#ep').value;if(pending||pushing)throw new Error('Wait until it shows Saved.');
+  const c=await freshUsers(session,session.token);if(c.v===2)throw new Error('Already locked. Close and open Users again.');
+  const mine=c.users.find(u=>u.id===session.id);
+  try{await open_(mine,pass)}catch(x){try{await open_(mine,secret(pass,session.code))}catch(y){throw new Error('Your password is wrong.')}}
+  if(!await ask('Lock the user list now? Other users cannot sign in until you save a new password for each of them.'))return;
+  session.uk=newKey();let sealed;
+  try{sealed=await sealFor(pass,{o:session.oldKey});c.users=c.users.map(u=>u.id===session.id?{id:u.id,role:u.role,...sealed}:{id:u.id,role:u.role,data:''});await writeUsers(c,session.token,'Update users')}catch(x){delete session.uk;throw x}
+  session.stamp=sealed.data;session.code='';store.set(SKEY,session);logA('Locked the user list');save();toast('User list locked');usersDlg()});
  if($('#cShow'))$('#cShow').onclick=()=>ask('On the new device, open the app and tap "Scan setup QR code", then sign in. Only show this to your own staff.','',qrBlock(session.code));
  $('#uSave').onclick=e=>guarded(e.target,async()=>{
   const id=val('un'),pass=$('#up').value,role=$('#ur').value,perms=readPerms();
@@ -2290,7 +2339,7 @@ function usersDlg(){
   const self=id.toLowerCase()===session.id.toLowerCase();
   if(self&&role!=='admin')throw new Error('You cannot remove your own admin role.');
   if(role==='user')needPage(perms);
-  const c=await freshUsers(session,session.token),sealed=await sealFor(pass,self?{o:session.oldKey}:{});
+  const c=await freshUsers(session,session.token),sealed=await sealFor(pass,self?{o:session.oldKey}:{i:id});
   /* permissions first, so a new user never signs in without them */
   await storeAccess(id,role==='user'?perms:undefined);
   c.users=c.users.filter(u=>u.id.toLowerCase()!==id.toLowerCase()).concat({id:self?session.id:id,role,...sealed});
@@ -2338,7 +2387,7 @@ async function checkAccount(saved){
   await start();checkAccount(saved);return;
  }
  screen('<div class="card">Loading…</div>');
- try{const c=await loadUsers();c?.users?.length?loginScreen(c):setupScreen()}
+ try{const c=await loadUsers();hasUsers(c)?loginScreen(c):setupScreen()}
  catch(e){screen(`<div class="card"><p>${esc(e.message)}</p><button class="p" onclick="location.reload()">Try again</button></div>`)}
 })();
 </script>
