@@ -843,7 +843,7 @@ function vDraft(){
  const d=draft,F=[['po','PO / order no'],['location','Location'],['vessel','Vessel'],['boat','Boat-run'],['pob','POB'],['dateOrder','Date order','date'],['deliver','Date deliver','date'],['port','Port delivery']];
  $('#main').innerHTML=`<div class="row wbar"><button class="p" data-a="ok">Save order and check stock</button><button data-a="cancel">Cancel</button></div><div class="card"><h2>Check the order before saving (${d.lines.length} items)</h2><div class="grid">${F.map(([k,n,t])=>`<div><label>${n}</label><input data-h="${k}" type="${t||'text'}" value="${esc(d[k])}"></div>`).join('')}</div></div>
  ${d.warn.length?`<div class="card warn"><b>These lines were not read as items. Compare with the form and add any that are missing:</b><br>${d.warn.map(esc).join('<br>')}</div>`:''}
- <div class="card lst"><div class="gt" id="dlt2" style="--c:54px 125px minmax(220px,1fr) 84px 76px 160px 40px;--mw:800px"><div class="gh"><span>No</span><span>Category</span><span>Particular</span><span>Qty</span><span>Unit</span><span>Type</span><span></span></div>${d.lines.map((l,i)=>`<div class="gr" data-i="${i}">${['no','cat','name','qty','unit'].map(k=>`<input data-f="${k}" aria-label="${k}" value="${esc(l[k])}" ${k==='qty'?'inputmode="decimal"':''} ${l.picks?.length&&(k==='name'||k==='unit')?'disabled':''}>`).join('')}<select data-f="zone" aria-label="Storage type"><option value="">Auto → ${zName(zoneAuto(l))}</option>${ZONES.map(z=>`<option value="${z[0]}" ${l.zone===z[0]?'selected':''}>${z[2]} ${z[1]}</option>`).join('')}</select><button class="s d" data-a="rm" data-id="${i}" aria-label="Remove row" ${l.picks?.length?'disabled':''}>✕</button></div>`).join('')}</div><p><button data-a="add">+ Add row</button></p></div>`;
+ <div class="card lst"><div class="gt" id="dlt2" style="--c:54px 160px minmax(220px,1fr) 84px 76px 125px 40px;--mw:800px"><div class="gh"><span>No</span><span>Type</span><span>Particular</span><span>Qty</span><span>Unit</span><span>Category</span><span></span></div>${d.lines.map((l,i)=>`<div class="gr" data-i="${i}">${['no'].map(k=>`<input data-f="${k}" aria-label="${k}" value="${esc(l[k])}" ${k==='qty'?'inputmode="decimal"':''} ${l.picks?.length&&(k==='name'||k==='unit')?'disabled':''}>`).join('')}<select data-f="zone" aria-label="Storage type"><option value="">Auto → ${zName(zoneAuto(l))}</option>${ZONES.map(z=>`<option value="${z[0]}" ${l.zone===z[0]?'selected':''}>${z[2]} ${z[1]}</option>`).join('')}</select>${['name', 'qty', 'unit', 'cat'].map(k=>`<input data-f="${k}" aria-label="${k}" value="${esc(l[k])}" ${k==='qty'?'inputmode="decimal"':''} ${l.picks?.length&&(k==='name'||k==='unit')?'disabled':''}>`).join('')}<button class="s d" data-a="rm" data-id="${i}" aria-label="Remove row" ${l.picks?.length?'disabled':''}>✕</button></div>`).join('')}</div><p><button data-a="add">+ Add row</button></p></div>`;
  $$('[data-h]').forEach(e=>e.oninput=()=>d[e.dataset.h]=e.value);
  $$('[data-f]').forEach(e=>e.oninput=()=>d.lines[e.closest('[data-i]').dataset.i][e.dataset.f]=e.value);
  bind({
@@ -1179,8 +1179,10 @@ function doQty(l){
  const b=DB.items[bk],pk=b.packs.find(p=>p.unit===u),base=pk?r3(q*pk.per):q,txt=fmtQ(bk,base),plain=`${numT(base)} ${b.unit}`;
  return{qty:base,unit:b.unit,note:txt===plain?'':txt,pack:txt===plain&&base<Math.max(...b.packs.map(p=>p.per))?'':txt,bk};
 }
+/* quantity of a packing-list line that earlier DOs of the same packing list already carry */
+const inDOs=(o,lid)=>r3(DB.dos.filter(d=>d.orderId===o.id).reduce((s,d)=>s+d.lines.filter(l=>l.lid===lid).reduce((t,l)=>t+(+l.qty||0),0),0));
 function doLinesFrom(o,mode){
- return [...o.lines].sort((a,b)=>(parseFloat(a.no)||0)-(parseFloat(b.no)||0)||String(a.no).localeCompare(String(b.no),undefined,{numeric:true})).map(l=>{const sub=isMatched(l)?[...new Set(partsOf(l).map(x=>iname(x.k)).filter(n=>n!==cleanName(l.name)))].join(' + '):'';return{name:sub||l.name,orig:sub?l.name:'',unit:l.unit,qty:mode==='ordered'?l.qty:Math.min(l.qty,packedQty(l)),expiry:[...new Set(l.picks.map(a=>a.expiry).filter(Boolean))].sort().map(dmy).join(', '),remark:''}}).filter(l=>l.qty>0);
+ return [...o.lines].sort((a,b)=>(parseFloat(a.no)||0)-(parseFloat(b.no)||0)||String(a.no).localeCompare(String(b.no),undefined,{numeric:true})).map(l=>{const sub=isMatched(l)?[...new Set(partsOf(l).map(x=>iname(x.k)).filter(n=>n!==cleanName(l.name)))].join(' + '):'';return{lid:l.id,name:sub||l.name,orig:sub?l.name:'',unit:l.unit,qty:r3((mode==='ordered'?l.qty:Math.min(l.qty,packedQty(l)))-inDOs(o,l.id)),expiry:[...new Set(l.picks.map(a=>a.expiry).filter(Boolean))].sort().map(dmy).join(', '),remark:''}}).filter(l=>l.qty>0);
 }
 function vDO(){
  if(!DB.dos.some(d=>d.id===curDO))curDO=null;
@@ -1193,11 +1195,11 @@ function vDO(){
  }
  const info=[['Date',dmy(d.date)],['Vessel / deliver to',d.vessel||d.deliverTo],['Location',[d.location,d.port].filter(Boolean).join(' · ')],['Packing list',d.plNo],['Order no / client PO',d.po],['Vehicle no',d.vehicle],['Driver',d.driver],['Remarks',d.remarks]].filter(x=>x[1]);
  $('#main').innerHTML=`<div class="top"><div class="card pkh"><div class="row fn" style="gap:6px;margin-bottom:6px"><button class="s p" data-a="print">🖨 Print DO</button><button class="s" data-a="photo">📷 Signed copy${d.photo?' ✔':''}</button><button class="s p" data-a="${d.status==='delivered'?'undeliver':'deliver'}">${d.status==='delivered'?'↩ Back to “to deliver”':'✔ Mark delivered'}</button><button class="s" data-a="edit">✎ Edit</button><button class="s" data-a="exp">Export CSV</button><button class="s d" data-a="del">Delete</button></div>
- <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button class="s" data-a="back">← All DO</button><b>${esc(d.no)}</b> ${d.status==='delivered'?`<span class="tag ok">✔ Delivered ${dmy(d.recvDate)}${d.recvBy?' · received by '+esc(d.recvBy):''}</span>`:'<span class="tag warn">To deliver</span>'}</div>
+ <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button class="s" data-a="back">← All DO</button><b>${esc(d.no)}</b> ${d.status==='delivered'?`<span class="tag ok">✔ Delivered ${dmy(d.recvDate)}${d.recvBy?' · received by '+esc(d.recvBy):''}${d.lines.some(l=>l.ord)?' · '+d.lines.filter(l=>l.ord).length+' short':''}</span>`:'<span class="tag warn">To deliver</span>'}</div>
  <div class="doinfo">${info.map(([k,v])=>`<span><small>${k}</small><b>${esc(v)}</b></span>`).join('')}</div></div></div>
  <div class="card lst"><div class="gt" style="--c:50px minmax(300px,2fr) 170px 90px 70px 150px;--mw:900px"><div class="gh"><span>No</span><span>Item name</span><span>Packaging</span><span class="n">Qty</span><span>Unit</span><span>Expiry</span></div>${d.lines.map((l,i)=>`<div class="gr"><span class="c-no"><b>${i+1}</b></span><span class="c-nm" style="white-space:normal;overflow:visible" title="${esc(l.name)}"><b>${esc(l.name)}</b>${l.orig?` <i class="mut">(replaces ${esc(l.orig)})</i>`:''}</span><span>${esc(doQty(l).pack)}</span><span class="n">${fq(doQty(l).qty)}</span><span>${esc(doQty(l).unit)}</span><span>${esc(l.expiry||'')}</span></div>`).join('')}</div></div>`;
  bind({back:()=>{curDO=null;render()},print:()=>printDO(d),edit:()=>doDlg(d.id),exp:()=>download(`${d.no.replace(/\//g,'-')}.csv`,csv([['DO no',d.no],['Date',dmy(d.date)],['Vessel',d.vessel||d.deliverTo||''],['Packing list',d.plNo||''],['Order no',d.po||''],['Location',d.location||''],['Vehicle',d.vehicle||''],['Driver',d.driver||''],[],['No','Item name','Packaging','Qty','Unit','Expiry'],...d.lines.map((l,i)=>{const q=doQty(l);return[i+1,l.name+(l.orig?` (replaces ${l.orig})`:''),q.pack,q.qty,q.unit,l.expiry||'']})])),
-  photo:()=>doPhoto(d),deliver:()=>doDeliverDlg(d),undeliver:()=>{logA('Reopened '+d.no);d.status='open';delete d.recvBy;delete d.recvDate;save();render()},
+  photo:()=>doPhoto(d),deliver:()=>doDeliverDlg(d),undeliver:()=>{logA('Reopened '+d.no);d.lines.forEach(l=>{if(l.sa==='redo'){l.qty=l.ord;delete l.ord;delete l.sa}});d.status='open';delete d.recvBy;delete d.recvDate;save();render()},
   del:async()=>{if(!await ask(`Delete ${d.no}?`))return;logA('Deleted DO '+d.no);DB.dos=DB.dos.filter(x=>x.id!==d.id);curDO=null;save();render()}},
   {print:'do.view',exp:'do.view',back:'do.view',photo:'do.edit',deliver:'do.edit',undeliver:'do.edit',edit:'do.edit',del:'do.edit'});
 }
@@ -1207,15 +1209,15 @@ function doPickPL(){
  modal(`<h2>DO from packing list</h2><label for="dpl">Packing list</label><select id="dpl">${L.map(o=>`<option value="${o.id}">${esc(o.no)} · ${esc(o.vessel||'')} · ${esc(o.po||'')}${o.closed?' (closed)':''}</option>`).join('')}</select>
  <label for="dmode">Quantity to put in the DO</label><select id="dmode"><option value="packed">Packed quantity</option><option value="ordered">Ordered quantity</option></select>
  <p class="mut" id="dnote"></p><p class="row"><button class="p" id="dOk">Continue</button><button data-x>Cancel</button></p>`);
- const note=()=>{const o=DB.orders.find(x=>x.id===$('#dpl').value),ds=DB.dos.filter(x=>x.orderId===o.id);$('#dnote').textContent=ds.length?`Already has: ${ds.map(x=>x.no).join(', ')}`:''};
+ const note=()=>{const o=DB.orders.find(x=>x.id===$('#dpl').value),ds=DB.dos.filter(x=>x.orderId===o.id);$('#dnote').textContent=ds.length?`Already has: ${ds.map(x=>x.no).join(', ')}. The new DO will only include what is not yet in those DOs.`:''};
  $('#dpl').onchange=note;note();
- $('#dOk').onclick=()=>{const o=DB.orders.find(x=>x.id===$('#dpl').value),m=$('#dmode').value;if(!doLinesFrom(o,m).length)return toast('Nothing packed yet. Choose “Ordered quantity”.');closeModal();doDlg('',o,m)};
+ $('#dOk').onclick=()=>{const o=DB.orders.find(x=>x.id===$('#dpl').value),m=$('#dmode').value;if(!doLinesFrom(o,m).length)return toast(DB.dos.some(x=>x.orderId===o.id)?'Everything is already in a DO'+(m==='packed'?' (pack more items first, or choose “Ordered quantity”)':''):'Nothing packed yet. Choose “Ordered quantity”.');closeModal();doDlg('',o,m)};
 }
 function doDlg(id,order,mode){
  const old=id?DB.dos.find(x=>x.id===id):null;if(id&&!old)return;
  const x=old?JSON.parse(JSON.stringify(old)):order?{date:today(),orderId:order.id,plNo:order.no||'',po:order.po||'',vessel:order.vessel||'',location:order.location||'',port:order.port||'',vehicle:'',driver:'',deliverTo:'',remarks:'',lines:doLinesFrom(order,mode||'packed')}:{date:today(),orderId:'',plNo:'',po:'',vessel:'',location:'',port:'',vehicle:'',driver:'',deliverTo:'',remarks:'',lines:[{name:'',unit:'',qty:'',expiry:'',remark:''}]};
  const names=[...new Set(Object.values(DB.items).map(i=>i.name))].sort();
- const row=l=>`<tr class="dl" data-orig="${esc(l.orig||'')}"><td class="dno"></td><td><input class="dn" list="dnames" value="${esc(l.name)}" placeholder="Item name" autocomplete="off"></td><td><input class="dq" type="number" step="any" min="0" value="${l.qty}" style="min-width:70px"></td><td><input class="du" list="dunits" value="${esc(l.unit)}" style="min-width:60px"></td><td class="dsh mut"></td><td><input class="de" value="${esc(l.expiry||'')}" placeholder="dd/mm/yyyy" style="min-width:110px"></td><td><button class="s d" type="button" data-rm title="Remove line">✕</button></td></tr>`;
+ const row=l=>`<tr class="dl" data-orig="${esc(l.orig||'')}" data-lid="${esc(l.lid||'')}"><td class="dno"></td><td><input class="dn" list="dnames" value="${esc(l.name)}" placeholder="Item name" autocomplete="off"></td><td><input class="dq" type="number" step="any" min="0" value="${l.qty}" style="min-width:70px"></td><td><input class="du" list="dunits" value="${esc(l.unit)}" style="min-width:60px"></td><td class="dsh mut"></td><td><input class="de" value="${esc(l.expiry||'')}" placeholder="dd/mm/yyyy" style="min-width:110px"></td><td><button class="s d" type="button" data-rm title="Remove line">✕</button></td></tr>`;
  const f=(i,lab,v,ex='')=>`<div class="g"><label for="${i}">${lab}</label><input id="${i}" value="${esc(v||'')}" ${ex}></div>`;
  modal(`<h2>${old?'Edit '+esc(old.no):'New delivery order'}${order&&!old?' — from '+esc(order.no):''}</h2>
  <div class="row"><button class="p" id="dSave">Save DO</button><button data-x>Cancel</button></div>${ERRP}
@@ -1233,7 +1235,7 @@ function doDlg(id,order,mode){
  $$('#dlt .dl').forEach(wire);renum();
  $('#dAdd').onclick=()=>{$('#dlt').insertAdjacentHTML('beforeend',row({name:'',unit:'',qty:'',expiry:'',remark:''}));const r=$$('#dlt .dl').at(-1);wire(r);renum();r.scrollIntoView({block:'center'});r.querySelector('.dn').focus()};
  $('#dSave').onclick=()=>{
-  const lines=$$('#dlt .dl').map(r=>({name:r.querySelector('.dn').value.trim().toUpperCase(),unit:r.querySelector('.du').value.trim().toUpperCase(),qty:r3(r.querySelector('.dq').value||0),expiry:r.querySelector('.de').value.trim(),orig:r.dataset.orig||'',remark:''})).filter(l=>l.name||l.qty);
+  const lines=$$('#dlt .dl').map(r=>({name:r.querySelector('.dn').value.trim().toUpperCase(),unit:r.querySelector('.du').value.trim().toUpperCase(),qty:r3(r.querySelector('.dq').value||0),expiry:r.querySelector('.de').value.trim(),orig:r.dataset.orig||'',lid:r.dataset.lid||'',remark:''})).filter(l=>l.name||l.qty);
   if(!$('#ddate').value)return formError('Choose the date');
   if(!lines.length)return formError('Add at least one item');
   const bad=lines.find(l=>!l.name||!(l.qty>0));if(bad)return formError(bad.name?`Enter the quantity for ${bad.name}`:'A line has no item name');
@@ -1253,9 +1255,25 @@ function doPhoto(d){
  $('#phF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{d.photo=await shrinkPhoto(f);logA('Added signed copy to '+d.no);save();closeModal();render();toast('Signed copy saved')}catch(x){tell('Could not read that photo.')}};
  if(d.photo)$('#phDel').onclick=async()=>{if(await ask('Remove the signed copy?')){delete d.photo;logA('Removed signed copy from '+d.no);save();closeModal();render()}};
 }
+/* take back part of what was packed on an order line (used when the customer accepts less than the DO) */
+function unpickPart(o,l,t){
+ for(let i=l.picks.length-1;i>=0&&t>0.0005;i--){const p=l.picks[i],tot=pickQty(p),f=Math.min(1,t/tot),ret=r3(p.qty*f);
+  let lot=DB.lots.find(x=>x.id===p.lotId);if(!lot){lot=addLot(pickKey(l,p),0,p.expiry,'Returned');lot.id=p.lotId}
+  lot.qty=r3(lot.qty+ret);move('RETURN',lot.k,ret,lot,o.po);p.qty=r3(p.qty-ret);t=r3(t-tot*f);if(p.qty<=0.0005)l.picks.splice(i,1)}
+}
 function doDeliverDlg(d){
- modal(`<h2>Mark ${esc(d.no)} delivered</h2><label for="rdate">Date delivered</label><input type="date" id="rdate" value="${today()}"><label for="rby">Received by (name)</label><input id="rby" autocomplete="off"><p class="row"><button class="p" id="rOk">Save</button><button data-x>Cancel</button></p>`);
- $('#rOk').onclick=()=>{d.status='delivered';d.recvDate=$('#rdate').value||today();d.recvBy=$('#rby').value.trim();logA('Marked '+d.no+' delivered');save();closeModal();render()};
+ const L=d.lines.map((l,i)=>({l,i})).filter(x=>(+x.l.qty||0)>0);
+ modal(`<h2>Mark ${esc(d.no)} delivered</h2><label for="rdate">Date delivered</label><input type="date" id="rdate" value="${today()}"><label for="rby">Received by (name)</label><input id="rby" autocomplete="off">
+ <p class="mut">Change “Received” only for items the customer did not accept in full.</p><div class="scroll" style="max-height:40vh"><table><tr><th>Item</th><th class="n">On DO</th><th class="n">Received</th><th>Balance</th></tr>${L.map(({l,i})=>`<tr data-i="${i}"><td>${esc(l.name)}</td><td class="n">${fq(l.qty)} ${esc(l.unit||'')}</td><td class="n"><input type="number" step="any" min="0" max="${l.qty}" value="${l.qty}" data-r style="width:80px"></td><td><select data-s hidden><option value="redo">Deliver later</option>${l.lid&&d.orderId?'<option value="ret">Return to stock</option>':''}</select></td></tr>`).join('')}</table></div>${ERRP}<p class="row"><button class="p" id="rOk">Save</button><button data-x>Cancel</button></p>`);
+ $$('#dlg tr[data-i]').forEach(r=>{const i=+r.dataset.i,inp=r.querySelector('[data-r]'),sel=r.querySelector('[data-s]');inp.oninput=()=>{const v=+inp.value;sel.hidden=!(inp.value!==''&&v<+d.lines[i].qty)}});
+ $('#rOk').onclick=()=>{
+  const ch=[];for(const r of $$('#dlg tr[data-i]')){const i=+r.dataset.i,l=d.lines[i],v=r3(r.querySelector('[data-r]').value);if(!(v>=0&&v<=+l.qty))return formError('Received for “'+l.name+'” must be between 0 and '+l.qty);if(v<+l.qty)ch.push([i,v,r.querySelector('[data-s]').value])}
+  const o=DB.orders.find(x=>x.id===d.orderId);
+  ch.forEach(([i,v,a])=>{const l=d.lines[i],sh=r3(l.qty-v);l.ord=l.qty;l.sa=a;l.qty=v;
+   if(a==='ret'&&o){const ol=o.lines.find(x=>x.id===l.lid);if(ol)unpickPart(o,ol,sh)}});
+  d.status='delivered';d.recvDate=$('#rdate').value||today();d.recvBy=$('#rby').value.trim();
+  logA('Marked '+d.no+' delivered'+(ch.length?` (${ch.length} item${ch.length>1?'s':''} short: ${ch.map(([i,v,a])=>d.lines[i].name+' '+v+'/'+d.lines[i].ord+(a==='ret'?' returned to stock':' to deliver later')).join('; ')})`:''));
+  save();closeModal();render();if(ch.length)toast(ch.length+' short item'+(ch.length>1?'s':'')+' recorded')};
 }
 function printDO(d){
  doPrint(head('DELIVERY ORDER')+`<table style="margin-bottom:8px"><tr><td>Deliver to: <b>${esc(d.vessel||d.deliverTo||'')}</b><br>${esc(d.location||'')} ${esc(d.port||'')}<br>Order no: ${esc(d.po||'')}</td><td>DO no: <b>${esc(d.no)}</b><br>Date: ${dmy(d.date)}<br>Packing list: ${esc(d.plNo||'')}${d.vehicle||d.driver?`<br>Vehicle: ${esc(d.vehicle||'')} &nbsp; Driver: ${esc(d.driver||'')}`:''}</td></tr></table><table><thead><tr><th>No</th><th style="width:48%">Particular</th><th>Packaging</th><th>Qty</th><th>Unit</th><th>Expiry</th></tr></thead><tbody>${d.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.name)}${l.orig?` <i>(replaces ${esc(l.orig)})</i>`:''}</td><td>${esc(doQty(l).pack)}</td><td class="n">${fq(doQty(l).qty)}</td><td>${esc(doQty(l).unit)}</td><td>${esc(l.expiry||'')}</td></tr>`).join('')}</tbody></table>${d.remarks?`<p>Remarks: ${esc(d.remarks)}</p>`:''}<p style="font-size:11px">Goods received in good order and condition.</p>`,['Prepared by','Delivered by (driver)','Received by (name, sign & company chop)']);
