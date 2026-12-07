@@ -360,6 +360,7 @@ const r3=n=>Math.round((+n+Number.EPSILON)*1000)/1000;
 const fq=n=>r3(n).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:3});
 const money=n=>(+n).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const dayPlus=n=>{const d=new Date(Date.now()+n*864e5);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
 const dmy=s=>s?s.split('-').reverse().join('/'):'';
 function iso(s){s=String(s||'').trim();let m=s.match(/^(\d{4})-(\d\d?)-(\d\d?)$/),y,mo,d;
@@ -513,7 +514,7 @@ function migrateNos(){
 function vHome(){
  const open=DB.orders.filter(o=>!o.closed),L=open.flatMap(o=>o.lines),dn=L.filter(l=>packedQty(l)>=l.qty).length;
  const waiting=DB.pos.filter(p=>!p.closed&&p.lines.some(l=>poOutstanding(l)>0)).length,apN=DB.approvals.filter(a=>a.status==='pending').length;
- const soon=new Date(Date.now()+30*864e5).toISOString().slice(0,10),lots=DB.lots.filter(l=>l.qty>0),exp=lots.filter(l=>l.expiry&&l.expiry<=soon).length;
+ const soon=dayPlus(30),lots=DB.lots.filter(l=>l.qty>0),exp=lots.filter(l=>l.expiry&&l.expiry<=soon).length;
  const bar=(a,b)=>`<i class="zb"><i style="width:${pct(a,b)}%"></i></i>`;
  const info={
   pack:`${open.length} open order${open.length===1?'':'s'}<br>${dn}/${L.length} items packed${bar(dn,L.length)}`,
@@ -526,7 +527,7 @@ function vHome(){
  const td=today(),att=[];
  const expd=lots.filter(l=>l.expiry&&l.expiry<td).length,soon7=lots.filter(l=>l.expiry&&l.expiry>=td&&days(l.expiry)<=7).length,soon30=lots.filter(l=>l.expiry&&days(l.expiry)>7&&days(l.expiry)<=30).length;
  const P0=plan(),shortN=open.flatMap(o=>o.lines.filter(l=>packedQty(l)<l.qty&&(P0[l.id]?.toOrder||0)>0)).length;
- const lateO=open.filter(o=>o.deliver&&o.deliver<=new Date(Date.now()+2*864e5).toISOString().slice(0,10)&&o.lines.some(l=>packedQty(l)<l.qty)).length;
+ const lateO=open.filter(o=>o.deliver&&o.deliver<=dayPlus(2)&&o.lines.some(l=>packedQty(l)<l.qty)).length;
  const latePO=DB.pos.filter(p=>!p.closed&&p.needBy&&p.needBy<td&&p.lines.some(l=>poOutstanding(l)>0)).length;
  const notDel=DB.dos.filter(d=>d.status!=='delivered').length;
  if(tabOk('stock')){if(expd)att.push(['bad',`${expd} stock lot${expd===1?'':'s'} expired`,()=>{tab='stock';stockF='exp';stockQ='';render()}]);if(soon7)att.push(['warn',`${soon7} lot${soon7===1?'':'s'} expiring within 7 days`,()=>{tab='stock';stockF='soon7';stockQ='';render()}]);if(soon30)att.push(['info',`${soon30} lot${soon30===1?'':'s'} expiring within 30 days`,()=>{tab='stock';stockF='soon30';stockQ='';render()}])}
@@ -1246,8 +1247,8 @@ function doDlg(id,order,mode){
 }
 async function shrinkPhoto(file){
  const url=URL.createObjectURL(file);
- try{const img=new Image();img.src=url;await img.decode();const k=Math.min(1,1000/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
-  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}finally{URL.revokeObjectURL(url)}
+ try{const img=new Image();img.src=url;await img.decode();const k=Math.min(1,800/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.55)}finally{URL.revokeObjectURL(url)}
 }
 function doPhoto(d){
  modal(`<h2>Signed copy of ${esc(d.no)}</h2>${d.photo?`<img class="rcpt big" src="${d.photo}" alt="Signed delivery order" style="max-width:100%">`:'<p>No photo yet. Take a photo of the DO signed by the customer.</p>'}<p class="row"><button class="p" id="phNew">${d.photo?'Replace photo':'📷 Take / choose photo'}</button>${d.photo?'<button id="phDel">Remove</button>':''}<button data-x>Close</button></p><input type="file" id="phF" accept="image/*" hidden>`);
@@ -1485,7 +1486,7 @@ function parseReceipt(text){
  const DATE=new RegExp(`\\b(20\\d\\d[-/.]\\d\\d?[-/.]\\d\\d?|\\d\\d?[-/.]\\d\\d?[-/.](?:20\\d\\d|\\d\\d)|\\d\\d?[-\\s/]?(?:${MON})[A-Z]*[-\\s/,]*(?:20\\d\\d|\\d\\d))(?!\\d)`,'i');
  const asIso=s=>{const m=s.match(new RegExp(`^(\\d\\d?)[-\\s/]?(${MON})[A-Z]*[-\\s/,]*(\\d+)$`,'i'));if(m)return iso(`${m[1]}/${MON.split('|').indexOf(m[2].toUpperCase())+1}/${m[3]}`);
   const y=s.match(/^(\d{4})[-/.](\d+)[-/.](\d+)$/);return iso(y?`${y[1]}-${y[2]}-${y[3]}`:s)};
- const soon=new Date(Date.now()+2*864e5).toISOString().slice(0,10);
+ const soon=dayPlus(2);
  for(const s of[...L.filter(s=>/date|tarikh/i.test(s)),...L]){const m=s.match(DATE),d=m&&asIso(m[1]);if(d&&d>='2000'&&d<=soon){(r.dates=r.dates||[]).includes(d)||r.dates.push(d);r.date=r.date||d}}
  /* invoice number */
  for(const k of['inv(?:oice|\\.)?','receipt|resit','bill|cash ?sales?','doc(?:ument)?','trans(?:action)?|trx','ref(?:erence)?']){
@@ -2104,6 +2105,8 @@ async function pull(manual){
  }catch(e){if(manual||e.status===401)toast('Could not refresh: '+e.message)}finally{pulling=false}
 }
 setInterval(()=>document.visibilityState==='visible'&&pull(),15000);
+/* a removed user, or one whose password was reset, is signed out within a minute (not while changes are still unsaved) */
+let acctBusy=false;setInterval(async()=>{if(!session||acctBusy||pending||pushing||document.visibilityState!=='visible')return;acctBusy=true;try{await checkAccount(session)}catch(e){}finally{acctBusy=false}},60000);
 document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'?pull():kick(0));
 window.addEventListener('focus',()=>pull());
 $('#nav').addEventListener('click',()=>setTimeout(pull,0));
