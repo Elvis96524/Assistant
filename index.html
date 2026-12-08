@@ -754,7 +754,7 @@ function vPack(){
    save();renderKeep(l.id)},
   undo:async id=>{const l=o.lines.find(x=>x.id===id);if(!await ask(`Return ${fq(packedQty(l))} ${l.unit} of ${l.name} to stock?`))return;unpick(o,l);save();render()},
   link:id=>linkDlg(o,id),
-  gopo:id=>{tab='po';curPO=id;poF='all';poLQ='';render()},
+  gopo:id=>{poFrom=curOrder;tab='po';curPO=id;poF='all';poLQ='';render()},
   unmatch:async id=>{const l=o.lines.find(x=>x.id===id),other=l.picks.some(p=>pickKey(l,p)!==ownKey(l));
    if(!await ask(other?`Remove the match for ${l.name}? Stock already picked for this line will be returned.`:`Remove the match for ${l.name}?`))return;
    if(other)unpick(o,l);l.picks.forEach(p=>{p.k=ownKey(l);p.per=1});delete l.parts;delete l.same;l.k=item(l.name,l.unit);save();render();await forgetName(l.k)},
@@ -1077,7 +1077,7 @@ function poHold(p){
  return'';
 }
 function poStatus(p){const got=p.lines.some(l=>l.received>0),all=p.lines.every(l=>l.received>=l.qty);return all?['Received','ok']:p.closed?[got?'Closed short':'Cancelled','bad']:got?['Part received','warn']:['Open','']}
-let curPO=null,poF='all',poView='';
+let curPO=null,poF='all',poView='',poFrom=null; /* packing list the PO was opened from, so Back can return to it */
 function vSuppliers(){
  $('#main').innerHTML=`<div class="card top"><div class="hd"><button class="s" data-a="back">← Purchase</button><b class="vs">🏭 Suppliers (${DB.suppliers.length})</b><button class="s p end" data-a="add">➕ Add supplier</button></div></div>
  <div class="card lst"><div class="gt" style="--c:minmax(200px,1.2fr) minmax(140px,1fr) 130px minmax(180px,1fr) minmax(200px,1.5fr) 90px;--mw:1000px"><div class="gh"><span class="">Supplier</span><span class="">Contact person</span><span class="">Phone</span><span class="">Email</span><span class="">Address</span><span class=""></span></div>${[...DB.suppliers].sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<div class="rline gr"><span><b>${esc(x.name)}</b></span><span>${esc(x.contact||'')}</span><span>${esc(x.phone||'')}</span><span>${esc(x.email||'')}</span><span>${esc(x.address||'')}</span><span><button class="s" data-a="edit" data-id="${x.id}">✎ Edit</button></span></div>`).join('')}</div>${DB.suppliers.length?'':'<p>No suppliers yet</p>'}</div>`;
@@ -1090,11 +1090,11 @@ function vPO(){
   if(poView==='sup')return vSuppliers();
   $('#main').innerHTML=`<div class="top"><div class="cardrow"><button class="big" data-a="new"><span>➕</span>New PO</button><button class="big" data-a="sups"><span>🏭</span>Suppliers (${DB.suppliers.length})</button></div>${DB.pos.length?searchBox('Search PO no, vessel, supplier, DO no or item',poQ):''}</div>`+
   (DB.pos.length?`<div class="card lst"><h2>Purchase Orders</h2><div class="gt" style="--c:170px minmax(130px,1fr) minmax(160px,1.3fr) 100px 70px 80px 110px 130px;--mw:1050px"><div class="gh"><span class="">PO number</span><span class="">Vessel</span><span class="">Supplier</span><span class="">Date</span><span class="n">Items</span><span class="n">Waiting</span><span class="n">Total (RM)</span><span class="">Status</span></div>${[...DB.pos].reverse().sort((a,b)=>isOpen(b)-isOpen(a)).map(x=>{const[st,c]=poStatus(x),tot=total(x),w=x.lines.filter(l=>poOutstanding(l)>0).length;return`<button class="ol gr" data-a="open" data-id="${x.id}" data-q="${qText([x.no,x.vessel,supName(x.supplierId),x.ref,dmy(x.date),dmy(x.needBy),st,...x.lines.map(l=>l.name),...DB.moves.filter(m=>m.type==='RECEIVE'&&String(m.ref).split(' / ')[0]===x.no).map(m=>m.ref)])}"><span><b>${esc(x.no)}</b></span><span class="vs">${esc(x.vessel||'')}</span><span>${esc(supName(x.supplierId))}</span><span>${dmy(x.date)}</span><span class="n">${x.lines.length}</span><span class="n">${isOpen(x)?w:'–'}</span><span class="n">${tot?money(tot):'–'}</span><span><span class="tag ${c}">${st}</span></span></button>`}).join('')}</div>${NOHIT}</div>`:'<div class="card lst"><p>No purchase orders yet</p></div>');
-  bind({new:()=>poDlg(null),sups:()=>{poView='sup';render()},open:id=>{curPO=id;poF='all';poLQ='';render()}},{new:'po.create'});
+  bind({new:()=>poDlg(null),sups:()=>{poView='sup';render()},open:id=>{poFrom=null;curPO=id;poF='all';poLQ='';render()}},{new:'po.create'});
   return wireSearch(v=>poQ=v,()=>listSearch(poQ));
  }
  const[st,c]=poStatus(p),tot=total(p),live=isOpen(p),recvOk=!p.closed&&can('po.receive'),n={all:p.lines.length,wait:p.lines.filter(l=>poOutstanding(l)>0).length};n.done=n.all-n.wait;
- $('#main').innerHTML=`<div class="card top"><div class="hd" style="margin-bottom:8px"><button class="s" data-a="back">← All PO</button><b>${esc(p.no)}</b>${p.vessel?`<b class="vs">🚢 ${esc(p.vessel)}</b>`:''}<span>${esc(supName(p.supplierId))} · ${dmy(p.date)}${p.needBy?` · Deliver by <b>${dmy(p.needBy)}</b>`:''}${tot?' · RM '+money(tot):''}</span><span class="tag ${c} end">${st}</span></div>
+ $('#main').innerHTML=`<div class="card top"><div class="hd" style="margin-bottom:8px"><button class="s" data-a="back">${poFrom&&DB.orders.some(x=>x.id===poFrom)?'← Packing list':'← All PO'}</button><b>${esc(p.no)}</b>${p.vessel?`<b class="vs">🚢 ${esc(p.vessel)}</b>`:''}<span>${esc(supName(p.supplierId))} · ${dmy(p.date)}${p.needBy?` · Deliver by <b>${dmy(p.needBy)}</b>`:''}${tot?' · RM '+money(tot):''}</span><span class="tag ${c} end">${st}</span></div>
  ${poHold(p)}${recvOk?`<div class="row" style="gap:6px;margin-bottom:6px"><div class="g"><input id="dono" placeholder="Supplier DO / invoice no" aria-label="Supplier DO or invoice number"></div><button class="s p" data-a="ok">✔ Confirm receipt</button></div>`:''}
  <div class="row fn" style="gap:6px">${!p.closed?'<button class="s p" data-a="scan">📷 Scan barcode</button>':''}<button class="s" data-a="print">🖨 Print / PDF</button>${live?`<button class="s d" data-a="close">${p.lines.some(l=>l.received)?'Close balance':'Cancel PO'}</button>`:''}</div>
  <div class="chips" style="grid-template-columns:repeat(3,1fr);margin-bottom:0">${[['all','All',''],['wait',p.closed?'Not received':'Waiting','warn'],['done','Received','ok']].map(([k,t,cl])=>`<button class="${cl}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div>${searchBox('Search item or barcode on this PO',poLQ)}</div>
@@ -1110,7 +1110,7 @@ function vPO(){
  filter(poF!=='all'&&!n[poF]?'all':poF);
  wireSearch(v=>poLQ=v,()=>filter(poF));
  bind({
-  back:async()=>{if(typed()&&!await ask('Leave without confirming? The typed quantities will be cleared.'))return;curPO=null;render()},
+  back:async()=>{if(typed()&&!await ask('Leave without confirming? The typed quantities will be cleared.'))return;curPO=null;if(poFrom&&DB.orders.some(x=>x.id===poFrom)){tab='pack';curOrder=poFrom;poFrom=null}poFrom=null;render()},
   filter,
   stockify:()=>{p.forStock=true;save();render()},
   holdit:()=>{p.forStock=false;save();render()},
