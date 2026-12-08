@@ -152,7 +152,7 @@ main.fx>.lst{padding-bottom:90px}
  #side[open]{display:flex;flex-direction:column;gap:7px;position:fixed;inset:0 0 0 auto;margin:0 0 0 auto;width:min(290px,85vw);height:100%;max-height:100%;border-radius:16px 0 0 16px;overflow-y:auto}
  #side button{width:100%;flex:none;text-align:left;min-height:44px;padding:6px 14px}
  #side button.x{text-align:center;border-color:transparent}
- .att{margin:8px 8px 0}.att h2{margin:0 0 8px;font-size:18px}.att-i{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:44px;margin-bottom:6px;font-weight:600}.att-i .dot{width:12px;height:12px;border-radius:50%;flex:none;background:#2f6fb5}.att-i.bad .dot{background:#c22f22}.att-i.warn .dot{background:#d58f00}.att-i .go{margin-left:auto;font-size:22px}.ok-line{margin:0;color:#14824a;font-weight:700}
+ .att{margin:8px 8px 0}.att-i.head{font-size:16px}.att-i.row{margin-left:14px;width:calc(100% - 14px);font-weight:500;min-height:40px}.big.alert{outline:3px solid #c0392b}.att h2{margin:0 0 8px;font-size:18px}.att-i{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:44px;margin-bottom:6px;font-weight:600}.att-i .dot{width:12px;height:12px;border-radius:50%;flex:none;background:#2f6fb5}.att-i.bad .dot{background:#c22f22}.att-i.warn .dot{background:#d58f00}.att-i .go{margin-left:auto;font-size:22px}.ok-line{margin:0;color:#14824a;font-weight:700}
  #side .mh{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--pri);margin-top:4px}
  #side hr{width:100%;border:0;border-top:2px solid var(--line);margin:2px 0}
  #toast{bottom:84px}
@@ -490,7 +490,7 @@ function can(p){if(typeof session==='undefined'||!session||session.role==='admin
 const tabOk=k=>k==='acc'?can('ap.view')||can('petty.view'):can(k+'.view');
 
 /* ---------- navigation ---------- */
-const TABS=[['pack','Packing List','📋'],['do','Delivery Order','🚚'],['po','Purchase','🛒'],['acc','Account','💰'],['stock','Stock','📦']];
+const TABS=[['pack','Packing List','📋'],['po','Purchase','🛒'],['do','Delivery Order','🚚'],['stock','Stock','📦'],['acc','Account','💰']];
 /* Numbers look like FSPO/2612/0001 (PO), FSPL/2612/0001 (packing list), FSPC/2612/0001 (petty cash summary): year+month, then a count that restarts each month. */
 const ymOf=d=>{d=/^\d{4}-\d\d/.test(d||'')?d:today();return d.slice(2,4)+d.slice(5,7)};
 function nextNo(prefix,nos,date){const p=`${prefix}/${ymOf(date)}/`,mx=Math.max(0,...nos.filter(n=>String(n||'').startsWith(p)).map(n=>+String(n).slice(p.length)||0));return p+String(mx+1).padStart(4,'0')}
@@ -524,33 +524,49 @@ function vHome(){
   do:`${DB.dos.filter(d=>d.status!=='delivered').length} DO to deliver<br>${DB.dos.filter(d=>d.status==='delivered').length} delivered`,
   stock:`${new Set(lots.map(l=>l.k)).size} items in stock<br>${exp} lot${exp===1?'':'s'} expiring within 30 days`};
  const col={pack:'#0b5a78',do:'#b5481f',po:'#8a6420',acc:'#2d7a3e',stock:'#8a2b7a'};
- /* what needs attention today */
- const td=today(),att=[];
- const expd=lots.filter(l=>l.expiry&&l.expiry<td).length,soon7=lots.filter(l=>l.expiry&&l.expiry>=td&&days(l.expiry)<=7).length,soon30=lots.filter(l=>l.expiry&&days(l.expiry)>7&&days(l.expiry)<=30).length;
- const P0=plan(),shortN=open.flatMap(o=>o.lines.filter(l=>packedQty(l)<l.qty&&(P0[l.id]?.toOrder||0)>0)).length;
- const lateO=open.filter(o=>o.deliver&&o.deliver<=dayPlus(2)&&o.lines.some(l=>packedQty(l)<l.qty)).length;
- const latePO=DB.pos.filter(p=>!p.closed&&p.needBy&&p.needBy<td&&p.lines.some(l=>poOutstanding(l)>0)).length;
- const notDel=DB.dos.filter(d=>d.status!=='delivered').length;
- if(tabOk('stock')){if(expd)att.push(['bad',`${expd} stock lot${expd===1?'':'s'} expired`,()=>{tab='stock';stockF='exp';stockQ='';render()}]);if(soon7)att.push(['warn',`${soon7} lot${soon7===1?'':'s'} expiring within 7 days`,()=>{tab='stock';stockF='soon7';stockQ='';render()}]);if(soon30)att.push(['info',`${soon30} lot${soon30===1?'':'s'} expiring within 30 days`,()=>{tab='stock';stockF='soon30';stockQ='';render()}])}
- if(tabOk('pack')){if(lateO)att.push(['bad',`${lateO} order${lateO===1?'':'s'} to deliver within 2 days and not fully packed`,()=>{tab='pack';curOrder=null;render()}]);if(shortN)att.push(['warn',`${shortN} order line${shortN===1?'':'s'} short of stock and not ordered yet`,()=>{tab='pack';curOrder=null;render()}])}
- if(tabOk('po')&&latePO)att.push(['bad',`${latePO} PO${latePO===1?'':'s'} past the required delivery date`,()=>{tab='po';render()}]);
- if(tabOk('do')&&notDel)att.push(['info',`${notDel} DO not yet delivered`,()=>{tab='do';render()}]);
- if(tabOk('acc')&&apN)att.push(['info',`${apN} pending approval${apN===1?'':'s'}`,()=>{tab='acc';render()}]);
- const attHtml=`<div class="card att"><h2>Needs attention today</h2>${att.length?att.map(([c,t],i)=>`<button class="att-i ${c}" data-i="${i}"><span class="dot"></span>${esc(t)}<span class="go">›</span></button>`).join(''):'<p class="ok-line">✔ Nothing urgent. All clear.</p>'}</div>`;
- $('#main').innerHTML=attHtml+`<div class="home">${TABS.filter(t=>tabOk(t[0])).map(([k,n,i])=>`<button class="big" data-t="${k}" style="--zc:${col[k]}"><span aria-hidden="true">${i}</span>${n}<small>${info[k]}</small></button>`).join('')}</div>`;
- $$('#main .home button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();setTimeout(pull,0)});
- $$('#main .att-i').forEach(b=>b.onclick=att[+b.dataset.i][2]);
+ const sec=attSections(),nAtt=sec.reduce((n,x)=>n+x.n,0);
+ info.notice=nAtt?`<b>${nAtt}</b> thing${nAtt===1?'':'s'} need${nAtt===1?'s':''} attention<br>${sec.length} list${sec.length===1?'':'s'} to check`:'✔ Nothing urgent<br>All clear';
+ col.notice=nAtt?'#c0392b':'#2d7a3e';
+ $('#main').innerHTML=`<div class="home">${[...TABS.filter(t=>tabOk(t[0])),['notice','Notice','🔔']].map(([k,n,i])=>`<button class="big${k==='notice'&&nAtt?' alert':''}" data-t="${k}" style="--zc:${col[k]}"><span aria-hidden="true">${i}</span>${n}<small>${info[k]}</small></button>`).join('')}</div>`;
+ $$('#main .home button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();if(tab!=='notice')setTimeout(pull,0)});
+}
+/* everything that needs attention today, grouped by the list it belongs to. Each row opens the matching page. */
+function attSections(){
+ const td=today(),open=DB.orders.filter(o=>!o.closed),lots=DB.lots.filter(l=>l.qty>0),out=[];
+ const add=(cls,title,rows,go)=>{if(rows.length)out.push({cls,title,n:rows.length,rows:rows.slice(0,40),more:rows.length-40,go})};
+ if(tabOk('stock')){
+  const lotRow=(l,f)=>[`${iname(l.k)} · ${fmtQ(l.k,l.qty)} · expiry ${dmy(l.expiry)}`,()=>{tab='stock';stockF=f;stockQ=iname(l.k);render()}];
+  add('bad','Expired stock',lots.filter(l=>l.expiry&&l.expiry<td).map(l=>lotRow(l,'exp')),()=>{tab='stock';stockF='exp';stockQ='';render()});
+  add('warn','Expiring within 7 days',lots.filter(l=>l.expiry&&l.expiry>=td&&days(l.expiry)<=7).map(l=>lotRow(l,'soon7')),()=>{tab='stock';stockF='soon7';stockQ='';render()});
+  add('info','Expiring within 30 days',lots.filter(l=>l.expiry&&days(l.expiry)>7&&days(l.expiry)<=30).map(l=>lotRow(l,'soon30')),()=>{tab='stock';stockF='soon30';stockQ='';render()});
+ }
+ if(tabOk('pack')){
+  const openO=(o,q)=>()=>{tab='pack';curOrder=o.id;packLQ=q||'';render()};
+  add('bad','Orders to deliver within 2 days and not fully packed',open.filter(o=>o.deliver&&o.deliver<=dayPlus(2)&&o.lines.some(l=>packedQty(l)<l.qty)).map(o=>[`${o.no||''} · ${o.vessel||''} · deliver ${dmy(o.deliver)}`,openO(o)]),()=>{tab='pack';curOrder=null;render()});
+  const P0=plan();
+  add('warn','Order lines short of stock and not ordered yet',open.flatMap(o=>o.lines.filter(l=>packedQty(l)<l.qty&&(P0[l.id]?.toOrder||0)>0).map(l=>[`${l.name} · short ${fq(P0[l.id].toOrder)} ${l.unit||''} · ${o.no||''}`,openO(o,l.name)])),()=>{tab='pack';curOrder=null;render()});
+ }
+ if(tabOk('po'))add('bad','POs past the required delivery date',DB.pos.filter(p=>!p.closed&&p.needBy&&p.needBy<td&&p.lines.some(l=>poOutstanding(l)>0)).map(p=>[`${p.no} · ${supName(p.supplierId)||''} · needed ${dmy(p.needBy)}`,()=>{tab='po';poFrom=null;curPO=p.id;poF='all';poLQ='';render()}]),()=>{tab='po';curPO=null;render()});
+ if(tabOk('do'))add('info','Delivery orders not yet delivered',DB.dos.filter(d=>d.status!=='delivered').map(d=>[`${d.no} · ${d.vessel||d.deliverTo||''} · ${dmy(d.date)}`,()=>{tab='do';curDO=d.id;render()}]),()=>{tab='do';curDO=null;render()});
+ if(tabOk('acc'))add('info','Pending approvals',DB.approvals.filter(a=>a.status==='pending').map(a=>[`${a.title||a.no||a.desc||'Approval'}${a.amount?' · '+rm(a.amount):''}`,()=>{tab='acc';render()}]),()=>{tab='acc';render()});
+ return out;
+}
+function vNotice(){
+ const sec=attSections();window.scrollTo(0,0);
+ $('#main').innerHTML=`<div class="card top"><div class="hd"><button class="s" data-a="back">← Home</button><b class="vs">🔔 Needs attention today</b></div></div>`+(sec.length?sec.map((x,i)=>`<div class="card att"><button class="att-i ${x.cls} head" data-g="${i}"><span class="dot"></span><span style="flex:1"><b>${esc(x.title)}</b> (${x.n})</span><span class="go">›</span></button>${x.rows.map(([t],j)=>`<button class="att-i row" data-g="${i}" data-j="${j}"><span style="flex:1">${esc(t)}</span><span class="go">›</span></button>`).join('')}${x.more>0?`<p class="mut">… and ${x.more} more. Open the list to see all.</p>`:''}</div>`).join(''):'<div class="card att"><p class="ok-line">✔ Nothing urgent. All clear.</p></div>');
+ $$('#main [data-a=back]').forEach(b=>b.onclick=()=>{tab='home';render()});
+ $$('#main .att-i').forEach(b=>b.onclick=()=>{const x=sec[+b.dataset.g];(b.dataset.j===undefined?x.go:x.rows[+b.dataset.j][1])()});
 }
 function render(){
  ensureNos();migrateNos();
  if(draft&&!can('pack.edit'))draft=null;
  if(typeof session!=='undefined'&&session)$('#bBackup').hidden=!can('backup');
  const mine=TABS.filter(t=>tabOk(t[0]));
- if(tab!=='home'&&!mine.some(t=>t[0]===tab))tab=mine[0]?.[0]||'home';
+ if(tab!=='home'&&tab!=='notice'&&!mine.some(t=>t[0]===tab))tab=mine[0]?.[0]||'home';
  $('#main').className=['pack','do','po','acc','stock'].includes(tab)&&!draft?'fx':'';
  $('#nav').hidden=true;$('#nav').innerHTML='';$('#bHome').hidden=tab==='home'||!mine.length;
  if(!mine.length){$('#main').className='';$('#main').innerHTML='<div class="card"><p><b>No pages are open to your account yet. Ask the admin.</b></p></div>';return}
- ({home:vHome,pack:vPack,do:vDO,po:vPO,acc:vAccount,stock:vStock})[tab]();
+ ({home:vHome,notice:vNotice,pack:vPack,do:vDO,po:vPO,acc:vAccount,stock:vStock})[tab]();
 }
 /* need: action name -> permission. Buttons the user may not use are removed. */
 function bind(map,need={}){$$('#main [data-a]').forEach(el=>{const p=need[el.dataset.a];if(p&&!can(p))return el.remove();el.onclick=()=>map[el.dataset.a](el.dataset.id,el)})}
@@ -1077,7 +1093,7 @@ function poHold(p){
  return'';
 }
 function poStatus(p){const got=p.lines.some(l=>l.received>0),all=p.lines.every(l=>l.received>=l.qty);return all?['Received','ok']:p.closed?[got?'Closed short':'Cancelled','bad']:got?['Part received','warn']:['Open','']}
-let curPO=null,poF='all',poView='',poFrom=null; /* packing list the PO was opened from, so Back can return to it */
+let curPO=null,poF='all',poView='',poFrom=null,poBack=false; /* packing list the PO was opened from, so Back can return to it */
 function vSuppliers(){
  $('#main').innerHTML=`<div class="card top"><div class="hd"><button class="s" data-a="back">← Purchase</button><b class="vs">🏭 Suppliers (${DB.suppliers.length})</b><button class="s p end" data-a="add">➕ Add supplier</button></div></div>
  <div class="card lst"><div class="gt" style="--c:minmax(200px,1.2fr) minmax(140px,1fr) 130px minmax(180px,1fr) minmax(200px,1.5fr) 90px;--mw:1000px"><div class="gh"><span class="">Supplier</span><span class="">Contact person</span><span class="">Phone</span><span class="">Email</span><span class="">Address</span><span class=""></span></div>${[...DB.suppliers].sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<div class="rline gr"><span><b>${esc(x.name)}</b></span><span>${esc(x.contact||'')}</span><span>${esc(x.phone||'')}</span><span>${esc(x.email||'')}</span><span>${esc(x.address||'')}</span><span><button class="s" data-a="edit" data-id="${x.id}">✎ Edit</button></span></div>`).join('')}</div>${DB.suppliers.length?'':'<p>No suppliers yet</p>'}</div>`;
@@ -1110,7 +1126,7 @@ function vPO(){
  filter(poF!=='all'&&!n[poF]?'all':poF);
  wireSearch(v=>poLQ=v,()=>filter(poF));
  bind({
-  back:async()=>{if(typed()&&!await ask('Leave without confirming? The typed quantities will be cleared.'))return;curPO=null;if(poFrom&&DB.orders.some(x=>x.id===poFrom)){tab='pack';curOrder=poFrom;poFrom=null}poFrom=null;render()},
+  back:async()=>{if(typed()&&!await ask('Leave without confirming? The typed quantities will be cleared.'))return;curPO=null;if(poFrom&&DB.orders.some(x=>x.id===poFrom)){tab='pack';curOrder=poFrom;poFrom=null;poBack=true}poFrom=null;render();if(poBack){poBack=false;setTimeout(()=>{window.scrollTo(0,0);const l=document.querySelector('.lst');if(l)l.scrollTop=0;$('#main').scrollTop=0},0)}},
   filter,
   stockify:()=>{p.forStock=true;save();render()},
   holdit:()=>{p.forStock=false;save();render()},
