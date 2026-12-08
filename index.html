@@ -196,7 +196,8 @@ button.ol b{font-size:14px}
  .lst table.pk{--pkc:66px minmax(200px,1fr) 84px 66px 66px 200px 120px 118px 150px 120px}
  @media (max-width:700px){.lst table.pk{--pkc:38px minmax(60px,1fr) 58px 72px 108px;min-width:0}.lst table.pk thead tr,.lst table.pk tbody tr:not(.cat){column-gap:6px!important;padding:4px 6px!important}body .lst table.pk :is(th,td):nth-child(4),.lst table.pk :is(th,td):nth-child(5),.lst table.pk :is(th,td):nth-child(6),.lst table.pk :is(th,td):nth-child(7),body .lst table.pk :is(th,td):nth-child(10){display:none!important}.lst table.pk td.c-nm{white-space:normal;line-height:1.15;font-size:13px}.lst table.pk td.c-sd .tag{font-size:12px;padding:2px 6px}body .lst details.rm .rmbc{display:block}body .lst details.rm .rmpo{display:flex;flex-wrap:wrap;gap:4px;border-top:1px solid var(--line);padding-top:6px}body .lst details.rm .rmpo:empty{display:none}}
  .lst table.pk thead tr,.lst table.pk tbody tr:not(.cat){display:grid!important;grid-template-columns:var(--pkc);column-gap:10px;align-items:center;overflow:visible!important;padding:4px 10px!important;margin-bottom:4px!important}
- .lst table.pk thead tr{background:var(--pri)!important;border:0!important;border-radius:8px;margin-bottom:6px!important;padding:7px 10px!important}
+ body .lst table.pk tbody tr[hidden]{display:none!important}
+.lst table.pk thead tr{background:var(--pri)!important;border:0!important;border-radius:8px;margin-bottom:6px!important;padding:7px 10px!important}
  .lst table.pk th{background:none;color:#fff;font-size:12px;text-align:left;padding:0;border:0;white-space:nowrap}.lst table.pk th.n{text-align:right}
  .lst table.pk tbody tr.cat{display:block;margin:6px 0 4px}
  .lst table.pk td{min-width:0;padding:0;overflow:hidden;white-space:nowrap;width:auto}.lst table.pk td:empty{display:block!important}
@@ -756,7 +757,7 @@ function vPack(){
   gopo:id=>{tab='po';curPO=id;poF='all';poLQ='';render()},
   unmatch:async id=>{const l=o.lines.find(x=>x.id===id),other=l.picks.some(p=>pickKey(l,p)!==ownKey(l));
    if(!await ask(other?`Remove the match for ${l.name}? Stock already picked for this line will be returned.`:`Remove the match for ${l.name}?`))return;
-   if(other)unpick(o,l);l.picks.forEach(p=>{p.k=ownKey(l);p.per=1});delete l.parts;l.k=item(l.name,l.unit);save();render();await forgetName(l.k)},
+   if(other)unpick(o,l);l.picks.forEach(p=>{p.k=ownKey(l);p.per=1});delete l.parts;delete l.same;l.k=item(l.name,l.unit);save();render();await forgetName(l.k)},
   scan:()=>scan(c=>{const k=byBarcode(c);if(!k)return toast('Barcode not linked to any item. Link it in Stock Balance or when receiving.');const P=plan(),l=o.lines.find(x=>P[x.id]?.parts.some(p=>p.k===k&&p.need>0));if(!l)return toast(`${iname(k)} is not outstanding on this order`);pickDlg(o,l.id)}),
   packAll:async()=>{if(!await ask('Deduct all available stock (earliest expiry first) for this order?'))return;const P=plan();let n=0;o.lines.forEach(l=>{const p=P[l.id];if(!p)return;p.alloc.forEach(a=>{const lot=DB.lots.find(x=>x.id===a.lotId);lot.qty=r3(lot.qty-a.qty);l.picks.push({...a});move('PACK',a.k,-a.qty,lot,o.po)});if(p.alloc.length)n++});save();render();toast(`${n} items picked`)},
   mkpo:()=>poDlg(o),
@@ -807,12 +808,12 @@ function linkDlg(o,id){
  /* every item with a balance in Stock Balance */
  const stock=Object.keys(DB.items).map(k=>{const lots=lotsOf(k),sum=a=>r3(a.reduce((s,x)=>s+x.qty,0));return{k,lots,total:sum(lots),valid:sum(lots.filter(x=>!x.expiry||x.expiry>=minDate))}}).filter(x=>x.total>0).sort((a,b)=>iname(a.k).localeCompare(iname(b.k)));
  modal(`<h2>Choose stock</h2><p><b>${esc(l.name)}</b> · order ${fq(l.qty)} ${esc(l.unit)}</p><div class="row"><button class="p" id="lOk">Save</button><button data-x>Cancel</button></div>
- <div id="lsel"></div><p id="lsum" role="status"></p><label id="lremL" class="rem" hidden><input type="checkbox" id="lrem"> Remember this name for future orders</label><p id="lerr" class="tag bad" role="alert" style="white-space:normal" hidden></p>
+ <div id="lsel"></div><p id="lsum" role="status"></p><label id="lremL" class="rem" hidden><input type="checkbox" id="lrem"> Remember this name for future orders</label><label id="lsameL" class="rem" hidden><input type="checkbox" id="lsame"> Same product, only the name is different (the DO will not say “replaces”)</label><p id="lerr" class="tag bad" role="alert" style="white-space:normal" hidden></p>
  <label for="ls">Add stock (choose one or more)</label><input id="ls" type="search" placeholder="Type item name or barcode" autocomplete="off"><div id="lres" class="pickl"></div>`);
  const total=()=>r3(sel.reduce((s,x)=>s+(+x.qty||0),0));
  /* remembering needs exactly one stock item; the tick belongs to the item it was set for */
  let tick=null;
- const remember=()=>{const one=sel.length===1&&sel[0].k!==own;$('#lremL').hidden=!one;if(!one)return;
+ const remember=()=>{const one=sel.length===1&&sel[0].k!==own;$('#lremL').hidden=!one;$('#lsameL').hidden=!one;if(!one)return;if(!remember.set){remember.set=1;$('#lsame').checked=!!(l.same||aliasOf(own)?.same)}
   $('#lrem').checked=tick?.k===sel[0].k?tick.on:aliasOf(own)?.k===sel[0].k;$('#lrem').onchange=e=>tick={k:sel[0].k,on:e.target.checked}};
  const summary=()=>{const rest=r3(l.qty-total());$('#lsum').innerHTML=!sel.length?'':rest>0?`Chosen <b>${fq(total())}</b> · Remaining <b>${fq(rest)} ${esc(l.unit)}</b> stays as ${esc(l.name)}`:rest<0?`<span class="tag warn">Chosen ${fq(total())} is more than ordered</span>`:`<span class="tag ok">All ${fq(l.qty)} ${esc(l.unit)} chosen</span>`};
  const chosen=()=>{$('#lsel').innerHTML=sel.map((x,i)=>{const got=pickedIn(x.k),diff=iunit(x.k)!==l.unit;return`<div class="rline" data-i="${i}"><div class="hd"><b>${esc(iname(x.k))}</b>${got?`<span class="tag ok">Picked ${fq(got)} ${esc(iunit(x.k))}</span>`:`<button class="s d end" data-rm="${i}">✕ Remove</button>`}</div><div class="row"><div class="g"><label>Quantity (${esc(l.unit)})</label><input type="number" step="any" min="0" data-f="qty" value="${x.qty}"></div>${diff?`<div class="g"><label>1 ${esc(iunit(x.k))} = how many ${esc(l.unit)}?</label><input type="number" step="any" min="0" data-f="per" value="${x.per||''}" ${got?'disabled':''}></div>`:''}</div></div>`}).join('');
@@ -832,8 +833,8 @@ function linkDlg(o,id){
   if(r3(parts.reduce((s,x)=>s+x.qty,0))>l.qty&&!await ask('The chosen quantity is more than ordered. Only the ordered quantity will be planned. Save?'))return;
   const one=!$('#lremL').hidden,on=$('#lrem').checked;
   l.picks.forEach(p=>{p.k=pickKey(l,p);p.per=p.per||1});
-  l.k=item(l.name,l.unit);if(parts.length)l.parts=parts;else delete l.parts;
-  if(one){const x=parts[0];if(on)DB.items[own].alias={k:x.k,per:x.per};else if(DB.items[own].alias?.k===x.k)delete DB.items[own].alias}
+  l.k=item(l.name,l.unit);if(parts.length)l.parts=parts;else delete l.parts;if(one&&$('#lsame').checked)l.same=true;else delete l.same;
+  if(one){const x=parts[0];if(on)DB.items[own].alias={k:x.k,per:x.per,...($('#lsame').checked&&{same:true})};else if(DB.items[own].alias?.k===x.k)delete DB.items[own].alias}
   save();closeModal();render();if(!parts.length)await forgetName(own)};
  chosen();list();
 }
@@ -870,7 +871,7 @@ function vDraft(){
     if(!same&&a){parts=[{k:a.k,qty,per:a.per}];auto++}
     /* a remembered match that covered the whole line follows a changed quantity */
     else if(a&&parts?.length===1&&parts[0].k===a.k&&parts[0].qty===prev.qty)parts=[{...parts[0],qty}];
-    return{id:l.id||uid(),no:l.no,cat:String(l.cat||'').trim(),name,qty,unit,k,...(zValid(l.zone)&&{zone:l.zone}),...(parts&&{parts}),...(prev?.ld&&{ld:true,ldBy:prev.ldBy,ldAt:prev.ldAt}),picks:l.picks||[]}});
+    return{id:l.id||uid(),no:l.no,cat:String(l.cat||'').trim(),name,qty,unit,k,...(zValid(l.zone)&&{zone:l.zone}),...(parts&&{parts}),...((same?prev.same:a?.same)&&parts&&{same:true}),...(prev?.ld&&{ld:true,ldBy:prev.ldBy,ldAt:prev.ldAt}),picks:l.picks||[]}});
    o.lines.forEach(l=>{if(l.zone&&l.zone!=='special'&&DB.items[l.k])DB.items[l.k].zone=l.zone});
    if(old)DB.orders[DB.orders.indexOf(old)]=o;else DB.orders.push(o);logA((old?'Edited packing list ':'Created packing list ')+(o.no||'')+(o.vessel?' · '+o.vessel:''));
    curOrder=o.id;draft=null;save();render();if(auto)toast(`${auto} item${auto>1?'s':''} matched to stock by remembered name`)}
@@ -1183,7 +1184,7 @@ function doQty(l){
 /* quantity of a packing-list line that earlier DOs of the same packing list already carry */
 const inDOs=(o,lid)=>r3(DB.dos.filter(d=>d.orderId===o.id).reduce((s,d)=>s+d.lines.filter(l=>l.lid===lid).reduce((t,l)=>t+(+l.qty||0),0),0));
 function doLinesFrom(o,mode){
- return [...o.lines].sort((a,b)=>(parseFloat(a.no)||0)-(parseFloat(b.no)||0)||String(a.no).localeCompare(String(b.no),undefined,{numeric:true})).map(l=>{const sub=isMatched(l)?[...new Set(partsOf(l).map(x=>iname(x.k)).filter(n=>n!==cleanName(l.name)))].join(' + '):'';return{lid:l.id,name:sub||l.name,orig:sub?l.name:'',unit:l.unit,qty:r3((mode==='ordered'?l.qty:Math.min(l.qty,packedQty(l)))-inDOs(o,l.id)),expiry:[...new Set(l.picks.map(a=>a.expiry).filter(Boolean))].sort().map(dmy).join(', '),remark:''}}).filter(l=>l.qty>0);
+ return [...o.lines].sort((a,b)=>(parseFloat(a.no)||0)-(parseFloat(b.no)||0)||String(a.no).localeCompare(String(b.no),undefined,{numeric:true})).map(l=>{const sub=isMatched(l)&&!l.same?[...new Set(partsOf(l).map(x=>iname(x.k)).filter(n=>n!==cleanName(l.name)))].join(' + '):'';return{lid:l.id,name:sub||l.name,orig:sub?l.name:'',unit:l.unit,qty:r3((mode==='ordered'?l.qty:Math.min(l.qty,packedQty(l)))-inDOs(o,l.id)),expiry:[...new Set(l.picks.map(a=>a.expiry).filter(Boolean))].sort().map(dmy).join(', '),remark:''}}).filter(l=>l.qty>0);
 }
 function vDO(){
  if(!DB.dos.some(d=>d.id===curDO))curDO=null;
