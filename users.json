@@ -1,13 +1,16 @@
 {
+ "v": 2,
  "owner": "elvis96524",
  "repo": "Assistant",
- "users": [
+ "e": [
   {
-   "id": "Fusheng",
-   "role": "admin",
-   "salt": "V0dHBz424Pq32UZ1TsmOIA==",
-   "iv": "UhJ1fGM5rUMgO6fy",
-   "data": "4JWuX29E6IcbcNY792MydiBC4Ra15zZbiEY3ZhwTMyEwxtSNhB+0h7Bnbb8a1ehW9J5r40yAK/i9RCvD8BoduAX3Oq9yt8mGTfC7duvFiA7FFuXbQEOoAE5WRocwoY1a4pnaPgugNLtXUQGswzYYc/OinLv2hKC2MDwVufPol4ZVi6B5tIlnxWq1rgJQH/kmxfJTKfPh9os6wJQ9NGx8MXpuCLesns9U"
+   "salt": "vUhvbGEkGGLJtOcmu7Q9GQ==",
+   "iv": "cAL+ZAVn+2CNrIhu",
+   "data": "X1Jk9rzT6X/YglLLVXJRDyJdcmVApbhKCenuarM77LmWZuKScoKlpgJBzlkRcEvbOur1DlNNeMi0FZBqsTztVy8pQGkCmXnovL4X9UIl+ovRrBsIIBk32QP6NrFXuPIyBYlL88iwej2rT8ta4Fc5bEP6GBcXhfxt9ZORcathQhoEihV7wR5Iqk4BDbFC/V9vQ6gBnL9Tys8Ez84F4K3TK5NUnMxMMGnzhaV3yoaVI2nEgUpscOqRasnIlwKcMxiAvLDR0j4HhCuzqG1jELgg6495yLv/P0BCTLnJJ0AsueJ8gQ9Bva0Rrks="
   }
- ]
+ ],
+ "l": {
+  "iv": "e1ZOTym6dmbM46pS",
+  "data": "9tkOKFAAeslDhCFR4wWaGZAedPcLaf76sGjvSnhEtchYIA5GRqGkoUZ0l18qi0DXWyaZW8vdcUAieT9xA3t+RWyr7fgn9zqbIb8KTzxkT4eJowDwx8DNM57wVhTuiIal5HsEdUHeqwS6tkkeXOhQ5gfkXxn4bbh7Vn1TpGYUWqdkKiQBNewda9Y8idyqtcWAPm5kDgjKIlQutgqzDVTRCiqAV2v4MXDCaSFItAXiexXCeOlAfaHbgasP0swygQBndDUPSZmuYiOBlD+aMyJnOgNs1144e4Ts1lkouaxHKnL/0+1FBGW4oCLDBHpySAxULZOGFrb+Whyj3zHlQiOcthZbLMVIWMPk93hjJ0NySvVjlYz/uTZmsLHmTzSo2IQqbQxdojLsrI7fj2yKo3X+vu4HZoISNAJOx+wRiFAsa27Bg2DvsL1YKnne8bvs/pRNlsPGyx4gaG9nSqMDEBICKKLbqc4SS3s+NczJDHqQPhRx4UQ="
+ }
 }
