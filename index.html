@@ -2047,7 +2047,7 @@ function kick(ms){clearTimeout(timer);timer=setTimeout(flush,ms)}
 function blocked(){return !!(draft||(document.activeElement?.matches?.('input[type=search],#sq'))||$('#ask').open||$('#dlg').open||$('#scanDlg').open||$$('.rl input, #dono').some(i=>i.type==='checkbox'?i.checked:i.value))}
 async function flush(){
  if(pushing||!pending||!session)return;
- pushing=true;let wait=700;
+ pushing=true;let wait=120; /* changes made during an upload go out straight after it */
  try{
   const text=JSON.stringify(DB);lastSent=text;await put(text);
   if(!session){pushing=false;return}
@@ -2121,7 +2121,7 @@ async function pull(manual){
   if(manual)toast('Data is up to date');
  }catch(e){if(manual||e.status===401)toast('Could not refresh: '+e.message)}finally{pulling=false}
 }
-setInterval(()=>document.visibilityState==='visible'&&pull(),15000);
+setInterval(()=>document.visibilityState==='visible'&&pull(),8000);
 /* a removed user, or one whose password was reset, is signed out within a minute (not while changes are still unsaved) */
 let acctBusy=false;setInterval(async()=>{if(!session||acctBusy||pending||pushing||document.visibilityState!=='visible')return;acctBusy=true;try{await checkAccount(session)}catch(e){}finally{acctBusy=false}},60000);
 document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'?pull():kick(0));
