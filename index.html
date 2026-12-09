@@ -8,7 +8,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<style>:root{--ink:#0d1a22;--mut:#2f414d;--line:#c5d0d7;--bg:#eef2f4;--card:#fff;--pri:#0a5672;--ok:#0f6b3d;--okbg:#d9f2e3;--warn:#754b00;--warnbg:#ffeab3;--bad:#9c1c12;--badbg:#fddcd8}
+<style>dialog.wide{width:min(1100px,96vw)}
+body #dlt td.dsh:empty{display:block!important}
+:root{--ink:#0d1a22;--mut:#2f414d;--line:#c5d0d7;--bg:#eef2f4;--card:#fff;--pri:#0a5672;--ok:#0f6b3d;--okbg:#d9f2e3;--warn:#754b00;--warnbg:#ffeab3;--bad:#9c1c12;--badbg:#fddcd8}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;font:13px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
@@ -247,9 +249,9 @@ button.ol b{font-size:14px}
  .gt .gr.rl>span{align-self:center;min-height:34px;display:flex;align-items:center}
  .gt .gr.rl>span.n{justify-content:flex-end}
  .gt .gr.rl>.lots{grid-column:7;overflow:visible}
- .gt .gr.rl>p.row{grid-column:8;margin:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start;overflow:visible}
- .gt .gr.rl>p.row>.g{flex:none}
- .gt .gr.rl>p.row .bcl{font-size:11px;color:var(--mut)}
+ .gt .gr.rl>.row{grid-column:8;margin:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start;overflow:visible}
+ .gt .gr.rl>.row>.g{flex:none}
+ .gt .gr.rl>.row .bcl{font-size:11px;color:var(--mut)}
  .gt .gr.rl>details.xtra{grid-column:7/-1;border:0;padding:0;overflow:visible}.gt .gr.rl>details.xtra summary{min-height:34px;flex-wrap:nowrap}
  .gt .gr.rl .lr{display:grid;grid-template-columns:100px 120px 90px 76px;gap:6px;margin:0 0 4px;align-items:center}
  .gt .gr.rl .lr .g{flex:none}
@@ -428,6 +430,12 @@ body .lst table.pk details.rm>summary{min-width:28px;min-height:22px;font-size:1
 body .lst table.pk td.c-ac button.s{min-height:22px;padding:1px 8px}
 body .lst table.pk .pochip{font-size:12px;padding:1px 7px}
 body .lst table.pk tr.cat td{padding:4px 10px}
+body .gt .gr{font-size:13.5px}
+body .gt .gh,body .lst table.pk th{font-size:12.5px}
+.gt .gh>*,.lst table.pk th{position:relative}
+.rz{position:absolute;right:-4px;top:0;bottom:0;width:8px;cursor:col-resize;z-index:6}.rz:hover,.rz:active{background:#4b6e9f66}
+body .xtra>summary{font-weight:400;color:#555}
+body #dlt tr{grid-template-columns:34px minmax(0,3fr) 90px 80px minmax(0,2fr) 130px 40px}
 @media print{#menubar,#shell,#statusbar{display:none!important}}
 }
 </style>
@@ -479,7 +487,7 @@ const iname=k=>DB.items[k]?.name||k.split('|')[0], iunit=k=>DB.items[k]?.unit||k
 const byBarcode=c=>Object.keys(DB.items).find(k=>DB.items[k].barcodes.includes(c));
 const toastEl=$('#toast');
 function toast(m){const t=toastEl;const top=['#ask','#scanDlg','#dlg'].map(s=>$(s)).find(d=>d.open);(top||document.body).appendChild(t);t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3500)}
-function modal(html){const d=$('#dlg');d.innerHTML=html;{const x=d.querySelector('[data-x]'),bar=x&&x.closest('.row,p');if(bar&&bar.parentElement===d){bar.classList.add('wbar');d.prepend(bar)}}if(!d.open)d.showModal();d.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>d.close())}
+function modal(html){const d=$('#dlg');d.innerHTML=html;d.classList.remove('wide');{const x=d.querySelector('[data-x]'),bar=x&&x.closest('.row,p');if(bar&&bar.parentElement===d){bar.classList.add('wbar');d.prepend(bar)}}if(!d.open)d.showModal();d.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>d.close())}
 const closeModal=()=>$('#dlg').close();
 /* Questions and messages in the app's own window: the browser's pop-ups show the web address. */
 let askChain=Promise.resolve();
@@ -1192,8 +1200,15 @@ function poError(msg,field){const e=$('#poErr');e.textContent=msg;e.hidden=false
 function poHold(p){
  if(!p.orderId&&!p.ref)return'';
  const o=poOrder(p),od=DB.orders.find(x=>x.id===p.orderId);
- if(o)return`<p class="row" style="margin:0 0 6px"><span class="tag ok">🔒 Held for ${esc(o.no||o.po)} (${esc(o.vessel||'')}) when received</span>${can('po.create')&&!p.closed?'<button class="s" data-a="stockify">Change to general stock</button>':''}</p>`;
- if(p.forStock&&od&&!od.closed)return`<p class="row" style="margin:0 0 6px"><span class="tag">General stock — shared</span>${can('po.create')&&!p.closed?`<button class="s" data-a="holdit">Hold for ${esc(od.no||od.po)}</button>`:''}</p>`;
+ if(o)return`<span class="tag ok">🔒 Held for ${esc(o.no||o.po)} (${esc(o.vessel||'')})</span>`;
+ if(p.forStock&&od&&!od.closed)return'<span class="tag">General stock</span>';
+ return'';
+}
+function poHoldBtn(p){
+ if(p.closed||!can('po.create')||(!p.orderId&&!p.ref))return'';
+ const o=poOrder(p),od=DB.orders.find(x=>x.id===p.orderId);
+ if(o)return'<button class="s" data-a="stockify">Change to general stock</button>';
+ if(p.forStock&&od&&!od.closed)return`<button class="s" data-a="holdit">Hold for ${esc(od.no||od.po)}</button>`;
  return'';
 }
 function poStatus(p){const got=p.lines.some(l=>l.received>0),all=p.lines.every(l=>l.received>=l.qty);return all?['Received','ok']:p.closed?[got?'Closed short':'Cancelled','bad']:got?['Part received','warn']:['Open','']}
@@ -1214,13 +1229,12 @@ function vPO(){
   return wireSearch(v=>poQ=v,()=>listSearch(poQ));
  }
  const[st,c]=poStatus(p),tot=total(p),live=isOpen(p),recvOk=!p.closed&&can('po.receive'),n={all:p.lines.length,wait:p.lines.filter(l=>poOutstanding(l)>0).length};n.done=n.all-n.wait;
- $('#main').innerHTML=`<div class="card top"><div class="hd" style="margin-bottom:8px"><button class="s" data-a="back">${poFrom&&DB.orders.some(x=>x.id===poFrom)?'← Packing list':'← All PO'}</button><b>${esc(p.no)}</b>${p.vessel?`<b class="vs">🚢 ${esc(p.vessel)}</b>`:''}<span>${esc(supName(p.supplierId))} · ${dmy(p.date)}${p.needBy?` · Deliver by <b>${dmy(p.needBy)}</b>`:''}${tot?' · RM '+money(tot):''}</span><span class="tag ${c} end">${st}</span></div>
- ${poHold(p)}${recvOk?`<div class="row" style="gap:6px;margin-bottom:6px"><div class="g"><input id="dono" placeholder="Supplier DO / invoice no" aria-label="Supplier DO or invoice number"></div><button class="s p" data-a="ok">✔ Confirm receipt</button></div>`:''}
- <div class="row fn" style="gap:6px">${!p.closed?'<button class="s p" data-a="scan">📷 Scan barcode</button>':''}<button class="s" data-a="print">🖨 Print / PDF</button>${live?`<button class="s d" data-a="close">${p.lines.some(l=>l.received)?'Close balance':'Cancel PO'}</button>`:''}</div>
- <div class="chips" style="grid-template-columns:repeat(3,1fr);margin-bottom:0">${[['all','All',''],['wait',p.closed?'Not received':'Waiting','warn'],['done','Received','ok']].map(([k,t,cl])=>`<button class="${cl}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div>${searchBox('Search item or barcode on this PO',poLQ)}</div>
- <div class="card lst">${NOHIT}<div class="gt" style="--c:${recvOk?'38px minmax(170px,1fr) 90px 100px 70px 120px 410px 160px':'38px minmax(200px,1fr) 100px 110px 80px 130px'};--mw:${recvOk?1260:700}px"><div class="gh"><span>No</span><span>Item name</span><span class="n">Ordered</span><span class="n">Received</span><span class="n">Price (RM)</span><span>Status</span>${recvOk?'<span class="rh"><span>Qty received</span><span>Expiry date</span><span>Batch</span><span>No expiry</span></span><span>Action</span>':''}</div>${p.lines.map((l,i)=>{const w=poOutstanding(l),ov=r3(l.received-l.qty),entry=recvOk,tag=w<=0?'<span class="tag ok">✔ Received</span>'+(ov>0?`<span class="tag bad">+${fq(ov)} over PO</span>`:''):p.closed?'<span class="tag bad">Not received</span>':`<span class="tag warn">Waiting ${fq(w)}</span>`;
+ $('#main').innerHTML=`<div class="card top pkh"><div class="hd" style="margin-bottom:4px"><button class="s" data-a="back">${poFrom&&DB.orders.some(x=>x.id===poFrom)?'← Packing list':'← All PO'}</button><b>${esc(p.no)}</b>${p.vessel?`<b class="vs">🚢 ${esc(p.vessel)}</b>`:''}<span>${esc(supName(p.supplierId))} · ${dmy(p.date)}${p.needBy?` · Deliver by <b>${dmy(p.needBy)}</b>`:''}${tot?' · RM '+money(tot):''}</span>${poHold(p)}<span class="tag ${c}${recvOk?'':' end'}">${st}</span>${recvOk?'<button class="s p end" data-a="ok">✔ Confirm receipt</button>':''}</div>
+ <div class="row fn" style="gap:6px">${poHoldBtn(p)}${!p.closed?'<button class="s p" data-a="scan">📷 Scan barcode</button>':''}<button class="s" data-a="print">🖨 Print / PDF</button>${live?`<button class="s d" data-a="close">${p.lines.some(l=>l.received)?'Close balance':'Cancel PO'}</button>`:''}</div>
+ <div class="srow"><div class="chips mini">${[['all','All',''],['wait',p.closed?'Not received':'Waiting','warn'],['done','Received','ok']].map(([k,t,cl])=>`<button class="${cl}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div>${searchBox('Search item or barcode on this PO',poLQ)}</div></div>
+ <div class="card lst">${NOHIT}<div class="gt" style="--c:${recvOk?'38px minmax(150px,230px) 84px 84px 70px 110px 410px 56px':'38px minmax(150px,280px) 90px 90px 70px minmax(110px,1fr)'};--mw:${recvOk?1170:640}px"><div class="gh"><span>No</span><span>Item name</span><span class="n">Ordered</span><span class="n">Received</span><span class="n">Price (RM)</span><span>Status</span>${recvOk?'<span class="rh"><span>Qty received</span><span>Expiry date</span><span>Batch</span><span>No expiry</span></span><span>Action</span>':''}</div>${p.lines.map((l,i)=>{const w=poOutstanding(l),ov=r3(l.received-l.qty),entry=recvOk,tag=w<=0?'<span class="tag ok">✔ Received</span>'+(ov>0?`<span class="tag bad">+${fq(ov)} over PO</span>`:''):p.closed?'<span class="tag bad">Not received</span>':`<span class="tag warn">Waiting ${fq(w)}</span>`;
   const head=`<span class="c-no"><b>${i+1}</b></span><span class="c-nm" title="${esc(l.name)}"><b>${esc(l.name)}</b></span><span class="n">${fq(l.qty)} ${esc(l.unit)}</span><span class="n">${fq(l.received)}${ov>0?` (+${fq(ov)})`:''}</span><span class="n">${l.price==null?'–':money(l.price)}</span><span>${tag}</span>`;
-  return`<div class="rline gr ${w>0?'wait':'done'}${entry?' rl':''}" ${entry?`data-l="${l.id}"`:''} data-q="${qText([(i+1)+'.',l.name,...(DB.items[l.k]?.barcodes||[])])}">${head}${entry?(()=>{const body=`<div class="lots">${lotRow()}</div><p class="row" style="margin:8px 0 0"><button class="s" data-a="split" data-id="${l.id}">➕ Expiry date</button><span class="g bcl">${DB.items[l.k]?.barcodes.length?'Barcode: '+DB.items[l.k].barcodes.map(esc).join(', '):''}</span><button class="s" data-a="bc" data-id="${l.id}">Add barcode</button></p>`;return w>0?body:`<details class="xtra"><summary>➕ Receive extra (more than the PO)</summary>${body}</details>`})():''}</div>`}).join('')}</div></div>`;
+  return`<div class="rline gr ${w>0?'wait':'done'}${entry?' rl':''}" ${entry?`data-l="${l.id}"`:''} data-q="${qText([(i+1)+'.',l.name,...(DB.items[l.k]?.barcodes||[])])}">${head}${entry?(()=>{const body=`<div class="lots">${lotRow()}</div><div class="row" style="margin:0"><details class="rm"><summary title="More actions" aria-label="More actions">⋯</summary><div class="rmp"><button class="s" data-a="split" data-id="${l.id}">➕ Expiry date</button><button class="s" data-a="bc" data-id="${l.id}">▮ Add barcode</button><span class="mut bcl">${DB.items[l.k]?.barcodes.length?'Barcode: '+DB.items[l.k].barcodes.map(esc).join(', '):''}</span></div></details></div>`;return w>0?body:`<details class="xtra"><summary>➕ Receive extra (more than the PO)</summary>${body}</details>`})():''}</div>`}).join('')}</div></div>`;
  const card=id=>$(`.rl[data-l="${id}"]`),typed=()=>$$('.rl input, #dono').some(i=>i.type==='checkbox'?i.checked:i.value);
  /* filtering only hides lines, so typed quantities are kept */
  const filter=k=>{poF=k;let shown=0;$$('.rline').forEach(e=>{e.hidden=(k!=='all'&&!e.classList.contains(k))||!hit(e,poLQ);if(!e.hidden)shown++});$('#nohit').hidden=!!shown;$$('.chips button').forEach(b=>b.classList.toggle('on',b.dataset.id===k))};
@@ -1256,7 +1270,8 @@ function vPO(){
    if(over.length&&!await ask('More than the PO'+(p.vessel?' for '+p.vessel:'')+': '+over.map(l=>`${l.name} +${fq(r3(tot[l.id]-poOutstanding(l)))} ${l.unit}`).join(', ')+'. Accept?'))return;
    const ex=got.filter(g=>g.e&&g.e<=today());
    if(ex.length&&!await ask('Expired or expiring today: '+ex.map(g=>g.l.name).join(', ')+'. Receive anyway?'))return;
-   const ref=p.no+($('#dono').value.trim()?' / '+$('#dono').value.trim():'');
+   if(!await ask('Receive these goods into stock?','Cancel','<input id="dono2" placeholder="Supplier DO / invoice no (optional)" aria-label="Supplier DO or invoice number" autocomplete="off">'))return;
+   const dn=($('#dono2')?.value||'').trim(),ref=p.no+(dn?' / '+dn:'');
    const ho=poOrder(p)?.id;
    got.forEach(g=>{const lot=addLot(g.l.k,g.q,g.e,ref,g.b);if(ho)lot.res=ho;g.l.received=r3(g.l.received+g.q);move('RECEIVE',g.l.k,g.q,lot,ref)});
    save();render();toast(`${got.length} lot(s) added to stock`)}
@@ -1349,7 +1364,7 @@ function doDlg(id,order,mode){
  <datalist id="dnames">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><datalist id="dunits">${DO_UNITS().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
  <table class="cards" id="dlt"><tr class="head"><th>No</th><th>Item name</th><th>Qty</th><th>Unit</th><th>Shows on DO</th><th>Expiry</th><th></th></tr>${x.lines.map(row).join('')}</table>
  <p><button class="s p" type="button" id="dAdd">➕ Add line</button></p>
- <label for="drem">Remarks</label><input id="drem" value="${esc(x.remarks)}">`);
+ <label for="drem">Remarks</label><input id="drem" value="${esc(x.remarks)}">`);$('#dlg').classList.add('wide');
  const renum=()=>$$('#dlt .dl').forEach((r,i)=>r.querySelector('.dno').textContent=i+1);
  const show=r=>{const q=doQty({name:r.dataset.orig||r.querySelector('.dn').value,unit:r.querySelector('.du').value,qty:r.querySelector('.dq').value});r.querySelector('.dsh').textContent=q.qty?`${numT(q.qty)} ${q.unit}${q.pack?' = '+q.pack:''}`:''};
  const wire=r=>{r.querySelector('[data-rm]').onclick=()=>{r.remove();renum()};['.dn','.dq','.du'].forEach(c=>r.querySelector(c).addEventListener('input',()=>show(r)));r.addEventListener('change',()=>show(r));show(r);
@@ -2579,11 +2594,22 @@ function deco(){
  const mn=$('#main');if(!session||!mn.firstElementChild||mn.firstElementChild.classList.contains('pgt'))return;
  const[m,v]=cur(),[ic,t]=LB[draft?'pack':keyOf2(m,v)],h=document.createElement('div');h.className='pgt';
  h.innerHTML=`<span class="ico">${ic}</span><h1>${draft?'New order':t}</h1>`;mn.prepend(h);
+ $$('#main .gt').forEach(g=>{const hh=g.querySelector(':scope>.gh');if(hh&&!g.closest('#slist'))rz(g,hh,'--c',w=>g.style.setProperty('--mw',w.reduce((a,b)=>a+b,0)+w.length*10+20+'px'))});
+ $$('#main table.pk').forEach(t=>{const tr=t.querySelector('thead tr');if(tr)rz(t,tr,'--pkc',w=>t.style.minWidth=w.reduce((a,b)=>a+b,0)+16+'px')});
  $$('#main .gt').forEach(g=>{const gh=g.querySelector(':scope>.gh'),r0=g.querySelector(':scope>.gr');
   if(!gh||!r0||g.querySelector(':scope>.gf')||r0.children.length!==gh.children.length)return;
   const f=document.createElement('div');f.className='gf';f.innerHTML=[...gh.children].map(()=>'<input placeholder="=" aria-label="Filter this column" autocomplete="off">').join('');gh.after(f);
   f.oninput=()=>{const q=[...f.children].map(i=>i.value.trim().toUpperCase());
    g.querySelectorAll(':scope>.gr').forEach(r=>r.classList.toggle('fh',!q.every((s,i)=>!s||(r.children[i]?.textContent||'').toUpperCase().includes(s))))}})}
+function rz(host,hdr,vn,setMin){
+ const cells=[...hdr.children],key='fsw:'+tab+':'+cells.map(c=>c.textContent.trim()).join('|'),zf=()=>parseFloat(getComputedStyle(host).zoom)||1;
+ const apply=w=>{host.style.setProperty(vn,w.map(x=>x+'px').join(' '));setMin(w)};
+ try{const w=JSON.parse(localStorage.getItem(key));if(Array.isArray(w)&&w.length===cells.length&&w.every(x=>x>0))apply(w)}catch(e){}
+ cells.forEach((c,i)=>{if(c.querySelector('.rh'))return;const h=document.createElement('i');h.className='rz';h.title='Drag to change the column width';c.appendChild(h);
+  h.onpointerdown=e=>{e.preventDefault();e.stopPropagation();h.setPointerCapture(e.pointerId);
+   const w0=getComputedStyle(hdr).gridTemplateColumns.split(' ').map(parseFloat),x0=e.clientX,f=zf();let w=w0;
+   h.onpointermove=ev=>{w=[...w0];w[i]=Math.max(36,Math.round(w0[i]+(ev.clientX-x0)/f));apply(w)};
+   h.onpointerup=()=>{h.onpointermove=h.onpointerup=null;try{localStorage.setItem(key,JSON.stringify(w))}catch(e){}}}})}
 new MutationObserver(()=>{paint();deco()}).observe($('#main'),{childList:true});
 paint();deco();
 })();
