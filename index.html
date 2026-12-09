@@ -417,9 +417,17 @@ body tr.zh td{border-radius:0}
 body .lst table.pk thead tr{border-radius:0!important}
 body .lst table.pk thead tr,body .lst table.pk tbody tr:not(.cat){column-gap:0!important}
 body .lst table.pk tbody tr:not(.cat){padding:0 8px!important;min-height:26px}
-body .lst table.pk :is(th,td){padding:0 6px}
+body .lst table.pk :is(th,td){padding:0 4px}
 body .lst table.pk td.n{padding:0 6px}
 body .gt .gr b{font-weight:600}
+body .lst table.pk{zoom:.8;min-width:820px;--pkc:44px minmax(140px,1fr) 66px 44px 44px 124px 92px 74px 96px 80px}
+body .lst table.pk thead tr,body .lst table.pk tbody tr:not(.cat){grid-template-columns:var(--pkc)}
+body .lst table.pk tbody tr:not(.cat){min-height:20px;padding:0 4px!important}
+body .lst table.pk tbody tr:not(.cat) td{font-size:12px}
+body .lst table.pk details.rm>summary{min-width:28px;min-height:22px;font-size:15px;border-width:1px}
+body .lst table.pk td.c-ac button.s{min-height:22px;padding:1px 8px}
+body .lst table.pk .pochip{font-size:11px;padding:1px 7px}
+body .lst table.pk tr.cat td{padding:4px 10px}
 @media print{#menubar,#shell,#statusbar{display:none!important}}
 }
 </style>
