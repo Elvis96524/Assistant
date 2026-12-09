@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fu Sheng Store</title>
-<meta name="theme-color" content="#0b5d7a">
+<meta name="theme-color" content="#4b6e9f">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -328,12 +328,108 @@ button.ol b{font-size:14px}
  body{background:#fff;font-size:12px;height:auto;overflow:visible;display:block}header,nav,main,#toast,dialog{display:none!important}#print{display:block}
  thead{display:table-header-group}tr{break-inside:avoid}
 }
+
+/* ===== QNE-style desktop shell (wide screens only; phones keep the original layout) ===== */
+#menubar,#navpane,#tabs,#statusbar,#mdrop{display:none}
+#shell,#wrap{display:contents}
+@media screen and (min-width:701px){
+:root{--pri:#4b6e9f;--bg:#fff}
+body{font:12px/1.35 "Segoe UI",Tahoma,system-ui,sans-serif;background:#fff;color:#000}
+body.nologin #menubar,body.nologin #navpane,body.nologin #tabs,body.nologin #statusbar{display:none!important}
+header{background:#4b6e9f;padding:0 10px;height:32px;position:relative}
+header>span:first-child{position:absolute;left:0;right:0;top:0;bottom:0;justify-content:center;pointer-events:none}
+header b{font-size:12px;font-weight:400}
+header #bHome{display:none}
+#tools{margin-left:auto;position:relative;z-index:1;font-size:11px}
+#tools button{display:none!important}
+#menubar{display:flex;flex:none;background:#4b6e9f;color:#fff;padding:0 6px;position:relative;z-index:30}
+#menubar>button{background:none;border:0;color:#fff;border-radius:0;min-height:0;padding:6px 12px;font-weight:400;font-size:12px}
+#menubar>button:hover,#menubar>button.on{background:#6f8cb5}
+#mdrop{position:fixed;z-index:60;background:#fff;border:1px solid #8a9bb5;box-shadow:2px 3px 8px #0005;min-width:190px;padding:2px}
+#mdrop.open{display:block}
+#mdrop button{display:block;width:100%;text-align:left;border:0;background:none;min-height:0;padding:6px 16px;font-weight:400;border-radius:0}
+#mdrop button:hover{background:#cddcf4}
+#shell{display:flex;flex:1;min-height:0}
+#navpane{display:flex;flex-direction:column;width:152px;flex:none;background:#f4f5f7;border-right:1px solid #b9c3d3}
+.nph{padding:6px 8px;font-weight:700;background:#e3e8f0;border-bottom:1px solid #b9c3d3}
+.npt{padding:10px 8px 6px;font-weight:700}
+.npl{flex:1;min-height:0;overflow:auto;padding:2px 0}
+#navpane button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:1px solid transparent;border-radius:0;background:none;min-height:0;padding:6px 8px;font-weight:400;font-size:12px;color:#000}
+#navpane .npl button:hover{background:#e6edf8}
+#navpane .npl button.on{background:#cddcf4;border-color:#9fb6d9}
+.npm{border-top:1px solid #b9c3d3;background:#f4f5f7}
+.npm button{padding:9px 10px!important;font-size:13px!important;border-bottom:1px solid #e3e6ec!important}
+.npm button:hover{background:#e6e6e6}
+.npm button.on{background:#d6d6d6;font-weight:600}
+#navpane button span{font-size:15px;width:20px;text-align:center}
+#wrap{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;background:#fff}
+#tabs{display:flex;flex:none;gap:2px;padding:3px 6px 0;background:#e9e9e9;border-bottom:1px solid #b5b5b5}
+#tabs button{display:flex;align-items:center;gap:8px;min-height:0;padding:4px 12px;border:1px solid #c4c4c4;border-bottom:0;border-radius:0;background:#dcdcdc;font-weight:400;font-size:12px}
+#tabs button.on{background:#fff;font-weight:600}
+#tabs i{font-style:normal;padding:0 4px;color:#555}
+#tabs i:hover{background:#e5b0b0;color:#000}
+#statusbar{display:flex;align-items:center;gap:10px;flex:none;background:#eceff4;border-top:1px solid #b5bfcf;padding:3px 10px;font-size:11px}
+#statusbar .sp{margin-left:auto}
+#statusbar .wd{border:1px solid #9aa7b8;background:#fff;padding:1px 16px 1px 6px;margin-left:4px}
+body #fab{bottom:36px!important}
+body main{padding:8px 14px 60px}
+.pgt{display:flex;align-items:center;gap:14px;flex:none;margin:0 0 8px}
+.pgt .ico{font-size:34px;line-height:1}
+.pgt h1{font:300 26px "Segoe UI",Tahoma,sans-serif;margin:0;color:#222}
+body .card.lst>h2{display:none}
+body .card.lst{background:#fff;border:0;border-radius:0;padding:0}
+body .card.top,body .top>.card{background:#f3f3f3;border:1px solid #b9b9b9;border-radius:0}
+body .card.att{border-radius:0}
+body h2{background:#4b6e9f;border-radius:0}
+body button,body .btn{border-radius:2px;border:1px solid #9aa7b8;background:linear-gradient(#fff,#e8ecf2);font-weight:400}
+body button.p{background:linear-gradient(#6b8cbc,#4b6e9f);border-color:#3d5c88;color:#fff}
+body button.d{color:#9c1c12}
+body input,body select,body textarea{border:1px solid #9aa7b8;border-radius:0;min-height:26px;padding:3px 6px}
+body input[type=checkbox]{min-height:0}
+body dialog{border-radius:0;border:1px solid #4b6e9f}
+body .chips button,body .zones button{border-radius:0;border:1px solid #9aa7b8;background:#fff}
+body .chips button.on,body .zones button.on{outline:0;background:#cddcf4;border-color:#4b6e9f}
+body .home button{border-radius:0;background:#fff;min-height:120px}
+/* grids: grey heading, filter row, thin lines, orange number cells */
+body .gt .gh{background:linear-gradient(#fafafa,#e6e6e6);color:#222;border:1px solid #c6c6c6;border-radius:0;padding:4px 8px;margin:0;font-weight:400}
+body .gt .gh>*{border-right:1px solid #d0d0d0}
+.gt .gf{display:grid;grid-template-columns:var(--c);column-gap:10px;background:#fff;border:1px solid #d6d6d6;border-top:0;padding:1px 8px}
+.gf input{width:100%;min-width:0;border:0!important;border-right:1px solid #e3e3e3!important;min-height:20px!important;padding:1px 4px!important;background:transparent;font-size:12px}
+body .gt .gr{border:0;border-bottom:1px solid #e1e1e1;border-radius:0;background:#fff;min-height:24px;padding:2px 8px!important;margin:0!important;font-size:12px;font-weight:400}
+body .gt>.gr:nth-child(even){background:#fff}
+body .gt .gr:hover,body .gt .gr:focus{background:#e6eefb}
+.gt .gr.fh{display:none!important}
+body .gt .gr>.n{align-self:stretch;display:flex;align-items:center;justify-content:flex-end;background:#f4a76a;padding:0 6px}
+body .gt .gr.tl>:first-child{background:none}
+body .gt .gr .vs{font-size:12px}
+body .tag{background:none!important;border:0!important;border-radius:0;padding:0;font-weight:400}
+body #slist .gt>details{border:0;border-bottom:1px solid #e1e1e1;border-radius:0;background:#fff;padding:0 8px;margin:0}
+body #slist .gt>details:nth-of-type(even){background:#fff}
+body #slist .gt.in .gr{background:#f6f8fb}
+/* packing list table */
+body .lst table.pk thead tr{background:linear-gradient(#fafafa,#e6e6e6)!important;border:1px solid #c6c6c6!important;border-radius:0;margin-bottom:0!important}
+body .lst table.pk th{color:#222;font-weight:400}
+body .lst table.pk tbody tr:not(.cat):not(.head){background:#fff!important;border:0!important;border-bottom:1px solid #e1e1e1!important;border-radius:0;margin:0!important;padding:2px 8px!important}
+body .lst table.pk tbody tr:not(.cat):not(.head):hover{background:#e6eefb!important}
+body .lst table.pk td.n{align-self:stretch;display:flex;align-items:center;justify-content:flex-end;background:#f4a76a;padding:0 6px}
+body table.cards tr.cat:not(.zh) td{background:#dfe7f3!important;color:#222;border-radius:0;font-weight:700}
+body tr.zh td{border-radius:0}
+body .lst table.pk thead tr{border-radius:0!important}
+body .lst table.pk thead tr,body .lst table.pk tbody tr:not(.cat){column-gap:0!important}
+body .lst table.pk tbody tr:not(.cat){padding:0 8px!important;min-height:26px}
+body .lst table.pk :is(th,td){padding:0 6px}
+body .lst table.pk td.n{padding:0 6px}
+body .gt .gr b{font-weight:600}
+@media print{#menubar,#shell,#statusbar{display:none!important}}
+}
 </style>
 </head>
 <body>
 <header><span style="display:flex;align-items:center;gap:10px"><button class="s" id="bHome" hidden>🏠 Home</button><b class="gohome" id="goHome">Fu Sheng Store</b></span><span id="tools"><span id="state" role="status"></span> <span id="who"></span> <button class="s" id="bSync" hidden>Refresh</button> <button class="s" id="bUsers" hidden>Users</button> <button class="s" id="bLog" hidden>Activity</button> <button class="s" id="bBackup" hidden>Backup</button> <button class="s" id="bRestore" hidden>Restore</button> <button class="s" id="bOut" hidden>Sign out</button><input type="file" id="fRestore" accept=".json" hidden></span></header>
 <nav id="nav"></nav>
-<main id="main"></main>
+<div id="menubar"></div><div id="mdrop"></div>
+<div id="shell"><aside id="navpane"></aside><div id="wrap"><div id="tabs"></div><main id="main"></main></div></div>
+<div id="statusbar"></div>
 <dialog id="dlg"></dialog>
 <dialog id="scanDlg"><div class="row wbar"><button class="p" id="scanOk">OK</button><button id="scanX">Close</button></div><h2>Scan barcode</h2><div id="reader"></div><p id="scanMsg">Starting camera…</p>
 <div class="row"><div class="g"><label>Barcode</label><input id="scanText" inputmode="numeric"></div></div></dialog>
@@ -2409,6 +2505,65 @@ async function checkAccount(saved){
  screen('<div class="card">Loading…</div>');
  try{const c=await loadUsers();hasUsers(c)?loginScreen(c):setupScreen()}
  catch(e){screen(`<div class="card"><p>${esc(e.message)}</p><button class="p" onclick="location.reload()">Try again</button></div>`)}
+})();
+</script>
+<script>
+"use strict";
+/* QNE-style shell: menu bar, navigation pane, tabs, page title, grid filter row, status bar. It only calls the app's own state and render. */
+(()=>{
+const LB={home:['🏠','Home'],notice:['🔔','Notice'],pack:['📋','Packing List'],po:['🛒','Purchase Orders'],sup:['🏭','Suppliers'],do:['🚚','Delivery Orders'],stock:['📦','Stock Balance'],acc:['💰','Account'],ap:['✅','Pending Approval'],petty:['💵','Petty Cash'],sums:['🧾','Summaries']};
+const NAV={home:[['home','home'],['notice','notice']],pack:[['list','pack']],po:[['list','po'],['sup','sup']],do:[['list','do']],stock:[['list','stock']],acc:[['ap','ap'],['petty','petty'],['sums','sums']]};
+const okV=(m,v)=>m!=='acc'||(v==='ap'?can('ap.view'):can('petty.view'));
+const cur=()=>{if(tab==='home'||tab==='notice')return['home',tab];if(tab==='po')return['po',poView==='sup'?'sup':'list'];
+ if(tab==='acc')return['acc',accView==='approval'?'ap':accView==='petty'?(pettyView==='sums'||pettyView==='sum'?'sums':'petty'):''];return[tab,'list']};
+const keyOf2=(m,v)=>m==='home'?v:m==='po'&&v==='sup'?'sup':m==='acc'?(v||'acc'):m;
+function go(m,v){
+ if(!session||draft||$('#dlg').open)return;
+ if(m==='home')tab=v==='notice'?'notice':'home';
+ else{tab=m;if(m==='pack')curOrder=null;if(m==='po'){curPO=null;poView=v==='sup'?'sup':''}if(m==='do')curDO=null;
+  if(m==='acc'){accView=v==='ap'?'approval':'petty';accF='pending';petF='all';pettyView=v==='sums'?'sums':''}}
+ render();if(m!=='home')setTimeout(pull,0)}
+const detail=()=>{const f=(a,id)=>a.find(x=>x.id===id);
+ if(tab==='pack'&&curOrder){const o=f(DB.orders,curOrder);return o?o.no||o.po:''}
+ if(tab==='po'&&curPO&&poView!=='sup'){const p=f(DB.pos,curPO);return p?p.no:''}
+ if(tab==='do'&&curDO){const d=f(DB.dos,curDO);return d?d.no:''}
+ if(tab==='acc'&&pettyView==='sum'){const s=f(DB.pettySums,curSum);return s?s.no:''}return''};
+function paint(){
+ const on=!!session;document.body.classList.toggle('nologin',!on);if(!on)return;
+ const[m,v]=cur(),k=keyOf2(m,v),mods=[['home','Home','🏠'],...TABS.filter(t=>tabOk(t[0]))];
+ $('#goHome').textContent=LB[k][1]+' - Fu Sheng Store';
+ $('#navpane').innerHTML=`<div class="nph">Navigation</div><div class="npt">${esc((mods.find(x=>x[0]===m)||mods[0])[1])}</div><div class="npl">${(NAV[m]||[]).filter(x=>okV(m,x[0])).map(([vv,kk])=>`<button data-m="${m}" data-v="${vv}" class="${vv===v?'on':''}"><span>${LB[kk][0]}</span>${LB[kk][1]}</button>`).join('')}</div><div class="npm">${mods.map(([mm,n,i])=>`<button data-m="${mm}" data-v="${mm==='home'?'home':NAV[mm][0][0]}" class="${mm===m?'on':''}"><span>${i}</span>${esc(n)}</button>`).join('')}</div>`;
+ const d=detail();
+ $('#tabs').innerHTML=`<button data-tl class="${d?'':'on'}">${LB[k][0]} ${LB[k][1]}</button>${d?`<button class="on">${esc(d)} <i data-tx title="Close" role="button">✕</i></button>`:''}`;
+ $('#statusbar').innerHTML=`<span>[Company: ${esc(DB.company?.name||'')}]</span><span>[Role: ${esc(session.role)}]</span><span>User: ${esc(session.id)}</span><span class="sp">Current Working Date:<span class="wd">${dmy(today())}</span></span>`;
+ const mb=[['File',[['Backup','#bBackup'],['Restore backup','#bRestore'],['Sign out','#bOut']]],['View',[['Refresh data','#bSync']]],['Tools',[['Users','#bUsers'],['Activity log','#bLog']]]]
+  .map(([n,it])=>[n,it.filter(([,s])=>$(s)&&!$(s).hidden)]).filter(x=>x[1].length);
+ $('#menubar').innerHTML=`<button data-mn="Home">Home</button>`+mb.map(([n])=>`<button data-mn="${n}">${n}</button>`).join('');
+ $('#menubar').__m=Object.fromEntries([['Home',[['Home page',()=>go('home','home')],['Notice',()=>go('home','notice')],...mods.slice(1).map(x=>[x[1],()=>go(x[0],NAV[x[0]][0][0])])]],...mb.map(([n,it])=>[n,it.map(([l,s])=>[l,()=>$(s).click()])])]);
+}
+$('#navpane').onclick=e=>{const b=e.target.closest('[data-m]');if(b)go(b.dataset.m,b.dataset.v)};
+$('#tabs').onclick=e=>{
+ if(e.target.closest('[data-tx]'))return $('#main [data-a=back]')?.click();
+ if(e.target.closest('[data-tl]')){const[m,v]=cur();go(m,v)}};
+const dd=$('#mdrop');
+$('#menubar').onclick=e=>{const b=e.target.closest('[data-mn]');if(!b)return;e.stopPropagation();
+ const was=b.classList.contains('on');closeMenu();if(was)return;
+ b.classList.add('on');const r=b.getBoundingClientRect();dd.style.left=r.left+'px';dd.style.top=r.bottom+'px';
+ dd.innerHTML='';for(const[l,fn]of $('#menubar').__m[b.dataset.mn]){const x=document.createElement('button');x.textContent=l;x.onclick=()=>{closeMenu();fn()};dd.appendChild(x)}dd.classList.add('open')};
+function closeMenu(){dd.classList.remove('open');$$('#menubar .on').forEach(x=>x.classList.remove('on'))}
+document.addEventListener('click',closeMenu);
+/* page title and a working filter row for every list grid */
+function deco(){
+ const mn=$('#main');if(!session||!mn.firstElementChild||mn.firstElementChild.classList.contains('pgt'))return;
+ const[m,v]=cur(),[ic,t]=LB[draft?'pack':keyOf2(m,v)],h=document.createElement('div');h.className='pgt';
+ h.innerHTML=`<span class="ico">${ic}</span><h1>${draft?'New order':t}</h1>`;mn.prepend(h);
+ $$('#main .gt').forEach(g=>{const gh=g.querySelector(':scope>.gh'),r0=g.querySelector(':scope>.gr');
+  if(!gh||!r0||g.querySelector(':scope>.gf')||r0.children.length!==gh.children.length)return;
+  const f=document.createElement('div');f.className='gf';f.innerHTML=[...gh.children].map(()=>'<input placeholder="=" aria-label="Filter this column" autocomplete="off">').join('');gh.after(f);
+  f.oninput=()=>{const q=[...f.children].map(i=>i.value.trim().toUpperCase());
+   g.querySelectorAll(':scope>.gr').forEach(r=>r.classList.toggle('fh',!q.every((s,i)=>!s||(r.children[i]?.textContent||'').toUpperCase().includes(s))))}})}
+new MutationObserver(()=>{paint();deco()}).observe($('#main'),{childList:true});
+paint();deco();
 })();
 </script>
 </body>
