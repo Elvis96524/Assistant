@@ -9,7 +9,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>.pgt,.gf,.rz,.ldscan{display:none}
-.wrow{display:flex;align-items:center;gap:8px;margin:4px 0}.wrow input{flex:1;min-height:44px;font-size:18px}.wn{width:28px;text-align:right;font-weight:700}#wl{max-height:50vh;overflow:auto}
+.wld{display:flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px}.wld.on{background:#dcfce7;border-color:#16a34a}.wrow{display:flex;align-items:center;gap:8px;margin:4px 0}.wrow input{flex:1;min-height:44px;font-size:18px}.wn{width:28px;text-align:right;font-weight:700}#wl{max-height:50vh;overflow:auto}
 @media screen and (max-width:700px){body .ldscan{display:inline-flex;align-items:center;min-height:40px}body .lst table.pk{--pkc:64px minmax(60px,1fr) 58px 72px 108px}
 body .lst table.pk tbody tr:not(.cat){min-height:56px}body .lst table.pk td.c-no{font-size:15px}body .lst table.pk td.c-no .lk{font-size:30px;width:1.4em}body .ldprog{font-size:14px;padding:5px 12px}}
 dialog.wide{width:min(1100px,96vw)}
@@ -151,6 +151,7 @@ tr.zh td{background:var(--zc,#0b5a78)!important;color:#fff;font-size:14px}tr.zh 
 main{padding-bottom:110px}
 main.fx>.lst{padding-bottom:90px}
 @media screen and (max-width:700px){#tools button{display:none!important}}
+.lcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;text-align:left;min-height:64px;padding:12px;margin:0 0 8px;font-size:16px;border:2px solid var(--pri);border-radius:12px;background:#fff}.lcard.on{background:#dcfce7;border-color:#16a34a}.lcard[hidden]{display:none!important}.home.lite button{min-height:120px}
 @media screen and (min-width:701px){#fab{right:12px!important;bottom:12px!important}}
 @media screen{
  #fab{display:flex;flex-direction:column;align-items:center;justify-content:center;position:fixed;right:8px;bottom:10px;width:52px;height:52px;border-radius:50%;padding:0;background:var(--pri);border:2px solid #fff;color:#fff;font-size:10px;opacity:.94;box-shadow:0 3px 12px #0007;z-index:20}
@@ -520,8 +521,10 @@ const lotsOf=k=>DB.lots.filter(l=>l.k===k&&l.qty>0).sort(fefo);
 /* A pick keeps its quantity in the stock item's unit; per = order units in one stock unit. */
 const pickKey=(l,p)=>p.k||l.k, pickQty=p=>p.qty*(p.per||1);
 const loadedBoxQty=(o,l)=>r3((o.boxes||[]).filter(b=>b.loaded).reduce((t,b)=>t+b.items.filter(i=>i.lid===l.id).reduce((u,i)=>u+i.qty,0),0));
-const lineLoaded=(o,l)=>{if(l.ld)return true;const bq=loadedBoxQty(o,l);if(l.qty>0&&bq>=l.qty-1e-6)return true;const pl=ldPlan(l);return!!pl&&(l.ldc||0)>=pl.n&&(pl.rem<=0||!!l.ldl||bq>=pl.rem-1e-6)};
+const lineLoaded=(o,l)=>{if(l.ld)return true;if(l.wts?.length&&l.wl?.length>=l.wts.length&&l.wl.every(Boolean))return true;const bq=loadedBoxQty(o,l);if(l.qty>0&&bq>=l.qty-1e-6)return true;const pl=ldPlan(l);return!!pl&&(l.ldc||0)>=pl.n&&(pl.rem<=0||!!l.ldl||bq>=pl.rem-1e-6)};
 const packedQty=l=>r3(l.picks.reduce((s,p)=>s+pickQty(p),0));
+/* How much the line is to be packed: the ordered quantity, or more when the person chose to cover it with extra stock (l.over) */
+const lineTarget=l=>l.over?Math.max(l.qty,r3((l.parts||[]).reduce((s,p)=>s+(+p.qty||0),0)),packedQty(l)):l.qty;
 const ownKey=l=>keyOf(l.name,l.unit);
 const isMatched=l=>!!l.parts?.length||l.k!==ownKey(l);
 /* A remembered name: the stock item that an order name and unit should use on new orders. Kept on the ordered item. */
@@ -529,7 +532,7 @@ function aliasOf(own){const a=DB.items[own]?.alias;return a&&a.k!==own&&DB.items
 /* Stock items that supply a line. Anything not given to a chosen item stays with the ordered item. */
 function partsOf(l){
  if(!l.parts?.length)return[{k:l.k,per:1,qty:l.qty}];
- let left=l.qty;const out=l.parts.map(p=>{const q=r3(Math.min(p.qty,left));left=r3(left-q);return{k:p.k,per:p.per||1,qty:q}});
+ let left=lineTarget(l);const out=l.parts.map(p=>{const q=r3(Math.min(p.qty,left));left=r3(left-q);return{k:p.k,per:p.per||1,qty:q}});
  if(left>0){const own=out.find(p=>p.k===ownKey(l));if(own)own.qty=r3(own.qty+left/own.per);else out.push({k:ownKey(l),per:1,qty:left})}
  return out;
 }
@@ -544,7 +547,7 @@ function poOrder(p){
 const dueFrom=o=>o.deliver&&o.deliver>today()?o.deliver:today();
 /* what a line still needs from each stock item, in order units */
 function needsOf(ln){
- let lineLeft=Math.max(0,r3(ln.qty-packedQty(ln)));
+ let lineLeft=Math.max(0,r3(lineTarget(ln)-packedQty(ln)));
  return partsOf(ln).map(pt=>{
   const done=ln.picks.filter(p=>pickKey(ln,p)===pt.k).reduce((s,p)=>s+pickQty(p),0);
   const need=Math.max(0,r3(Math.min(pt.qty-done,lineLeft)));lineLeft=r3(lineLeft-need);
@@ -628,7 +631,41 @@ function migrateNos(){
  DB.moves.forEach(m=>m.ref=fix(m.ref));DB.lots.forEach(l=>l.ref=fix(l.ref));DB.approvals.forEach(a=>{if(pm[a.poNo])a.poNo=pm[a.poNo]});
  if(typeof save==='function')save();
 }
+/* ---------- Lite mode (phone): four jobs only ---------- */
+let liteV='',liteO=null,liteQ='';
+const onPhone=()=>matchMedia('(max-width:700px)').matches,isLite=()=>onPhone()&&store.get('fs-lite')===true;
+function liteTog(o,l){
+ if(!can('pack.pick'))return toast('You cannot change loading');
+ if(l.wts?.length>1)return wtsDlg(o,l.id);
+ const lp=ldPlan(l);if(lp&&!(l.qty>0&&loadedBoxQty(o,l)>=l.qty-1e-6))return ldDlg(o,l,lp);
+ if(l.ld){delete l.ld;delete l.ldBy;delete l.ldAt;delete l.ldt;delete l.ldc;delete l.ldl}
+ else if(lineLoaded(o,l))return toast('Loaded by its box label. Scan the box label to undo.');
+ else{l.ld=true;l.ldBy=me();l.ldAt=new Date().toISOString()}
+ save();renderKeep(l.id)}
+function vLite(){
+ const out=(inner)=>{$('#main').className='';$('#main').innerHTML=inner};
+ const full=`<p style="text-align:center"><button class="s" data-a="full">🖥 Switch to full app</button></p>`;
+ const O=DB.orders.find(x=>x.id===liteO&&!x.closed);if(liteV==='load'&&!O)liteV='loadPick';
+ if(liteV==='load'){
+  const L=O.lines.filter(l=>packedQty(l)>0.0005).sort((a,b)=>(lineLoaded(O,a)-lineLoaded(O,b))||(parseFloat(a.no)||0)-(parseFloat(b.no)||0)),done=L.filter(l=>lineLoaded(O,l)).length;
+  out(`<div class="top"><div class="row" style="gap:6px"><button class="s" data-a="back">← Back</button><b>${esc(O.no||'')} · ${esc(O.vessel||'')}</b></div><p class="tag ${done===L.length&&L.length?'ok':'warn'}" style="white-space:normal">${done} / ${L.length} packed items loaded</p>${L.length?searchBox('Search item',liteQ):''}</div>
+  <div class="card lst">${L.length?L.map(l=>{const ld=lineLoaded(O,l),w=l.wts?.length>1?` · ${l.wl?.filter(Boolean).length||0}/${l.wts.length} cartons`:'';return`<button class="ol lcard ${ld?'on':''}" data-a="tog" data-id="${l.id}" data-q="${qText([l.name,l.no])}"><b>${esc(l.no)}. ${esc(l.name)}</b><span>${fq(packedQty(l))} ${esc(l.unit)} packed${w}</span><span class="tag ${ld?'ok':'warn'}">${ld?'✔ Loaded':'☐ Tap when loaded'}</span></button>`}).join('')+NOHIT:'<p class="mut" style="padding:10px">Nothing packed on this list yet.</p>'}</div>`);
+  bind({back:()=>{liteV='loadPick';render()},tog:id=>liteTog(O,O.lines.find(x=>x.id===id))});
+  return wireSearch(v=>liteQ=v,()=>listSearch(liteQ))}
+ if(liteV==='loadPick'||liteV==='boxPick'){
+  const L=DB.orders.filter(o=>!o.closed&&(liteV==='boxPick'||o.lines.some(l=>packedQty(l)>0.0005))).sort((a,b)=>String(b.no).localeCompare(String(a.no)));
+  out(`<div class="top"><div class="row"><button class="s" data-a="back">← Back</button><b>${liteV==='boxPick'?'Pack into boxes: choose packing list':'Load items: choose packing list'}</b></div></div><div class="card lst">${L.map(o=>{const n=o.lines.filter(l=>packedQty(l)>0.0005&&!lineLoaded(o,l)).length;return`<button class="ol lcard" data-a="pick" data-id="${o.id}"><b>${esc(o.no||'')} · ${esc(o.vessel||'')}</b><span>${esc(o.po||'')}${o.deliver?' · deliver '+dmy(o.deliver):''}</span>${liteV==='loadPick'?`<span class="tag ${n?'warn':'ok'}">${n?n+' to load':'✔ all loaded'}</span>`:''}</button>`}).join('')||'<p class="mut" style="padding:10px">No open packing list.</p>'}</div>`);
+  bind({back:()=>{liteV='';render()},pick:id=>{const o=DB.orders.find(x=>x.id===id);if(liteV==='boxPick')return boxPackDlg(o);liteO=id;liteV='load';liteQ='';render()}});return}
+ if(liteV==='recv'){
+  const L=DB.pos.filter(p=>!p.closed&&p.lines.some(l=>poOutstanding(l)>0)).sort((a,b)=>(a.needBy||'9').localeCompare(b.needBy||'9'));
+  out(`<div class="top"><div class="row"><button class="s" data-a="back">← Back</button><b>Receive items: choose PO</b></div></div><div class="card lst">${L.map(p=>`<button class="ol lcard" data-a="pick" data-id="${p.id}"><b>${esc(p.no)} · ${esc(supName(p.supplierId))}</b><span>${p.lines.filter(l=>poOutstanding(l)>0).length} item(s) waiting${p.needBy?' · need by '+dmy(p.needBy):''}</span></button>`).join('')||'<p class="mut" style="padding:10px">No PO is waiting for goods.</p>'}</div>`);
+  bind({back:()=>{liteV='';render()},pick:id=>{poFrom=null;tab='po';curPO=id;poF='all';poLQ='';render()}});return}
+ const B=[['load','🚛','Load items','Tick items as they go on the vehicle','pack.pick'],['recv','📥','Receive items','Choose a PO, then receive','po.receive'],['box','📦','Pack into boxes','Scan items into a box','pack.pick'],['rcpt','🧾','Scan receipt','Petty cash from a photo','petty.edit']].filter(b=>can(b[4]));
+ out(`<div class="home lite">${B.map(b=>`<button class="big" data-a="${b[0]}"><span aria-hidden="true">${b[1]}</span>${b[2]}<small>${b[3]}</small></button>`).join('')||'<p>No lite functions are open to your account.</p>'}</div>${full}`);
+ bind({load:()=>{liteV='loadPick';render()},recv:()=>{liteV='recv';render()},box:()=>{liteV='boxPick';render()},rcpt:()=>receiptInput(true).click(),full:()=>{store.set('fs-lite',false);render()}})
+}
 function vHome(){
+ if(isLite())return vLite();liteV='';
  const open=DB.orders.filter(o=>!o.closed),L=open.flatMap(o=>o.lines),dn=L.filter(l=>packedQty(l)>=l.qty).length;
  const waiting=DB.pos.filter(p=>!p.closed&&p.lines.some(l=>poOutstanding(l)>0)).length,apN=DB.approvals.filter(a=>a.status==='pending').length;
  const soon=dayPlus(30),lots=DB.lots.filter(l=>l.qty>0),exp=lots.filter(l=>l.expiry&&l.expiry<=soon).length;
@@ -645,6 +682,7 @@ function vHome(){
  col.notice=nAtt?'#c0392b':'#2d7a3e';
  $('#main').innerHTML=`<div class="home">${[...TABS.filter(t=>tabOk(t[0])),['notice','Notice','🔔']].map(([k,n,i])=>`<button class="big${k==='notice'&&nAtt?' alert':''}" data-t="${k}" style="--zc:${col[k]}"><span aria-hidden="true">${i}</span>${n}<small>${info[k]}</small></button>`).join('')}</div>`;
  $$('#main .home button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();if(tab!=='notice')setTimeout(pull,0)});
+ if(onPhone()){$('#main').insertAdjacentHTML('beforeend','<p style="text-align:center"><button class="s p" id="goLite">📱 Switch to Lite mode</button></p>');$('#goLite').onclick=()=>{store.set('fs-lite',true);render()}}
 }
 /* everything that needs attention today, grouped by the list it belongs to. Each row opens the matching page. */
 function attSections(){
@@ -800,7 +838,7 @@ function boxPackDlg(o0){
   if(!b){b={id:uid(),n:Math.max(0,...o.boxes.map(x=>x.n))+1,items:[],zone:z,loaded:false,loadedBy:'',loadedAt:''};o.boxes.push(b);S.bid=b.id}
   if(!b.zone)b.zone=z;
   const it=b.items.find(i=>i.lid===l.id);it?it.qty=r3(it.qty+q):b.items.push({lid:l.id,qty:q});
-  const need=r3(Math.min(l.qty,boxedQty(o,l))-packedQty(l));let got=0;if(need>0)got=autoPick(o,l,k,need);
+  const need=r3(Math.min(lineTarget(l),boxedQty(o,l))-packedQty(l));let got=0;if(need>0)got=autoPick(o,l,k,need);
   save();render();
   const rem=r3(l.qty-boxedQty(o,l));
   say(`✔ ${fq(q)} ${esc(l.unit)} <b>${esc(l.no)}. ${esc(l.name)}</b> → Box ${b.n}${rem>0?` · ${fq(rem)} ${esc(l.unit)} left to box`:' · ✔ all boxed'}${need>0&&got<need?`<br><b>Stock is short by ${fq(r3(need-got))} ${esc(l.unit)}: nothing more could be taken from stock for it.</b>`:''}`,need>0&&got<need);
@@ -832,7 +870,7 @@ function vPack(){
  if(o){
   const P=plan(),n={all:o.lines.length,short:0,ready:0,done:0,tl:0};let cat=null,zc=null,rows='';
   const info=zoneSorted(o).map(l=>{const pk=packedQty(l),p=P[l.id]||{avail:0,short:0,toOrder:0,alloc:[]};
-   const g=pk>=l.qty?'done':o.closed||p.short>0?'short':'ready';n[g]++;const ld=lineLoaded(o,l),part=!ld&&(loadedBoxQty(o,l)>0||!!l.ldc||!!l.ldl);if(!ld)n.tl++;return{l,pk,p,g,ld,part}});
+   const g=pk>=l.qty?'done':o.closed||p.short>0?'short':'ready';n[g]++;const ld=lineLoaded(o,l),part=!ld&&(loadedBoxQty(o,l)>0||!!l.ldc||!!l.ldl||!!l.wl?.some(Boolean));if(!ld)n.tl++;return{l,pk,p,g,ld,part}});
   if(packZ!=='all'&&!info.some(x=>zoneOf(x.l)===packZ))packZ='all';
   const zs=ZONES.map(z=>{const L=info.filter(x=>zoneOf(x.l)===z[0]);return{z,t:L.length,d:L.filter(x=>x.g==='done').length}}).filter(x=>x.t);
   const zoneBar=`<div class="zones mini"><button class="${packZ==='all'?'on':''} ${n.done===info.length?'full':''}" data-a="zone" data-id="all"><b>All</b> <span>${n.done}/${info.length}</span><i class="zb"><i style="width:${pct(n.done,info.length)}%"></i></i></button>${zs.map(x=>`<button class="z-${x.z[0]} ${packZ===x.z[0]?'on':''} ${x.d===x.t?'full':''}" data-a="zone" data-id="${x.z[0]}"><b>${x.z[2]} ${x.z[1]}</b> <span>${x.d===x.t?'✔ ':''}${x.d}/${x.t}</span><i class="zb"><i style="width:${pct(x.d,x.t)}%"></i></i></button>`).join('')}</div>`;
@@ -879,6 +917,7 @@ function vPack(){
   pick:id=>pickDlg(o,id),
   wts:id=>wtsDlg(o,id),
   ld:id=>{const l=o.lines.find(x=>x.id===id);if(!l)return;
+   if(l.wts?.length>1)return wtsDlg(o,id);
    const lp=ldPlan(l);
    if(lp&&!(l.qty>0&&loadedBoxQty(o,l)>=l.qty-1e-6))return ldDlg(o,l,lp);
    if(l.ld){delete l.ld;delete l.ldBy;delete l.ldAt;delete l.ldt;delete l.ldc;delete l.ldl}
@@ -963,10 +1002,11 @@ function linkDlg(o,id){
   const parts=sel.map(x=>({k:x.k,qty:r3(x.qty||0),per:iunit(x.k)===l.unit?1:r3(x.per||0)}));
   for(const x of parts){if(!(x.qty>0))return err('Enter a quantity for '+iname(x.k));if(!(x.per>0))return err(`Enter how many ${l.unit} are in 1 ${iunit(x.k)} of ${iname(x.k)}`);
    if(x.qty<r3(pickedIn(x.k)*x.per))return err(`${iname(x.k)}: quantity is less than already picked`)}
-  if(r3(parts.reduce((s,x)=>s+x.qty,0))>l.qty&&!await ask('The chosen quantity is more than ordered. Only the ordered quantity will be planned. Save?'))return;
+  const sumQ=r3(parts.reduce((s,x)=>s+x.qty,0)),over=sumQ>l.qty;
+  if(over&&!await ask(`You chose ${fq(sumQ)} ${l.unit} but only ${fq(l.qty)} ${l.unit} was ordered. The packing list and the delivery order will use all ${fq(sumQ)} ${l.unit} (${fq(r3(sumQ-l.qty))} extra). Proceed?`))return;
   const one=!$('#lremL').hidden,on=$('#lrem').checked;
   l.picks.forEach(p=>{p.k=pickKey(l,p);p.per=p.per||1});
-  l.k=item(l.name,l.unit);if(parts.length)l.parts=parts;else delete l.parts;if(one&&$('#lsame').checked)l.same=true;else delete l.same;
+  l.k=item(l.name,l.unit);if(parts.length)l.parts=parts;else delete l.parts;if(over)l.over=true;else delete l.over;if(one&&$('#lsame').checked)l.same=true;else delete l.same;
   if(one){const x=parts[0];if(on)DB.items[own].alias={k:x.k,per:x.per,...($('#lsame').checked&&{same:true})};else if(DB.items[own].alias?.k===x.k)delete DB.items[own].alias}
   save();closeModal();render();if(!parts.length)await forgetName(own)};
  chosen();list();
@@ -978,7 +1018,7 @@ function vDraft(){
  const d=draft,F=[['po','PO / order no'],['location','Location'],['vessel','Vessel'],['boat','Boat-run'],['pob','POB'],['dateOrder','Date order','date'],['deliver','Date deliver','date'],['port','Port delivery']];
  $('#main').innerHTML=`<div class="row wbar"><button class="p" data-a="ok">Save order and check stock</button><button data-a="cancel">Cancel</button></div><div class="card"><h2>Check the order before saving (${d.lines.length} items)</h2><div class="grid">${F.map(([k,n,t])=>`<div><label>${n}</label><input data-h="${k}" type="${t||'text'}" value="${esc(d[k])}"></div>`).join('')}</div></div>
  ${d.warn.length?`<div class="card warn"><b>These lines were not read as items. Compare with the form and add any that are missing:</b><br>${d.warn.map(esc).join('<br>')}</div>`:''}
- <div class="card lst"><div class="gt" id="dlt2" style="--c:54px 160px minmax(220px,1fr) 84px 76px 125px 40px;--mw:800px"><div class="gh"><span>No</span><span>Type</span><span>Particular</span><span>Qty</span><span>Unit</span><span>Category</span><span></span></div>${d.lines.map((l,i)=>`<div class="gr" data-i="${i}">${['no'].map(k=>`<input data-f="${k}" aria-label="${k}" value="${esc(l[k])}" ${k==='qty'?'inputmode="decimal"':''} ${l.picks?.length&&(k==='name'||k==='unit')?'disabled':''}>`).join('')}<select data-f="zone" aria-label="Storage type"><option value="">Auto → ${zName(zoneAuto(l))}</option>${ZONES.map(z=>`<option value="${z[0]}" ${l.zone===z[0]?'selected':''}>${z[2]} ${z[1]}</option>`).join('')}</select>${['name', 'qty', 'unit', 'cat'].map(k=>`<input data-f="${k}" aria-label="${k}" value="${esc(l[k])}" ${k==='qty'?'inputmode="decimal"':''} ${l.picks?.length&&(k==='name'||k==='unit')?'disabled':''}>`).join('')}<button class="s d" data-a="rm" data-id="${i}" aria-label="Remove row" ${l.picks?.length?'disabled':''}>✕</button></div>`).join('')}</div><p><button data-a="add">+ Add row</button></p></div>`;
+ <div class="card lst"><div class="gt" id="dlt2" style="--c:54px 160px minmax(220px,1fr) 84px 76px 125px 40px;--mw:800px"><div class="gh"><span>No</span><span>Type</span><span>Particular</span><span>Qty</span><span>Unit</span><span>Category</span><span></span></div>${d.lines.map((l,i)=>`<div class="gr" data-i="${i}">${['no'].map(k=>`<input data-f="${k}" aria-label="${k}" value="${esc(l[k])}" ${k==='qty'?'inputmode="decimal"':''} ${l.picks?.length&&k==='unit'?'disabled':''}>`).join('')}<select data-f="zone" aria-label="Storage type"><option value="">Auto → ${zName(zoneAuto(l))}</option>${ZONES.map(z=>`<option value="${z[0]}" ${l.zone===z[0]?'selected':''}>${z[2]} ${z[1]}</option>`).join('')}</select>${['name', 'qty', 'unit', 'cat'].map(k=>`<input data-f="${k}" aria-label="${k}" value="${esc(l[k])}" ${k==='qty'?'inputmode="decimal"':''} ${l.picks?.length&&k==='unit'?'disabled':''}>`).join('')}<button class="s d" data-a="rm" data-id="${i}" aria-label="Remove row" ${l.picks?.length?'disabled':''}>✕</button></div>`).join('')}</div><p><button data-a="add">+ Add row</button></p></div>`;
  $$('[data-h]').forEach(e=>e.oninput=()=>d[e.dataset.h]=e.value);
  $$('[data-f]').forEach(e=>e.oninput=()=>d.lines[e.closest('[data-i]').dataset.i][e.dataset.f]=e.value);
  bind({
@@ -990,8 +1030,8 @@ function vDraft(){
    const bad=lines.find(l=>!String(l.name).trim()||!(+String(l.qty).replace(/,/g,'')>0)||!String(l.unit).trim());
    if(bad)return await tell(`Item no ${bad.no}: particular, quantity above 0 and unit are required.`);
    if(!lines.length)return await tell('No items.');
-   const low=lines.find(l=>l.picks?.length&&+String(l.qty).replace(/,/g,'')<packedQty(l));
-   if(low)return await tell(`Item ${low.no}: quantity is less than already packed. Undo the pick first.`);
+   const low=lines.filter(l=>l.picks?.length&&+String(l.qty).replace(/,/g,'')<packedQty(l));
+   if(low.length&&!await ask(`${low.length===1?'Item '+low[0].no+' has':low.length+' items have'} more packed than the new quantity. Keep what is already packed (the extra stays on the packing list and delivery order)?`))return;
    if(!d.editing&&d.po&&DB.orders.some(o=>o.po===d.po)&&!await ask(`Order ${d.po} already exists. Save a second copy?`))return;
    const old=DB.orders.find(o=>o.id===d.editing);
    if(old){const removed=old.lines.filter(l=>l.picks.length&&!lines.some(x=>x.id===l.id));if(removed.length)return await tell('Undo picks before removing those rows.')}
@@ -999,12 +1039,12 @@ function vDraft(){
    ['po','location','vessel','boat','pob','dateOrder','deliver','port'].forEach(k=>o[k]=String(d[k]||'').trim());
    let auto=0;
    o.lines=lines.map(l=>{const prev=old?.lines.find(x=>x.id===l.id);const name=String(l.name).trim().toUpperCase(),unit=String(l.unit).trim().toUpperCase();
-    const same=prev&&prev.name===name&&prev.unit===unit,k=same?prev.k:item(name,unit);
-    const qty=r3(String(l.qty).replace(/,/g,'')),a=aliasOf(keyOf(name,unit));let parts=same?prev.parts:null;
-    if(!same&&a){parts=[{k:a.k,qty,per:a.per}];auto++}
+    const same=prev&&prev.name===name&&prev.unit===unit,ren=!same&&prev&&prev.picks?.length&&prev.unit===unit,keep=same||ren,k=keep?prev.k:item(name,unit);
+    const qty=r3(String(l.qty).replace(/,/g,'')),a=aliasOf(keyOf(name,unit));let parts=keep?prev.parts:null;
+    if(!keep&&a){parts=[{k:a.k,qty,per:a.per}];auto++}
     /* a remembered match that covered the whole line follows a changed quantity */
     else if(a&&parts?.length===1&&parts[0].k===a.k&&parts[0].qty===prev.qty)parts=[{...parts[0],qty}];
-    return{id:l.id||uid(),no:l.no,cat:String(l.cat||'').trim(),name,qty,unit,k,...(zValid(l.zone)&&{zone:l.zone}),...(parts&&{parts}),...((same?prev.same:a?.same)&&parts&&{same:true}),...(prev?.ld&&{ld:true,ldBy:prev.ldBy,ldAt:prev.ldAt}),picks:l.picks||[]}});
+    return{id:l.id||uid(),no:l.no,cat:String(l.cat||'').trim(),name,qty,unit,k,...(zValid(l.zone)&&{zone:l.zone}),...(parts&&{parts}),...(((same?prev.same:a?.same)&&parts||ren)&&{same:true}),...((((l.picks?.length&&packedQty({picks:l.picks})>qty)||(prev?.over&&parts&&parts.reduce((t,x)=>t+(+x.qty||0),0)>qty)))&&{over:true}),...(prev?.ld&&{ld:true,ldBy:prev.ldBy,ldAt:prev.ldAt}),picks:(l.picks||[]).map(p=>ren?{...p,k:pickKey(prev,p)}:p)}});
    o.lines.forEach(l=>{if(l.zone&&l.zone!=='special'&&DB.items[l.k])DB.items[l.k].zone=l.zone});
    if(old)DB.orders[DB.orders.indexOf(old)]=o;else DB.orders.push(o);logA((old?'Edited packing list ':'Created packing list ')+(o.no||'')+(o.vessel?' · '+o.vessel:''));
    curOrder=o.id;draft=null;save();render();if(auto)toast(`${auto} item${auto>1?'s':''} matched to stock by remembered name`)}
@@ -1346,7 +1386,7 @@ function customerDlg(id,after){
 }
 function vCustomers(){
  const list=[...DB.customers].sort((a,b)=>a.name.localeCompare(b.name));
- $('#main').innerHTML=`<div class="card top pkh"><div class="hd"><button class="s" data-a="back">← Delivery Orders</button><b class="vs">👥 Customers (${list.length})</b><button class="s p end" data-a="add">➕ Add customer</button></div>${list.length?searchBox('Search name, vessel, phone or address',custQ):''}</div>
+ $('#main').innerHTML=`<div class="card top pkh"><div class="hd"><button class="s" data-a="back">← Delivery Orders</button><b class="vs">👥 Customers (${list.length})</b></div><div class="row fn"><button class="s p" data-a="add">➕ Add customer</button></div>${list.length?searchBox('Search name, vessel, phone or address',custQ):''}</div>
  <div class="card lst"><div class="gt" style="--c:minmax(260px,1.4fr) minmax(130px,1fr) 120px minmax(170px,1fr) minmax(170px,1.3fr) minmax(210px,1.5fr) 80px;--mw:1220px"><div class="gh"><span>Customer</span><span>Contact person</span><span>Phone</span><span>Email</span><span>Vessels</span><span>Address</span><span></span></div>${list.map(x=>`<button class="ol gr" data-a="edit" data-id="${x.id}" data-q="${qText([x.name,x.contact,x.phone,x.email,x.vessels,x.address,x.port])}"><span><b>${esc(x.name)}</b></span><span>${esc(x.contact||'')}</span><span>${esc(x.phone||'')}</span><span>${esc(x.email||'')}</span><span>${esc(String(x.vessels||'').split('\n').filter(Boolean).join(', '))}</span><span>${esc(String(x.address||'').replace(/\n/g,', '))}</span><span class="mut">✎ Edit</span></button>`).join('')}</div>${NOHIT}${list.length?'':'<p class="mut" style="padding:10px">No customers yet. Tap “Add customer” to register one.</p>'}</div>`;
  bind({back:()=>{doView='';render()},add:()=>customerDlg('',render),edit:id=>customerDlg(id,render)},{add:'do.edit',edit:'do.edit'});
  if(list.length)wireSearch(v=>custQ=v,()=>listSearch(custQ));
@@ -1859,16 +1899,23 @@ function stockList(){
 /* Carton weights for frozen items: one weight per carton, with a running total; printed on the delivery order */
 function wtsDlg(o,id){
  const l=o.lines.find(x=>x.id===id);if(!l)return;
- let w=(l.wts||[]).map(String);if(!w.length)w=[''];
- const tot=()=>{$('#wt').textContent=`${w.filter(x=>+x>0).length} carton(s) · ${fq(r3(w.reduce((t,x)=>t+(+x||0),0)))} kg`};
- const draw=foc=>{$('#wl').innerHTML=w.map((x,i)=>`<div class="wrow"><span class="wn">${i+1}</span><input class="wi" type="number" step="any" min="0" inputmode="decimal" data-i="${i}" value="${esc(x)}" aria-label="Carton ${i+1} weight in kg"><button class="s d" data-r="${i}" aria-label="Remove carton ${i+1}">✕</button></div>`).join('');tot();
+ let w=(l.wts||[]).map(String),k=(l.wts||[]).map((_,i)=>l.wl?!!l.wl[i]:!!l.ld);if(!w.length){w=[''];k=[false]}
+ const canL=can('pack.pick');
+ const tot=()=>{const n=w.filter(x=>+x>0).length,ln=w.filter((x,i)=>+x>0&&k[i]).length;$('#wt').textContent=`${n} carton(s) · ${fq(r3(w.reduce((t,x)=>t+(+x||0),0)))} kg · loaded ${ln}/${n}`};
+ const draw=foc=>{$('#wl').innerHTML=w.map((x,i)=>`<div class="wrow"><span class="wn">${i+1}</span><input class="wi" type="number" step="any" min="0" inputmode="decimal" data-i="${i}" value="${esc(x)}" aria-label="Carton ${i+1} weight in kg"><label class="wld ${k[i]?'on':''}"><input type="checkbox" data-k="${i}" ${k[i]?'checked':''} ${canL?'':'disabled'}> Loaded</label><button class="s d" data-r="${i}" aria-label="Remove carton ${i+1}">✕</button></div>`).join('');tot();
   $$('#wl .wi').forEach(inp=>{inp.oninput=()=>{w[+inp.dataset.i]=inp.value;tot()};
-   inp.onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();const i=+inp.dataset.i;if(i===w.length-1){w.push('');draw(w.length-1)}else $$('#wl .wi')[i+1].focus()}});
-  $$('#wl [data-r]').forEach(bt=>bt.onclick=()=>{w.splice(+bt.dataset.r,1);if(!w.length)w=[''];draw()});
+   inp.onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();const i=+inp.dataset.i;if(i===w.length-1){w.push('');k.push(false);draw(w.length-1)}else $$('#wl .wi')[i+1].focus()}});
+  $$('#wl [data-k]').forEach(c=>c.onchange=()=>{k[+c.dataset.k]=c.checked;c.parentElement.classList.toggle('on',c.checked);tot()});
+  $$('#wl [data-r]').forEach(bt=>bt.onclick=()=>{w.splice(+bt.dataset.r,1);k.splice(+bt.dataset.r,1);if(!w.length){w=[''];k=[false]}draw()});
   if(foc!=null)$$('#wl .wi')[foc]?.focus()};
- modal(`<h2>Carton weights: ${esc(l.no)}. ${esc(l.name)}</h2><p class="mut">Ordered ${fq(l.qty)} ${esc(l.unit)}. Type the weight (kg) of each carton, then press Enter for the next one. The list and the total are printed on the delivery order.</p><p class="row"><button class="p" id="wOk">Save</button><button data-x>Cancel</button><b id="wt"></b></p><div id="wl"></div><p class="row"><button class="s" id="wAdd">➕ Add carton</button><button class="s" id="wFive">➕ Add 5</button></p>`);
- $('#wAdd').onclick=()=>{w.push('');draw(w.length-1)};$('#wFive').onclick=()=>{const n=w.length;for(let i=0;i<5;i++)w.push('');draw(n)};
- $('#wOk').onclick=()=>{const v=w.map(x=>r3(x)).filter(x=>x>0);if(v.length)l.wts=v;else delete l.wts;save();closeModal();render()};
+ modal(`<h2>Carton weights: ${esc(l.no)}. ${esc(l.name)}</h2><p class="mut">Ordered ${fq(l.qty)} ${esc(l.unit)}. Type the weight (kg) of each carton, then press Enter for the next one. When a carton goes onto the vehicle, tick <b>Loaded</b>. The list and the total are printed on the delivery order.</p><p class="row"><button class="p" id="wOk">Save</button><button data-x>Cancel</button><b id="wt"></b></p><div id="wl"></div><p class="row"><button class="s" id="wAdd">➕ Add carton</button><button class="s" id="wFive">➕ Add 5</button>${canL?'<button class="s" id="wAll">✔ All loaded</button>':''}</p>`);
+ $('#wAdd').onclick=()=>{w.push('');k.push(false);draw(w.length-1)};$('#wFive').onclick=()=>{const n=w.length;for(let i=0;i<5;i++){w.push('');k.push(false)}draw(n)};
+ if($('#wAll'))$('#wAll').onclick=()=>{const all=w.every((x,i)=>!(+x>0)||k[i]);w.forEach((x,i)=>k[i]=+x>0&&!all);draw()};
+ $('#wOk').onclick=()=>{const ix=w.map((x,i)=>i).filter(i=>r3(w[i])>0),v=ix.map(i=>r3(w[i])),wl=ix.map(i=>!!k[i]);
+  if(v.length){l.wts=v;if(wl.some(Boolean)||l.ld)l.wl=wl;else delete l.wl}else{delete l.wts;delete l.wl}
+  if(v.length&&wl.every(Boolean)){if(!l.ld){l.ld=true;l.ldBy=me();l.ldAt=new Date().toISOString()}}
+  else if(v.length&&l.ld){delete l.ld;delete l.ldBy;delete l.ldAt}
+  save();closeModal();render()};
  draw(0)}
 /* Loading check for items of one carton or more: a window with one tick per carton (and one for the loose part) */
 function ldPlan(l){const q=doQty(l);if(!q.bk)return null;const b=DB.items[q.bk],big=[...b.packs].sort((x,y)=>y.per-x.per)[0],n=Math.floor(q.qty/big.per+1e-9);
