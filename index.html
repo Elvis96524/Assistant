@@ -151,7 +151,7 @@ tr.zh td{background:var(--zc,#0b5a78)!important;color:#fff;font-size:14px}tr.zh 
 main{padding-bottom:110px}
 main.fx>.lst{padding-bottom:90px}
 @media screen and (max-width:700px){#tools button{display:none!important}}
-.lcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;text-align:left;min-height:64px;padding:12px;margin:0 0 8px;font-size:16px;border:2px solid var(--pri);border-radius:12px;background:#fff}.lcard.on{background:#dcfce7;border-color:#16a34a}.lcard[hidden]{display:none!important}.home.lite button{min-height:120px}
+.bplite .bpadv,.bplite #bpPos{display:none}.bplite #bpCam.bplg{min-height:64px;font-size:18px;width:100%}.bplite #bpPrint{display:none}.lcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;text-align:left;min-height:64px;padding:12px;margin:0 0 8px;font-size:16px;border:2px solid var(--pri);border-radius:12px;background:#fff}.lcard>b,.lcard>span:not(.tag){display:block;width:100%}.lcard>.tag{display:inline-block}.lcard.on{background:#dcfce7;border-color:#16a34a}.lcard[hidden]{display:none!important}.home.lite button{min-height:120px}
 @media screen and (min-width:701px){#fab{right:12px!important;bottom:12px!important}}
 @media screen{
  #fab{display:flex;flex-direction:column;align-items:center;justify-content:center;position:fixed;right:8px;bottom:10px;width:52px;height:52px;border-radius:50%;padding:0;background:var(--pri);border:2px solid #fff;color:#fff;font-size:10px;opacity:.94;box-shadow:0 3px 12px #0007;z-index:20}
@@ -492,7 +492,14 @@ const iname=k=>DB.items[k]?.name||k.split('|')[0], iunit=k=>DB.items[k]?.unit||k
 const byBarcode=c=>Object.keys(DB.items).find(k=>DB.items[k].barcodes.includes(c));
 const toastEl=$('#toast');
 function toast(m){const t=toastEl;const top=['#ask','#scanDlg','#dlg'].map(s=>$(s)).find(d=>d.open);(top||document.body).appendChild(t);t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3500)}
-function modal(html){const d=$('#dlg');d.innerHTML=html;d.classList.remove('wide');{const x=d.querySelector('[data-x]'),bar=x&&x.closest('.row,p');if(bar&&bar.parentElement===d){bar.classList.add('wbar');d.prepend(bar)}}if(!d.open)d.showModal();d.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>d.close())}
+function modal(html){const d=$('#dlg');d.innerHTML=html;d.classList.remove('wide');{const x=d.querySelector('[data-x]'),bar=x&&x.closest('.row,p');if(bar&&bar.parentElement===d){bar.classList.add('wbar');d.prepend(bar)}}if(!d.open)d.showModal();d.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>d.close());setTimeout(()=>longLists(d),0)}
+/* any window with a long list gets a search box that only hides rows, so typed entries are kept */
+function longLists(d){
+ if(!d.open)return;const mk=ph=>{const i=document.createElement('input');i.type='search';i.className='sfind';i.placeholder='🔍 '+ph;i.autocomplete='off';i.setAttribute('aria-label',ph);return i},ok=(t,q)=>{const w=q.toUpperCase().split(/\s+/).filter(Boolean),u=t.toUpperCase();return w.every(x=>u.includes(x))};
+ d.querySelectorAll('select').forEach(sel=>{if(sel.options.length<=12||sel.dataset.sf||/^bp/.test(sel.id))return;sel.dataset.sf=1;const all=[...sel.options].map(o=>({v:o.value,t:o.textContent})),i=mk('Type to narrow the list');
+  i.oninput=()=>{const cur=sel.value;sel.innerHTML='';all.filter(o=>o.v===cur||ok(o.t,i.value)).forEach(o=>{const e=document.createElement('option');e.value=o.v;e.textContent=o.t;if(o.v===cur)e.selected=true;sel.appendChild(e)})};sel.before(i)});
+ if(d.querySelector('input[type=search],#bpSearch,#ls,#sq'))return;
+ const seen=new Set();d.querySelectorAll('button.ol,.rline,tr[data-i],tr.dl,tr[data-k]').forEach(e=>{const p=e.parentElement;if(seen.has(p))return;seen.add(p);const L=[...p.children].filter(c=>c.matches('button.ol,.rline,tr[data-i],tr.dl,tr[data-k]'));if(L.length<12)return;const i=mk('Search the list'),host=p.tagName==='TBODY'?p.closest('table'):p;i.oninput=()=>L.forEach(c=>c.hidden=!ok(c.textContent+' '+(c.querySelector('input')?[...c.querySelectorAll('input')].map(x=>x.value).join(' '):''),i.value));host.before(i)})}
 const closeModal=()=>$('#dlg').close();
 /* Questions and messages in the app's own window: the browser's pop-ups show the web address. */
 let askChain=Promise.resolve();
@@ -632,7 +639,7 @@ function migrateNos(){
  if(typeof save==='function')save();
 }
 /* ---------- Lite mode (phone): four jobs only ---------- */
-let liteV='',liteO=null,liteQ='';
+let liteV='',liteO=null,litePO=null,liteQ='';
 const onPhone=()=>matchMedia('(max-width:700px)').matches,isLite=()=>onPhone()&&store.get('fs-lite')===true;
 function liteTog(o,l){
  if(!can('pack.pick'))return toast('You cannot change loading');
@@ -648,18 +655,44 @@ function vLite(){
  const O=DB.orders.find(x=>x.id===liteO&&!x.closed);if(liteV==='load'&&!O)liteV='loadPick';
  if(liteV==='load'){
   const L=O.lines.filter(l=>packedQty(l)>0.0005).sort((a,b)=>(lineLoaded(O,a)-lineLoaded(O,b))||(parseFloat(a.no)||0)-(parseFloat(b.no)||0)),done=L.filter(l=>lineLoaded(O,l)).length;
-  out(`<div class="top"><div class="row" style="gap:6px"><button class="s" data-a="back">← Back</button><b>${esc(O.no||'')} · ${esc(O.vessel||'')}</b></div><p class="tag ${done===L.length&&L.length?'ok':'warn'}" style="white-space:normal">${done} / ${L.length} packed items loaded</p>${L.length?searchBox('Search item',liteQ):''}</div>
-  <div class="card lst">${L.length?L.map(l=>{const ld=lineLoaded(O,l),w=l.wts?.length>1?` · ${l.wl?.filter(Boolean).length||0}/${l.wts.length} cartons`:'';return`<button class="ol lcard ${ld?'on':''}" data-a="tog" data-id="${l.id}" data-q="${qText([l.name,l.no])}"><b>${esc(l.no)}. ${esc(l.name)}</b><span>${fq(packedQty(l))} ${esc(l.unit)} packed${w}</span><span class="tag ${ld?'ok':'warn'}">${ld?'✔ Loaded':'☐ Tap when loaded'}</span></button>`}).join('')+NOHIT:'<p class="mut" style="padding:10px">Nothing packed on this list yet.</p>'}</div>`);
-  bind({back:()=>{liteV='loadPick';render()},tog:id=>liteTog(O,O.lines.find(x=>x.id===id))});
+  out(`<div class="top"><div class="row" style="gap:6px"><button class="s" data-a="back">← Back</button><b>${esc(O.no||'')} · ${esc(O.vessel||'')}</b></div><p class="row" style="gap:8px;align-items:center;margin:6px 0"><button class="p" data-a="lscan">📷 Scan to load</button><span class="tag ${done===L.length&&L.length?'ok':'warn'}" style="white-space:normal">${done} / ${L.length} loaded</span></p>${L.length?searchBox('Search item',liteQ):''}</div>
+  <div class="card lst">${L.length?L.map(l=>{const ld=lineLoaded(O,l),w=l.wts?.length>1?` · ${l.wl?.filter(Boolean).length||0}/${l.wts.length} cartons`:'';return`<button class="ol lcard ${ld?'on':''}" data-a="tog" data-id="${l.id}" data-q="${qText([l.name,l.no])}"><b>${esc(l.no)}. ${esc(l.name)}</b><span>Ordered <b>${fq(l.qty)}</b> · Packed <b>${fq(packedQty(l))}</b> ${esc(l.unit)}${w}</span><span class="tag ${ld?'ok':'warn'}">${ld?'✔ Loaded':l.wts?.length>1?'☐ Tap to tick each carton':'☐ Tap when loaded'}</span></button>`}).join('')+NOHIT:'<p class="mut" style="padding:10px">Nothing packed on this list yet.</p>'}</div>`);
+  bind({back:()=>{liteV='loadPick';render()},tog:id=>liteTog(O,O.lines.find(x=>x.id===id)),
+   lscan:()=>{const cam=()=>scan(code=>{const r=boxFrom(code);if(r)return openBox(r);const k=byBarcode(code);
+     const c=k&&O.lines.filter(l=>packedQty(l)>0.0005&&partsOf(l).some(x=>x.k===k)),l=c&&(c.find(x=>!lineLoaded(O,x))||c[0]);
+     if(!l)return toast(k?`${iname(k)} is not packed on this list`:'This barcode is not linked to an item');
+     if(lineLoaded(O,l)){toast(`${l.name} is already loaded`);return setTimeout(cam,600)}
+     if(l.wts?.length>1||(ldPlan(l)&&!(l.qty>0&&loadedBoxQty(O,l)>=l.qty-1e-6)))return liteTog(O,l);
+     l.ld=true;l.ldBy=me();l.ldAt=new Date().toISOString();save();renderKeep(l.id);toast(`✔ ${l.name} loaded`);setTimeout(cam,600)});cam()}},{lscan:'pack.pick'});
   return wireSearch(v=>liteQ=v,()=>listSearch(liteQ))}
  if(liteV==='loadPick'||liteV==='boxPick'){
   const L=DB.orders.filter(o=>!o.closed&&(liteV==='boxPick'||o.lines.some(l=>packedQty(l)>0.0005))).sort((a,b)=>String(b.no).localeCompare(String(a.no)));
   out(`<div class="top"><div class="row"><button class="s" data-a="back">← Back</button><b>${liteV==='boxPick'?'Pack into boxes: choose packing list':'Load items: choose packing list'}</b></div></div><div class="card lst">${L.map(o=>{const n=o.lines.filter(l=>packedQty(l)>0.0005&&!lineLoaded(o,l)).length;return`<button class="ol lcard" data-a="pick" data-id="${o.id}"><b>${esc(o.no||'')} · ${esc(o.vessel||'')}</b><span>${esc(o.po||'')}${o.deliver?' · deliver '+dmy(o.deliver):''}</span>${liteV==='loadPick'?`<span class="tag ${n?'warn':'ok'}">${n?n+' to load':'✔ all loaded'}</span>`:''}</button>`}).join('')||'<p class="mut" style="padding:10px">No open packing list.</p>'}</div>`);
-  bind({back:()=>{liteV='';render()},pick:id=>{const o=DB.orders.find(x=>x.id===id);if(liteV==='boxPick')return boxPackDlg(o);liteO=id;liteV='load';liteQ='';render()}});return}
+  bind({back:()=>{liteV='';render()},pick:id=>{const o=DB.orders.find(x=>x.id===id);if(liteV==='boxPick')return boxPackDlg(o,true);liteO=id;liteV='load';liteQ='';render()}});return}
  if(liteV==='recv'){
   const L=DB.pos.filter(p=>!p.closed&&p.lines.some(l=>poOutstanding(l)>0)).sort((a,b)=>(a.needBy||'9').localeCompare(b.needBy||'9'));
   out(`<div class="top"><div class="row"><button class="s" data-a="back">← Back</button><b>Receive items: choose PO</b></div></div><div class="card lst">${L.map(p=>`<button class="ol lcard" data-a="pick" data-id="${p.id}"><b>${esc(p.no)} · ${esc(supName(p.supplierId))}</b><span>${p.lines.filter(l=>poOutstanding(l)>0).length} item(s) waiting${p.needBy?' · need by '+dmy(p.needBy):''}</span></button>`).join('')||'<p class="mut" style="padding:10px">No PO is waiting for goods.</p>'}</div>`);
-  bind({back:()=>{liteV='';render()},pick:id=>{poFrom=null;tab='po';curPO=id;poF='all';poLQ='';render()}});return}
+  bind({back:()=>{liteV='';render()},pick:id=>{litePO=id;liteV='recvForm';liteQ='';render()}});return}
+ if(liteV==='recvForm'){
+  const P=DB.pos.find(x=>x.id===litePO&&!x.closed);if(!P){liteV='recv';return render()}
+  const W=P.lines.filter(l=>poOutstanding(l)>0);
+  out(`<div class="row wbar"><button class="p" data-a="save">✔ Receive</button><button data-a="back">Cancel</button></div><div class="top"><b>${esc(P.no)} · ${esc(supName(P.supplierId))}</b><p class="row" style="gap:8px;margin:6px 0"><button class="s p" data-a="rscan">📷 Scan item</button><input id="rdo" placeholder="Supplier DO / invoice no (optional)" autocomplete="off" style="flex:1"></p>${W.length>5?searchBox('Search item',liteQ):''}</div>
+  <div class="card lst">${W.map(l=>`<div class="lcard rl ol" data-l="${l.id}" data-q="${qText([l.name,...(DB.items[l.k]?.barcodes||[])])}"><b>${esc(l.name)}</b><span>Waiting <b>${fq(poOutstanding(l))}</b> ${esc(l.unit)} (ordered ${fq(l.qty)})</span><div class="row" style="gap:6px;width:100%;align-items:end"><div class="g"><label>Received qty</label><input class="rq" type="number" step="any" min="0" inputmode="decimal"></div><div class="g"><label>Expiry date</label><input class="re" type="date"></div></div><div class="row" style="gap:10px;align-items:center"><label><input type="checkbox" class="rn"> No expiry</label><button class="s" data-a="all" data-id="${l.id}">= all ${fq(poOutstanding(l))}</button></div></div>`).join('')+NOHIT}</div>`);
+  const card=id=>$(`.rl[data-l="${id}"]`);
+  bind({back:()=>{liteV='recv';render()},
+   all:id=>{card(id).querySelector('.rq').value=poOutstanding(P.lines.find(x=>x.id===id))},
+   rscan:()=>scan(code=>{const k=byBarcode(code),l=k&&(W.find(x=>x.k===k)||null);if(!l)return toast(k?`${iname(k)} is not waiting on this PO`:'This barcode is not linked to an item');const c=card(l.id);c.scrollIntoView({block:'center'});c.querySelector('.rq').focus();toast(l.name)}),
+   save:async()=>{const got=[];
+    for(const c of $$('.rl')){const l=P.lines.find(x=>x.id===c.dataset.l),raw=c.querySelector('.rq').value;if(raw==='')continue;const q=r3(raw),e=c.querySelector('.re').value,ne=c.querySelector('.rn').checked;
+     if(!(q>0))return await tell(l.name+': quantity must be above 0');if(!e&&!ne)return await tell(l.name+': enter the expiry date, or tick “No expiry”.');got.push({l,q,e:ne?'':e})}
+    if(!got.length)return await tell('Enter at least one received quantity.');
+    const over=got.filter(g=>g.q>poOutstanding(g.l));if(over.length&&!await ask('More than the PO: '+over.map(g=>`${g.l.name} +${fq(r3(g.q-poOutstanding(g.l)))} ${g.l.unit}`).join(', ')+'. Accept?'))return;
+    const ex=got.filter(g=>g.e&&g.e<=today());if(ex.length&&!await ask('Expired or expiring today: '+ex.map(g=>g.l.name).join(', ')+'. Receive anyway?'))return;
+    if(!await ask(`Receive ${got.length} item(s) into stock?`))return;
+    const dn=$('#rdo').value.trim(),ref=P.no+(dn?' / '+dn:''),ho=poOrder(P)?.id;
+    got.forEach(g=>{const lot=addLot(g.l.k,g.q,g.e,ref,'');if(ho)lot.res=ho;g.l.received=r3(g.l.received+g.q);move('RECEIVE',g.l.k,g.q,lot,ref)});
+    logA(`Received ${got.length} item(s) on ${P.no}`);save();liteV='recv';render();toast(`${got.length} item(s) added to stock`)}},{save:'po.receive',rscan:'po.receive'});
+  return wireSearch(v=>liteQ=v,()=>{let n=0;$$('#main .rl').forEach(b=>{b.hidden=!hit(b,liteQ);if(!b.hidden)n++});$('#nohit').hidden=!!n})}
  const B=[['load','🚛','Load items','Tick items as they go on the vehicle','pack.pick'],['recv','📥','Receive items','Choose a PO, then receive','po.receive'],['box','📦','Pack into boxes','Scan items into a box','pack.pick'],['rcpt','🧾','Scan receipt','Petty cash from a photo','petty.edit']].filter(b=>can(b[4]));
  out(`<div class="home lite">${B.map(b=>`<button class="big" data-a="${b[0]}"><span aria-hidden="true">${b[1]}</span>${b[2]}<small>${b[3]}</small></button>`).join('')||'<p>No lite functions are open to your account.</p>'}</div>${full}`);
  bind({load:()=>{liteV='loadPick';render()},recv:()=>{liteV='recv';render()},box:()=>{liteV='boxPick';render()},rcpt:()=>receiptInput(true).click(),full:()=>{store.set('fs-lite',false);render()}})
@@ -803,14 +836,14 @@ function autoPick(o,l,k,q){
 }
 /* ---------- Pack into boxes: scan an item, it finds the line, goes in the box, then print the box sticker ---------- */
 let bpState=null;
-function boxPackDlg(o0){
+function boxPackDlg(o0,lite){
  const oid=o0.id,O=()=>DB.orders.find(x=>x.id===oid);
  if(!bpState||bpState.oid!==oid)bpState={oid,bid:''};
  const S=bpState;{const o=O();o.boxes=(o.boxes||[]).filter(b=>b.items.length||b.loaded)}
  modal(`<h2>📦 Pack into boxes</h2><p class="mut">${esc(o0.no||'')} · ${esc(o0.vessel||'')}</p>
  <p class="row"><button data-x>Close</button><button class="p" id="bpPrint">🖨 Print this box's sticker</button><select id="bpPos" aria-label="Start at sticker"><option value="1">Sticker 1</option><option value="2">Sticker 2</option><option value="3">Sticker 3</option><option value="4">Sticker 4</option></select></p>
  <label for="bpBox">Box</label><select id="bpBox"></select>
- <div class="row"><div class="g"><label for="bpCode">Scan or type the barcode, then Enter</label><input id="bpCode" autocomplete="off" inputmode="numeric" placeholder="Barcode"></div><div class="g" style="max-width:8em"><label for="bpQty">Qty per scan</label><input id="bpQty" type="number" step="any" min="0" value="1"></div></div>
+ <div class="row bpadv"><div class="g"><label for="bpCode">Scan or type the barcode, then Enter</label><input id="bpCode" autocomplete="off" inputmode="numeric" placeholder="Barcode"></div><div class="g" style="max-width:8em"><label for="bpQty">Qty per scan</label><input id="bpQty" type="number" step="any" min="0" value="1"></div></div>
  <p class="row"><button class="s p" id="bpCam">📷 Scan with camera</button><label><input type="checkbox" id="bpCont" checked style="width:20px;height:20px"> Keep the camera open for the next item</label></p>
  <div id="bpMsg" role="status" class="rline" hidden></div>
  <div id="bpIn"></div>
@@ -858,7 +891,8 @@ function boxPackDlg(o0){
  const cam=()=>scan(async c=>{await handle(c);paint();if($('#bpCont')?.checked&&$('#dlg').open)setTimeout(cam,450)});
  $('#bpCam').onclick=cam;
  $('#bpPrint').onclick=()=>{const b=curBox();if(!b||!b.items.length)return toast('Put at least one item in the box first');printLabels(O(),[b],+$('#bpPos').value)};
- paint();$('#bpCode').focus();
+ if(lite){$('#dlg').classList.add('bplite');$('#bpCam').classList.add('bplg')}else $('#dlg').classList.remove('bplite');
+ paint();if(!lite)$('#bpCode').focus();
 }
 function vPack(){
  if(draft)return vDraft();
