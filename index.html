@@ -894,7 +894,7 @@ function vPack(){
   scan:()=>scan(c=>{const k=byBarcode(c);if(!k)return toast('Barcode not linked to any item. Link it in Stock Balance or when receiving.');const P=plan(),l=o.lines.find(x=>P[x.id]?.parts.some(p=>p.k===k&&p.need>0));if(!l)return toast(`${iname(k)} is not outstanding on this order`);pickDlg(o,l.id)}),
   packAll:async()=>{if(!await ask('Deduct all available stock (earliest expiry first) for this order?'))return;const P=plan();let n=0;o.lines.forEach(l=>{const p=P[l.id];if(!p)return;p.alloc.forEach(a=>{const lot=DB.lots.find(x=>x.id===a.lotId);lot.qty=r3(lot.qty-a.qty);l.picks.push({...a});move('PACK',a.k,-a.qty,lot,o.po)});if(p.alloc.length)n++});save();render();toast(`${n} items picked`)},
   mkpo:()=>poDlg(o),
-  mkdo:()=>doDlg('',o),
+  mkdo:()=>{if(!doLinesFrom(o).length)return toast('Nothing for a DO yet: items must be packed and ticked as loaded'+(DB.dos.some(x=>x.orderId===o.id)?' (or they are already in a DO).':'.'));doDlg('',o)},
   labels:()=>labelDlg(o),
   close:async()=>{const n=o.lines.filter(l=>packedQty(l)<l.qty).length;if(n&&!await ask(`${n} items are not fully packed. Close anyway?`))return;o.closed=true;save();render()},
   reopen:()=>{o.closed=false;save();render()},
@@ -1323,8 +1323,8 @@ function doQty(l){
 }
 /* quantity of a packing-list line that earlier DOs of the same packing list already carry */
 const inDOs=(o,lid)=>r3(DB.dos.filter(d=>d.orderId===o.id).reduce((s,d)=>s+d.lines.filter(l=>l.lid===lid).reduce((t,l)=>t+(+l.qty||0),0),0));
-function doLinesFrom(o,mode){
- return [...o.lines].sort((a,b)=>(parseFloat(a.no)||0)-(parseFloat(b.no)||0)||String(a.no).localeCompare(String(b.no),undefined,{numeric:true})).map(l=>{const sub=isMatched(l)&&!l.same?[...new Set(partsOf(l).map(x=>iname(x.k)).filter(n=>n!==cleanName(l.name)))].join(' + '):'';return{lid:l.id,name:sub||l.name,orig:sub?l.name:'',unit:l.unit,qty:r3((mode==='ordered'?l.qty:Math.min(l.qty,packedQty(l)))-inDOs(o,l.id)),expiry:[...new Set(l.picks.map(a=>a.expiry).filter(Boolean))].sort().map(dmy).join(', '),remark:''}}).filter(l=>l.qty>0);
+function doLinesFrom(o){
+ return [...o.lines].filter(l=>packedQty(l)>0.0005&&lineLoaded(o,l)).sort((a,b)=>(parseFloat(a.no)||0)-(parseFloat(b.no)||0)||String(a.no).localeCompare(String(b.no),undefined,{numeric:true})).map(l=>{const sub=isMatched(l)&&!l.same?[...new Set(partsOf(l).map(x=>iname(x.k)).filter(n=>n!==cleanName(l.name)))].join(' + '):'';return{lid:l.id,name:sub||l.name,orig:sub?l.name:'',unit:l.unit,qty:r3(packedQty(l)-inDOs(o,l.id)),expiry:[...new Set(l.picks.map(a=>a.expiry).filter(Boolean))].sort().map(dmy).join(', '),remark:''}}).filter(l=>l.qty>0);
 }
 /* ---------- Customers (Delivery Order menu): who we deliver to, so a DO can be filled in from one pick ---------- */
 function customerDlg(id,after){
@@ -1375,11 +1375,38 @@ function doPickPL(){
  const L=[...DB.orders].sort((a,b)=>(a.closed?1:0)-(b.closed?1:0)||String(b.no).localeCompare(String(a.no)));
  if(!L.length)return tell('There is no packing list yet. Use “New DO” to type one in.');
  modal(`<h2>DO from packing list</h2><label for="dpl">Packing list</label><select id="dpl">${L.map(o=>`<option value="${o.id}">${esc(o.no)} · ${esc(o.vessel||'')} · ${esc(o.po||'')}${o.closed?' (closed)':''}</option>`).join('')}</select>
- <label for="dmode">Quantity to put in the DO</label><select id="dmode"><option value="packed">Packed quantity</option><option value="ordered">Ordered quantity</option></select>
+ <p class="mut">Only items that are packed and ticked as loaded go into the DO, with the packed quantity.</p>
  <p class="mut" id="dnote"></p><p class="row"><button class="p" id="dOk">Continue</button><button data-x>Cancel</button></p>`);
  const note=()=>{const o=DB.orders.find(x=>x.id===$('#dpl').value),ds=DB.dos.filter(x=>x.orderId===o.id);$('#dnote').textContent=ds.length?`Already has: ${ds.map(x=>x.no).join(', ')}. The new DO will only include what is not yet in those DOs.`:''};
  $('#dpl').onchange=note;note();
- $('#dOk').onclick=()=>{const o=DB.orders.find(x=>x.id===$('#dpl').value),m=$('#dmode').value;if(!doLinesFrom(o,m).length)return toast(DB.dos.some(x=>x.orderId===o.id)?'Everything is already in a DO'+(m==='packed'?' (pack more items first, or choose “Ordered quantity”)':''):'Nothing packed yet. Choose “Ordered quantity”.');closeModal();doDlg('',o,m)};
+ $('#dOk').onclick=()=>{const o=DB.orders.find(x=>x.id===$('#dpl').value);if(!doLinesFrom(o).length)return toast('Nothing for a DO yet: items must be packed and ticked as loaded in the packing list'+(DB.dos.some(x=>x.orderId===o.id)?' (or they are already in a DO).':'.'));closeModal();doDlg('',o)};
+}
+/* A DO made from a packing list moves with it. More quantity (or a new item) is taken from stock, packed and ticked as loaded;
+   less quantity, or a deleted item, goes back to stock. If stock is short nothing is changed. */
+function syncPL(o,before,after,creating,doId){
+ const bk=JSON.stringify([DB.lots,DB.orders,DB.moves]),fail=m=>{[DB.lots,DB.orders,DB.moves]=JSON.parse(bk);return m};
+ const sumBy=a=>{const m={};a.forEach(l=>{if(l.lid)m[l.lid]=r3((m[l.lid]||0)+(+l.qty||0))});return m};
+ const mark=pl=>{pl.ld=true;pl.ldBy=pl.ldBy||me();pl.ldAt=pl.ldAt||new Date().toISOString()},clear=pl=>['ld','ldBy','ldAt','ldt','ldc','ldl'].forEach(k=>delete pl[k]);
+ const B=sumBy(before),done=[];
+ for(const l of after){if(l.lid)continue;
+  const nm=cleanName(l.orig||l.name);let pl=o.lines.find(q=>cleanName(q.name)===nm||partsOf(q).some(x=>iname(x.k)===nm));
+  if(!pl){const nn=String(l.name).trim().toUpperCase(),nu=String(l.unit||'').trim().toUpperCase();
+   pl={id:uid(),no:String(Math.floor(Math.max(0,...o.lines.map(q=>parseFloat(q.no)||0)))+1),cat:'ADDED FROM DO',name:nn,qty:+l.qty,unit:nu,k:keyOf(nn,nu),picks:[],added:true};o.lines.push(pl)}
+  l.lid=pl.id}
+ const A=sumBy(after);
+ for(const lid of new Set([...Object.keys(B),...Object.keys(A)])){
+  const pl=o.lines.find(q=>q.id===lid);if(!pl)continue;
+  const a=A[lid]||0,fresh=B[lid]===undefined,P=packedQty(pl);
+  const others=DB.dos.filter(d=>d.orderId===o.id&&d.id!==doId).reduce((t,d)=>t+d.lines.filter(q=>q.lid===lid).reduce((u,q)=>u+(+q.qty||0),0),0);
+  const delta=fresh?r3(a+others-P):r3(a-B[lid]);
+  if(delta>0.0005){let need=delta;for(const x of partsOf(pl)){if(need<=0.0005)break;need=r3(need-autoPick(o,pl,x.k,need))}
+   if(need>0.0005)return fail(`Not enough free stock for ${pl.name}: short by ${fq(need)} ${pl.unit}. Nothing was changed.`);
+   done.push(`${pl.name} +${fq(delta)} ${pl.unit}`)}
+  else if(delta<-0.0005&&(fresh||!creating)){unpickPart(o,pl,-delta);done.push(`${pl.name} ${fq(delta)} ${pl.unit}`)}
+  if(a>0&&packedQty(pl)>0.0005)mark(pl);
+  else if(packedQty(pl)<=0.0005){clear(pl);if(pl.added&&!a)o.lines.splice(o.lines.indexOf(pl),1)}}
+ if(done.length)logA(`Packing list ${o.no} updated from a DO: ${done.join('; ')}`);
+ return'';
 }
 function doDlg(id,order,mode){
  const old=id?DB.dos.find(x=>x.id===id):null;if(id&&!old)return;
@@ -1387,7 +1414,7 @@ function doDlg(id,order,mode){
  const names=[...new Set(Object.values(DB.items).map(i=>i.name))].sort();
  const row=l=>`<tr class="dl" data-orig="${esc(l.orig||'')}" data-lid="${esc(l.lid||'')}"><td class="dno"></td><td><input class="dn" list="dnames" value="${esc(l.name)}" placeholder="Item name" autocomplete="off"></td><td><input class="dq" type="number" step="any" min="0" value="${l.qty}" style="min-width:70px"></td><td><input class="du" list="dunits" value="${esc(l.unit)}" style="min-width:60px"></td><td class="dsh mut"></td><td><input class="de" value="${esc(l.expiry||'')}" placeholder="dd/mm/yyyy" style="min-width:110px"></td><td><button class="s d" type="button" data-rm title="Remove line">✕</button></td></tr>`;
  const f=(i,lab,v,ex='')=>`<div class="g"><label for="${i}">${lab}</label><input id="${i}" value="${esc(v||'')}" ${ex}></div>`;
- modal(`<h2>${old?'Edit '+esc(old.no):'New delivery order'}${order&&!old?' — from '+esc(order.no):''}</h2>
+ modal(`<h2>${old?'Edit '+esc(old.no):'New delivery order'}${order&&!old?' — from '+esc(order.no):''}</h2>${(old?old.orderId:order&&order.id)?'<p class="mut">This DO is linked to its packing list. Changing a quantity, adding or deleting an item here also updates the packing list and stock: extra quantity is taken from stock and ticked as loaded; less quantity goes back to stock.</p>':''}
  <div class="row"><button class="p" id="dSave">Save DO</button><button data-x>Cancel</button></div>${ERRP}
  <div class="row"><div class="g"><label for="dcust">Customer</label><select id="dcust"><option value="">— none, or type below —</option>${[...DB.customers].sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${c.id}" ${c.id===x.custId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div></div><datalist id="dvessels"></datalist>
  <div class="row"><div class="g"><label for="ddate">Date</label><input type="date" id="ddate" value="${x.date}"></div>${f('dves','Vessel',x.vessel,'list="dvessels" autocomplete="off"')}${f('dto','Deliver to (if no vessel)',x.deliverTo)}</div>
@@ -1408,10 +1435,12 @@ function doDlg(id,order,mode){
  $$('#dlt .dl').forEach(wire);renum();
  $('#dAdd').onclick=()=>{$('#dlt').insertAdjacentHTML('beforeend',row({name:'',unit:'',qty:'',expiry:'',remark:''}));const r=$$('#dlt .dl').at(-1);wire(r);renum();r.scrollIntoView({block:'center'});r.querySelector('.dn').focus()};
  $('#dSave').onclick=()=>{
-  const lines=$$('#dlt .dl').map(r=>({name:r.querySelector('.dn').value.trim().toUpperCase(),unit:r.querySelector('.du').value.trim().toUpperCase(),qty:r3(r.querySelector('.dq').value||0),expiry:r.querySelector('.de').value.trim(),orig:r.dataset.orig||'',lid:r.dataset.lid||'',remark:''})).filter(l=>l.name||l.qty);
+  const keep=r=>{const q=old&&r.dataset.lid&&old.lines.find(z=>z.lid===r.dataset.lid);return q?{...(q.ord!==undefined&&{ord:q.ord,sa:q.sa}),...(q.wts&&{wts:q.wts})}:{}};
+  const lines=$$('#dlt .dl').map(r=>({name:r.querySelector('.dn').value.trim().toUpperCase(),unit:r.querySelector('.du').value.trim().toUpperCase(),qty:r3(r.querySelector('.dq').value||0),expiry:r.querySelector('.de').value.trim(),orig:r.dataset.orig||'',lid:r.dataset.lid||'',remark:'',...keep(r)})).filter(l=>l.name||l.qty);
   if(!$('#ddate').value)return formError('Choose the date');
   if(!lines.length)return formError('Add at least one item');
   const bad=lines.find(l=>!l.name||!(l.qty>0));if(bad)return formError(bad.name?`Enter the quantity for ${bad.name}`:'A line has no item name');
+  {const oRef=DB.orders.find(z=>z.id===(old?old.orderId:x.orderId));if(oRef){const err=syncPL(oRef,old?old.lines:(x.lines||[]),lines,!old,old?id:'');if(err)return formError(err)}}
   const v={custId:$('#dcust').value,date:$('#ddate').value,vessel:$('#dves').value.trim(),deliverTo:$('#dto').value.trim(),plNo:$('#dpl').value.trim(),po:$('#dpo').value.trim(),location:$('#dloc').value.trim(),port:$('#dport').value.trim(),vehicle:$('#dveh').value.trim(),driver:$('#ddrv').value.trim(),remarks:$('#drem').value.trim(),lines:lines.map((l,i)=>({id:uid(),no:i+1,...l}))};
   if(old){const cur=DB.dos.find(y=>y.id===id);if(!cur)return formError('This DO was removed on another device');Object.assign(cur,v);curDO=id}
   else{DB.seq++;const n={id:uid(),no:nextNo('FSDO',DB.dos.map(y=>y.no),v.date),orderId:x.orderId||'',status:'open',...v,by:me(),created:new Date().toISOString()};DB.dos.push(n);curDO=n.id;logA('Created DO '+n.no)}
