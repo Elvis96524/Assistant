@@ -443,7 +443,7 @@ body .xtra>summary{font-weight:400;color:#555}
 body #dlt tr{grid-template-columns:34px minmax(0,3fr) 90px 80px minmax(0,2fr) 130px 40px}
 @media print{#menubar,#shell,#statusbar{display:none!important}}
 }
-</style>
+.phl{color:var(--p,#0b63ce);text-decoration:underline;font-weight:600}</style>
 </head>
 <body>
 <header><span style="display:flex;align-items:center;gap:10px"><button class="s" id="bHome" hidden>🏠 Home</button><b class="gohome" id="goHome">Fu Sheng Store</b></span><span id="tools"><span id="state" role="status"></span> <span id="who"></span> <button class="s" id="bSync" hidden>Refresh</button> <button class="s" id="bUsers" hidden>Users</button> <button class="s" id="bLog" hidden>Activity</button> <button class="s" id="bBackup" hidden>Backup</button> <button class="s" id="bRestore" hidden>Restore</button> <button class="s" id="bOut" hidden>Sign out</button><input type="file" id="fRestore" accept=".json" hidden></span></header>
@@ -950,7 +950,8 @@ async function phPump(){
  catch(e){PH.err=e.message}
  PH.busy=false;if($('#phSt'))phPaint()}
 async function phLoad(){try{PH.pend=new Set((await phAll()).map(r=>r.id))}catch(e){}phPump()}
-setInterval(phPump,30000);addEventListener('online',phPump);
+setInterval(phPump,30000);
+document.addEventListener('click',e=>{const a=e.target.closest?.('[data-ph]');if(!a)return;e.preventDefault();const [oid,bid]=a.dataset.ph.split('|'),o=DB.orders.find(x=>x.id===oid),bx=o?.boxes?.find(x=>x.id===bid);if(bx?.photo)phView(bx,`${o.no||''} · Box ${bx.n}`)});addEventListener('online',phPump);
 async function phTake(oid,bid,file){
  const o=DB.orders.find(x=>x.id===oid),b=o?.boxes?.find(x=>x.id===bid);if(!b)return;
  const ym=today().slice(0,7),repo=phRepoName(ym),id=uid(),path=`p/${id}.bin`;
@@ -1019,7 +1020,7 @@ function vPack(){
    const moreB=()=>sec.length?` <details class="rm"><summary title="More actions" aria-label="More actions">⋯</summary><div class="rmp">${sec.join('')}<div class="rmpo">${poTags}</div></div></details>`:'';
    const pos=linePOs(o,l,P[l.id]),poTags=pos.map(x=>{const t=`🛒 ${esc(x.no)}`,c=`pochip ${x.over?'over':x.wait?'wait':''}`;return can('po.view')?`<button class="${c}" data-a="gopo" data-id="${x.id}">${t}</button>`:`<span class="${c}">${t}</span>`}).join(' ');
    const bxs=(o.boxes||[]).map(b=>({b,q:b.items.filter(i=>i.lid===l.id).reduce((t,i)=>t+i.qty,0)})).filter(x=>x.q>0),
-    boxTag=bxs.length?`<div class="lot">📦 ${bxs.map(x=>`Box ${x.b.n}: ${fq(x.q)} ${esc(l.unit)}${x.b.loaded?' ✔ loaded':''}`).join(' · ')}</div>`:'',
+    boxTag=bxs.length?`<div class="lot">📦 ${bxs.map(x=>`${x.b.photo?`<a href="#" class="phl" data-ph="${o.id}|${x.b.id}" title="View box photo">📷 Box ${x.b.n}</a>`:`Box ${x.b.n}`}: ${fq(x.q)} ${esc(l.unit)}${x.b.loaded?' ✔ loaded':''}`).join(' · ')}</div>`:'',
     bcs=[...new Set(partsOf(l).flatMap(x=>DB.items[x.k]?.barcodes||[]))],
     bcTxt=`▮ ${bcs.length?esc(bcs[0])+(bcs.length>1?' +'+(bcs.length-1):''):'Add barcode'}`,
     bcChip=o.closed||!can('pack.pick')?(bcs.length?`<span class="pochip bc">${bcTxt}</span>`:''):`<button class="pochip bc" data-a="bc" data-id="${l.id}" title="Scan to link a barcode to this item">${bcTxt}</button>`;
