@@ -498,8 +498,10 @@ const iname=k=>DB.items[k]?.name||k.split('|')[0], iunit=k=>DB.items[k]?.unit||k
 const byBarcode=c=>Object.keys(DB.items).find(k=>DB.items[k].barcodes.includes(c));
 const toastEl=$('#toast');
 function toast(m){const t=toastEl;const top=['#ask','#scanDlg','#dlg'].map(s=>$(s)).find(d=>d.open);(top||document.body).appendChild(t);t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3500)}
-let dlgBack=null;
-function modal(html){const d=$('#dlg');d.innerHTML=html;d.classList.remove('wide');{const x=d.querySelector('[data-x]'),bar=x&&x.closest('.row,p');if(bar&&bar.parentElement===d){bar.classList.add('wbar');d.prepend(bar)}}if(!d.open)d.showModal();d.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>d.close());if(dlgBack){const f=dlgBack;dlgBack=null;const bar=d.querySelector('.wbar')||d,bk=document.createElement('button');bk.className='s';bk.textContent='← Back';bk.onclick=()=>{d.close();f()};bar.prepend(bk)}setTimeout(()=>longLists(d),0)}
+let dlgBack=null;const dlgStack=[];
+function popModal(){const d=$('#dlg'),t=dlgStack.pop();if(!t)return d.close();d.className=t.cls;d.replaceChildren(...t.nodes);const f=d.querySelector('input:not([type=hidden]),select');if(f&&!/^(date|file)$/.test(f.type))try{f.focus({preventScroll:true})}catch(e){}}
+function modal(html){const d=$('#dlg');const was=d.open?[...d.childNodes]:null,wasT=was?.length?d.querySelector('h2')?.textContent:null,wasC=d.className;if(!d.open)dlgStack.length=0;d.innerHTML=html;
+ const nT=d.querySelector('h2')?.textContent,nested=!!(was?.length&&wasT&&nT&&wasT!==nT&&!dlgBack);if(nested)dlgStack.push({nodes:was,cls:wasC});d.classList.remove('wide');{const x=d.querySelector('[data-x]'),bar=x&&x.closest('.row,p');if(bar&&bar.parentElement===d){bar.classList.add('wbar');d.prepend(bar)}}if(!d.open)d.showModal();d.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>d.close());if(nested){const bar=d.querySelector('.wbar')||d,bk=document.createElement('button');bk.className='s';bk.textContent='← Back';bk.onclick=popModal;bar.prepend(bk)}else if(dlgBack){const f=dlgBack;dlgBack=null;const bar=d.querySelector('.wbar')||d,bk=document.createElement('button');bk.className='s';bk.textContent='← Back';bk.onclick=()=>{d.close();f()};bar.prepend(bk)}setTimeout(()=>longLists(d),0)}
 /* any window with a long list gets a search box that only hides rows, so typed entries are kept */
 function longLists(d){
  if(!d.open)return;const mk=ph=>{const i=document.createElement('input');i.type='search';i.className='sfind';i.placeholder='🔍 '+ph;i.autocomplete='off';i.setAttribute('aria-label',ph);return i},ok=(t,q)=>{const w=q.toUpperCase().split(/\s+/).filter(Boolean),u=t.toUpperCase();return w.every(x=>u.includes(x))};
@@ -508,6 +510,7 @@ function longLists(d){
  if(d.querySelector('input[type=search],#bpSearch,#ls,#sq'))return;
  const seen=new Set();d.querySelectorAll('button.ol,.rline,tr[data-i],tr.dl,tr[data-k]').forEach(e=>{const p=e.parentElement;if(seen.has(p))return;seen.add(p);const L=[...p.children].filter(c=>c.matches('button.ol,.rline,tr[data-i],tr.dl,tr[data-k]'));if(L.length<12)return;const i=mk('Search the list'),host=p.tagName==='TBODY'?p.closest('table'):p;i.oninput=()=>L.forEach(c=>c.hidden=!ok(c.textContent+' '+(c.querySelector('input')?[...c.querySelectorAll('input')].map(x=>x.value).join(' '):''),i.value));host.before(i)})}
 const closeModal=()=>$('#dlg').close();
+$('#dlg').addEventListener('close',()=>{dlgStack.length=0});
 /* Questions and messages in the app's own window: the browser's pop-ups show the web address. */
 let askChain=Promise.resolve();
 function ask(msg,cancel='Cancel',extra=''){
@@ -2034,7 +2037,7 @@ function lotWtDlg(name,unit,qty,cur,done){
   if(foc!=null)$$('#lwl .wi')[foc]?.focus()};
  $('#lwFill').onclick=()=>{const v=$('#lwSame').value;if(!(+v>0))return toast('Type a weight first');w=w.map(x=>+x>0?x:v);draw()};
  $('#lwAdd').onclick=()=>{w.push('');draw(w.length-1)};
- $('#lwOk').onclick=()=>{const v=w.filter(x=>+x>0).map(x=>r3(x));closeModal();done(v)};
+ $('#lwOk').onclick=()=>{const v=w.filter(x=>+x>0).map(x=>r3(x));dlgStack.length?popModal():closeModal();done(v)};
  draw(0)}
 document.addEventListener('click',e=>{const b=e.target.closest?.('.wk');if(!b)return;const r=b.closest('.lr,.lrow'),q=+(r.querySelector('.q,.rq')?.value||0),cur=r.dataset.wts?JSON.parse(r.dataset.wts):[];if(!(q>0)&&!cur.length)return toast('Type the received quantity (number of cartons) first');
  lotWtDlg(b.dataset.name,b.dataset.unit,q,cur,v=>{if(v.length){r.dataset.wts=JSON.stringify(v);b.textContent=`⚖ ${v.length} ctn · ${fq(r3(v.reduce((t,x)=>t+x,0)))} kg`}else{delete r.dataset.wts;b.textContent='⚖ Carton weights'}})});
@@ -2249,7 +2252,7 @@ function addStockDlg(k='',code=''){
   if(!key){if(!cleanName($('#nn').value)||!$('#nu').value.trim())return toast('Enter item name and unit');key=item($('#nn').value,$('#nu').value)}
   if(code&&!linkBarcode(key,code))return;
   {const im=$('#nimpa').value.trim();if(im)DB.items[key].impa=im;else if($('#ni').value&&DB.items[key].impa)delete DB.items[key].impa}
-  const ref=$('#nr').value.trim(),lot=addLot(key,q,ne?'':e,ref,$('#dlg .b').value.trim()),lc=$('#dlg .lc').value.trim();if(lc){lot.loc=lc;if(!DB.items[lot.k].loc)DB.items[lot.k].loc=lc}move('STOCK-IN',key,q,lot,ref);save();closeModal();render()};
+  const ref=$('#nr').value.trim(),lot=addLot(key,q,ne?'':e,ref,$('#dlg .b').value.trim()),lc=$('#dlg .lc').value.trim();if(lc){lot.loc=lc;if(!DB.items[lot.k].loc)DB.items[lot.k].loc=lc}{const wr=$('#dlg .lr,#dlg .lrow');if(wr?.dataset.wts)lot.wts=JSON.parse(wr.dataset.wts)}move('STOCK-IN',key,q,lot,ref);save();closeModal();render()};
 }
 function parseCSV(t){const out=[];let r=[],c='',q=false;t=t.replace(/^﻿/,'');for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===','){r.push(c);c=''}else if(ch==='\n'){r.push(c.replace(/\r$/,''));out.push(r);r=[];c=''}else c+=ch}if(c||r.length){r.push(c.replace(/\r$/,''));out.push(r)}return out}
 async function importCSV(f){
