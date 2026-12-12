@@ -873,13 +873,13 @@ function boxPackDlg(o0,lite){
  <div class="row bpadv"><div class="g"><label for="bpCode">Scan or type the barcode, then Enter</label><input id="bpCode" autocomplete="off" inputmode="numeric" placeholder="Barcode"></div><div class="g" style="max-width:8em"><label for="bpQty">Qty per scan</label><input id="bpQty" type="number" step="any" min="0" value="1"></div></div>
  <p class="row"><button class="s p" id="bpCam">📷 Scan with camera</button><label><input type="checkbox" id="bpCont" checked style="width:20px;height:20px"> Keep the camera open for the next item</label></p>
  <div id="bpMsg" role="status" class="rline" hidden></div>
- <div id="bpIn"></div>
+ <div id="phSt" class="row" style="margin:6px 0"></div><input type="file" id="phFile" accept="image/*" capture="environment" hidden><div id="bpIn"></div>
  <h3 style="margin:14px 0 4px">Still to put in a box</h3><input id="bpSearch" type="search" placeholder="Search item" autocomplete="off"><div id="bpLeft"></div>`);
  const curBox=()=>O().boxes.find(b=>b.id===S.bid),say=(t,bad)=>{const m=$('#bpMsg');m.hidden=!t;m.className='rline '+(bad?'wait':'done');m.innerHTML=t};
  const paint=()=>{const o=O();if(!o)return closeModal();
   const open=o.boxes.filter(b=>!b.loaded);if(S.bid&&!open.some(b=>b.id===S.bid))S.bid='';
   $('#bpBox').innerHTML=`<option value="">➕ New box (starts with the next item)</option>`+open.map(b=>`<option value="${b.id}" ${b.id===S.bid?'selected':''}>Box ${b.n}${b.zone?' · '+zName(b.zone):''} · ${b.items.length} item(s)</option>`).join('');
-  const b=curBox();
+  const b=curBox();phPaint();
   $('#bpIn').innerHTML=b?`<div class="rline"><div class="hd"><b>Box ${b.n}</b>${b.zone?`<span class="tag z-${b.zone}">${zIcon(b.zone)} ${zName(b.zone)}</span>`:''}<span class="end"><button class="s" id="bpNext">Next box</button></span></div>${boxItems(o,b).length?b.items.map(i=>{const l=o.lines.find(x=>x.id===i.lid);return l?`<div class="row" style="gap:6px;margin-top:6px"><div class="g"><b>${esc(l.no)}. ${esc(l.name)}</b></div><input type="number" class="bq" step="any" min="0" data-bq="${l.id}" value="${i.qty}" style="width:6em"> ${esc(l.unit)} <button class="s d" data-brm="${l.id}" aria-label="Remove">✕</button></div>`:''}).join(''):'<p class="mut">Empty</p>'}</div>`:'';
   const left=o.lines.map(l=>({l,rem:r3(l.qty-boxedQty(o,l))})).filter(x=>x.rem>0);
   $('#bpLeft').innerHTML=left.length?ZONES.map(z=>{const L=left.filter(x=>zoneOf(x.l)===z[0]);return L.length?`<div class="rline z-${z[0]}" style="border-left-color:var(--zc)"><b>${z[2]} ${z[1]} · ${L.length} left</b>${L.map(({l,rem})=>`<div class="row" data-q="${qText([l.no+'.',l.name])}" style="gap:6px;margin-top:6px"><div class="g">${esc(l.no)}. ${esc(l.name)}<br><span class="mut">${fq(rem)} ${esc(l.unit)} not boxed</span></div><input type="number" class="bq" step="any" min="0" value="${rem}" style="width:6em" data-lq="${l.id}"><button class="s p" data-ladd="${l.id}">Add</button></div>`).join('')}</div>`:''}).join(''):'<p class="tag ok">✔ Every item is in a box</p>';
@@ -919,8 +919,76 @@ function boxPackDlg(o0,lite){
  $('#bpCam').onclick=cam;
  $('#bpPrint').onclick=()=>{const b=curBox();if(!b||!b.items.length)return toast('Put at least one item in the box first');printLabels(O(),[b],+$('#bpPos').value)};
  if(lite){$('#dlg').classList.add('bplite');$('#bpCam').classList.add('bplg')}else $('#dlg').classList.remove('bplite');
+ $('#phFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f&&curBox())try{await phTake(oid,S.bid,f);paint()}catch(x){toast('Photo failed: '+x.message)}};
+ if(!lite)$('#bpPrint').insertAdjacentHTML('afterend',' <button class="s" id="phArc">🖼 Photo archive</button>'),$('#phArc').onclick=photoArchiveDlg;
  paint();if(!lite)$('#bpCode').focus();
 }
+/* ---------- box photos: one encrypted photo per box, kept in a separate private repository per month ---------- */
+const PH={idb:null,pend:new Set(),busy:false,err:''};
+const phDB=()=>PH.idb||(PH.idb=new Promise((ok,no)=>{const r=indexedDB.open('fsPhotos',1);r.onupgradeneeded=()=>r.result.createObjectStore('q',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
+const phTx=async(m,fn)=>{const d=await phDB();return new Promise((ok,no)=>{const t=d.transaction('q',m),s=t.objectStore('q'),q=fn(s);t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})};
+const phPut=r=>phTx('readwrite',s=>s.put(r)),phDel=id=>phTx('readwrite',s=>s.delete(id)),phAll=()=>phTx('readonly',s=>s.getAll()),phGet=id=>phTx('readonly',s=>s.get(id));
+const phRepoName=ym=>((DB.company?.photoRepo||'').trim()||(session?.repo||'Assistant')+'-photos')+'-'+ym;
+async function phSmall(file){
+ const bm=await createImageBitmap(file),w=Math.min(1000,bm.width),h=Math.round(bm.height*w/bm.width),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bm,0,0,w,h);
+ return new Promise(ok=>c.toBlob(b=>b.arrayBuffer().then(ok),'image/jpeg',0.6))}
+async function phLock(buf){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await rawKey(session.key),buf)),o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return o}
+async function phUnlock(bytes){const iv=bytes.slice(0,12),ct=bytes.slice(12);
+ for(const k of [session.key,session.oldKey]){if(!k)continue;try{return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv},await rawKey(k),ct))}catch(e){}}
+ throw new Error('Cannot unlock the photo (data key changed)')}
+async function phRepoReady(name){
+ try{await gh(`/repos/${session.owner}/${name}`,session.token);return true}catch(e){if(e.status!==404)throw e}
+ try{await gh('/user/repos',session.token,{method:'POST',body:{name,private:false,auto_init:false,description:'Encrypted box photos'}});return true}catch(e){}
+ const e=new Error(`The photo repository “${name}” does not exist. Create it on GitHub (public is fine, the photos are encrypted) with this exact name, and make sure your token can write to it.`);e.status=404;throw e}
+async function phPump(){
+ if(PH.busy||!session||!navigator.onLine)return;PH.busy=true;
+ try{for(const r of await phAll()){
+   try{await phRepoReady(r.repo);
+    try{await gh(`/repos/${session.owner}/${r.repo}/contents/${r.path}`,session.token,{method:'PUT',body:{message:'Photo',...WHO,content:b64(r.bytes)}})}catch(e){if(e.status!==422)throw e}
+    await phDel(r.id);PH.pend.delete(r.id);PH.err=''}
+   catch(e){PH.err=e.message;if(e.status===401||e.status===403||e.status===404)break}}}
+ catch(e){PH.err=e.message}
+ PH.busy=false;if($('#phSt'))phPaint()}
+async function phLoad(){try{PH.pend=new Set((await phAll()).map(r=>r.id))}catch(e){}phPump()}
+setInterval(phPump,30000);addEventListener('online',phPump);
+async function phTake(oid,bid,file){
+ const o=DB.orders.find(x=>x.id===oid),b=o?.boxes?.find(x=>x.id===bid);if(!b)return;
+ const ym=today().slice(0,7),repo=phRepoName(ym),id=uid(),path=`p/${id}.bin`;
+ const bytes=await phLock(await phSmall(file));
+ await phPut({id,repo,path,bytes});PH.pend.add(id);
+ b.photo={id,repo,path,ts:new Date().toISOString(),by:me()};save();phPump();toast('Photo kept')}
+async function phBytes(p){
+ const q=await phGet(p.id).catch(()=>null);if(q)return phUnlock(q.bytes);
+ const r=await fetch(API+`/repos/${session.owner}/${p.repo}/contents/${p.path}`,{headers:{Accept:'application/vnd.github.raw',Authorization:'Bearer '+session.token},cache:'no-store'});
+ if(!r.ok)throw new Error('Cannot read the photo ('+r.status+')');return phUnlock(new Uint8Array(await r.arrayBuffer()))}
+async function phView(b,title){
+ modal(`<h2>📷 ${esc(title)}</h2><div id="phImg" class="mut">Loading…</div><p class="row"><button data-x>Close</button></p>`);
+ try{const u=URL.createObjectURL(new Blob([await phBytes(b.photo)],{type:'image/jpeg'}));$('#phImg').innerHTML=`<img src="${u}" alt="Box photo" style="max-width:100%;border-radius:8px"><p class="mut">${esc(new Date(b.photo.ts).toLocaleString())} · ${esc(b.photo.by||'')}</p>`}
+ catch(e){$('#phImg').textContent=e.message}}
+function phPaint(){const e=$('#phSt');if(!e)return;const o=DB.orders.find(x=>x.id===bpState?.oid),b=o?.boxes?.find(x=>x.id===bpState?.bid);if(!b){e.innerHTML='';return}
+ const p=b.photo;e.innerHTML=p?`<span class="tag ${PH.pend.has(p.id)?'warn':'ok'}">${PH.pend.has(p.id)?'⏳ Photo waiting to upload':'✔ Photo saved'}</span> <button class="s" id="phView">View</button> <button class="s" id="phCam">Retake</button>`:`<button class="s p" id="phCam">📷 Box photo</button>`;
+ if(PH.err&&p&&PH.pend.has(p.id))e.insertAdjacentHTML('beforeend',`<div class="mut" style="margin-top:4px">${esc(PH.err)}</div>`);
+ $('#phCam').onclick=()=>$('#phFile').click();if($('#phView'))$('#phView').onclick=()=>phView(b,`Box ${b.n}`)}
+/* simple ZIP writer (no compression; photos are already JPEG) */
+const crcT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=~0;for(let i=0;i<u.length;i++)c=crcT[(c^u[i])&255]^(c>>>8);return~c>>>0};
+function zipOf(files){const P=[],C=[];let off=0;const enc=new TextEncoder();
+ for(const [name,data] of files){const n=enc.encode(name),crc=crc32(data),h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,n.length,true);
+  P.push(h.buffer,n,data);
+  const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,n.length,true);c.setUint32(42,off,true);
+  C.push(c.buffer,n);off+=30+n.length+data.length}
+ const cs=C.reduce((a,x)=>a+x.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob([...P,...C,e.buffer],{type:'application/zip'})}
+function photoArchiveDlg(){
+ const by={};DB.orders.forEach(o=>(o.boxes||[]).forEach(b=>{if(b.photo)(by[b.photo.repo]=by[b.photo.repo]||[]).push({o,b})}));
+ const R=Object.keys(by).sort().reverse();
+ modal(`<h2>🖼 Box photo archive</h2><p class="mut">Photos are kept encrypted in a separate repository for each month. Download a month as a ZIP, keep it, then you may delete that old repository on GitHub to free space.</p>${R.map((r,i)=>`<div class="rline"><b>${esc(r)}</b> · ${by[r].length} photo(s)<div class="row" style="margin-top:6px"><button class="s p" data-z="${i}">⬇ Download ZIP</button></div><div class="mut" id="phz${i}"></div></div>`).join('')||'<p>No box photos yet</p>'}<p class="row"><button data-x>Close</button></p>`);
+ $$('#dlg [data-z]').forEach(x=>x.onclick=async()=>{const i=+x.dataset.z,L=by[R[i]],m=$('#phz'+i),F=[];let bad=0;x.disabled=true;
+  for(let j=0;j<L.length;j++){m.textContent=`Reading ${j+1} of ${L.length}…`;const {o,b}=L[j];try{F.push([`${(o.no||'order').replace(/[^\w\-]/g,'_')}_Box${b.n}.jpg`,await phBytes(b.photo)])}catch(e){bad++}}
+  if(!F.length){m.textContent='Nothing could be read.';x.disabled=false;return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(zipOf(F));a.download=R[i]+'.zip';a.click();
+  m.textContent=`Downloaded ${F.length} photo(s)${bad?`, ${bad} could not be read (they are NOT in the ZIP — do not delete the repository yet)`:''}.`;x.disabled=false})}
 function vPack(){
  if(draft)return vDraft();
  if(!DB.orders.some(o=>o.id===curOrder))curOrder=null;
@@ -2674,7 +2742,7 @@ function loginScreen(cfg){
 }
 async function start(){
  $('#who').textContent=session.id;['bSync','bBackup','bOut'].forEach(i=>$('#'+i).hidden=false);
- $('#bUsers').hidden=$('#bRestore').hidden=$('#bLog').hidden=session.role!=='admin';bkRemind();
+ $('#bUsers').hidden=$('#bRestore').hidden=$('#bLog').hidden=session.role!=='admin';bkRemind();phLoad();
  const c=store.get(CKEY);sha=null;base=null;pending=false;DB=blank();
  if(c){ /* open at once from the copy on this device, then catch up */
   DB=clean(Object.assign(blank(),c.db));sha=c.sha;pending=!!(c.pending&&c.base);base=pending?c.base:JSON.stringify(DB);
