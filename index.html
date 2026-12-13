@@ -3155,8 +3155,8 @@ function jasonDlg(){
  $('#jGo').onclick=()=>ask1($('#jQ').value);$('#jQ').onkeydown=e=>{if(e.key==='Enter')ask1(e.target.value)};
  $$('#jSug [data-q]').forEach(b=>b.onclick=()=>ask1(b.dataset.q))}
 (()=>{const b=document.createElement('button');b.id='jason';b.type='button';b.hidden=true;
- jPaint();
  document.body.appendChild(b);
+ jPaint();
  /* the icon can be dragged anywhere; the place is remembered on this device */
  const PK='fsStore.jason',W=84,H=72,put=(x,y)=>{x=Math.min(Math.max(0,x),innerWidth-W);y=Math.min(Math.max(0,y),innerHeight-H);b.style.setProperty('left',x+'px','important');b.style.setProperty('top',y+'px','important');b.style.setProperty('bottom','auto','important');return[x,y]};
  try{const v=JSON.parse(localStorage.getItem(PK));if(v)put(v[0],v[1])}catch(e){}
