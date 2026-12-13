@@ -512,7 +512,7 @@ body #jason svg{pointer-events:none}
 
 <script>
 "use strict";
-const blank=()=>({items:{},lots:[],moves:[],orders:[],suppliers:[],customers:[],returns:[],pos:[],approvals:[],petty:[],pettySums:[],dos:[],log:[],jfb:[],access:{},seq:1,company:{name:'FU SHENG OFFSHORE SUPPLY SDN BHD',address:'LOT1890, 2ND FLOOR, JALAN MS2/1, MARINA SQUARE 2, MARINA PARKCITY,\nJALAN TEMENGGONG DATUK OYONG LAWAI JAU,\n98000 MIRI, SARAWAK'}});
+const blank=()=>({items:{},lots:[],moves:[],orders:[],suppliers:[],customers:[],returns:[],pos:[],approvals:[],petty:[],pettySums:[],dos:[],log:[],jfb:[],jmode:'full',access:{},seq:1,company:{name:'FU SHENG OFFSHORE SUPPLY SDN BHD',address:'LOT1890, 2ND FLOOR, JALAN MS2/1, MARINA SQUARE 2, MARINA PARKCITY,\nJALAN TEMENGGONG DATUK OYONG LAWAI JAU,\n98000 MIRI, SARAWAK'}});
 let DB=blank();
 let doQ='',curDO=null,doView='',custQ='';
 /* re-draw but stay at the same place in the list; a line just ticked stays visible in the To load filter */
@@ -2693,7 +2693,7 @@ function merge(b,l,r){
  out.log=[...new Map([...(r.log||[]),...(l.log||[])].map(v=>[v.id,v])).values()].sort((x,y)=>x.ts.localeCompare(y.ts)).slice(-1000);
  out.access={};
  for(const k of new Set([...Object.keys(r.access||{}),...Object.keys(l.access||{})])){const v=pick(b.access?.[k],l.access?.[k],r.access?.[k],true);if(v)out.access[k]=v}
- out.seq=pick(b.seq,l.seq,r.seq);out.company=pick(b.company,l.company,r.company,true);
+ out.seq=pick(b.seq,l.seq,r.seq);out.jmode=pick(b.jmode,l.jmode,r.jmode)||'full';out.company=pick(b.company,l.company,r.company,true);
  if(clash)return null;
   for(const[c,pre] of [['orders','FSPL'],['pettySums','FSPC'],['dos','FSDO']]){const tk=new Set((r[c]||[]).map(o=>o.no)),mi=new Set([...(b[c]||[]),...(r[c]||[])].map(o=>o.id));
   for(const o of out[c]){if(mi.has(o.id)||!o.no)continue;if(tk.has(o.no))o.no=nextNo(pre,out[c].map(x=>x.no),o.date||o.created?.slice(0,10));tk.add(o.no)}}
@@ -3439,7 +3439,26 @@ function jEngine(q,P){
  const ctx=[...docs.order,...docs.po,...docs.do].map(d=>d.no).join(', ');
  return[head+(ctx?ctx+(sh.names.length?' · '+sh.names.join(' / '):'')+'\n':sh.names.length?sh.names.join(' / ')+'\n':'')+lines.join('\n')]}
 const nope0=n=>`You do not have permission to see ${n}.`;
+
+/* ---- Guide mode: Jason only explains the app and says where to look ---- */
+const jGuideOn=()=>(DB.jmode||'full')==='guide';
+function jWhere(q){
+ const T=[
+  [/\b(activity|who (did|deleted|created|changed|made)|who \w+ (a |the )?(do|po|order|box)|audit)\b/,'Admin only: press “Activity” in the top bar to see who did what and when.'],
+  [/\b(history|movements?|trace|who (took|received|issued))\b/,'Stock page → ☰ Stock actions → “🕘 Latest movements”. Tap the item to see its lots and history.'],
+  [/\b(photos?|pictures?|pics?|evidence)\b/,'Packing List page → open the vessel → tap the “📷 Box N” tag or the “📷 loaded” link on the line to see the photo.'],
+  [/\b(box|boxes|pack into)\b/,'Packing List page → open the vessel → “Pack into boxes”. Each line also shows which box it is in.'],
+  [/\b(loaded|load|packed|short|shortage|vessel|packing list|pl|fspl|order|orders|port|delivery date)\b/,'Packing List page → pick the vessel or packing list from the list. Each line shows packed, loaded and Short, and the top shows the totals.'],
+  [/\b(po|pos|purchase|supplier orders?|ordered|received from|receiving|receipt)\b/,'Purchase page → open the PO. Each line shows ordered, received and still to come. “🛒 Order shortage” in a packing list makes a new PO.'],
+  [/\b(do|dos|delivery|delivered|deliver|driver|vehicle|signed copy)\b/,'Delivery Orders page → open the DO. It shows the items, the date, the status and the signed copy.'],
+  [/\b(suppliers?|vendors?)\b/,'Purchase page → ☰ Menu → Suppliers.'],
+  [/\b(customers?)\b/,'Delivery Orders page → ☰ Menu → Customers.'],
+  [/\b(petty|cash|receipt|pending approval|approve)\b/,'Account page → Petty Cash or Pending Approval.'],
+  [/\b(stock|balance|expiry|expire|expired|expiring|low|lot|lots|location|barcode|code|impa|unit|minimum|how much|how many|have|available|left|on hand)\b/,'Stock page → type the item name in the filter bar. Each row shows the balance, lots, expiry and location; tap the item for its code, barcode and ☰ Item actions. Items with a Low or Near expiry sign are marked on the row.']
+ ];
+ const t=String(q).toLowerCase();for(const [re,a] of T)if(re.test(t))return a;return null}
 async function jasonData(q,P){
+ if(jGuideOn()&&!jrAnswer(q)&&!/\b(how (do|can|should|to)|where (do|can|is)|why|steps? to|teach me|show me how|guide me|the flow|flow to|procedure|i want to|i need to|help me|can i|could i|want to|need to|what (is|does|are) (a|an|the)? ?(lot|fefo|short|impa))\b/i.test(q)){const w=jWhere(q);if(w)return['In this mode I explain how to use the app and do not read your data. '+w]}
  const ql=String(q).toLowerCase(),W=jwords(q);
  /* ---- facts about an item: code, barcode, IMPA, unit, minimum, location, supplier, lots ---- */
  {const at=jAttrs(q);if(at.length&&P.stock&&!jhas(q,/\b(po|pos|purchase|purchases|do|dos|delivery|deliveries)\b/)&&!jhas(q,/\b(how|steps?|teach|guide|i want|i need|can i|help me)\b/)&&!jhas(q,/\b(photos?|pictures?|images?|take me|go to|lead me|bring me|navigate)\b/)){const q2=String(q).replace(JATW,' ');JATW.lastIndex=0;const ks=jItemKeys(q2);
@@ -3591,7 +3610,7 @@ function jPick(){const cur=jAv().id;modal(`<h2>🔄 Choose my character</h2><div
 const JSUG=['Stock balance of whole chicken','Low stock','Near expiry','Open packing lists','Photos of packing list','How do I take a box photo?'];
 const JCH=[],JCX={pend:null,last:null};/* chat kept until the app is closed */
 function jasonDlg(){
- const av=jAv();modal(`<h2>👋 Hi, I’m ${esc(av.name)}</h2><p class="row"><button class="s" id="avChg">🔄 Change character</button>${session?.role==='admin'?`<button class="s" id="jRev">📋 Questions to fix (${(DB.jfb||[]).length})</button>`:''}</p><div id="jChat" style="max-height:42vh;overflow:auto;display:flex;flex-direction:column;gap:6px"></div><div class="row" style="gap:6px"><input id="jQ" placeholder="Type your question" style="flex:1"><button class="p" id="jGo">Ask</button></div><p class="row"><button data-x>Close</button></p>`);
+ const av=jAv();modal(`<h2>👋 Hi, I’m ${esc(av.name)}</h2><p class="row"><button class="s" id="avChg">🔄 Change character</button>${session?.role==='admin'?`<button class="s" id="jMode">${jGuideOn()?'🧭 Mode: Guide only':'🧠 Mode: Full'}</button><button class="s" id="jRev">📋 Questions to fix (${(DB.jfb||[]).length})</button>`:''}</p><div id="jChat" style="max-height:42vh;overflow:auto;display:flex;flex-direction:column;gap:6px"></div><div class="row" style="gap:6px"><input id="jQ" placeholder="Type your question" style="flex:1"><button class="p" id="jGo">Ask</button></div><p class="row"><button data-x>Close</button></p>`);
  const chat=$('#jChat'),say=(t,me,nr)=>{if(!nr)JCH.push({t,me});const d=document.createElement('div');d.textContent=t;d.style.cssText='padding:8px 10px;border-radius:10px;max-width:92%;'+(me?'align-self:flex-end;background:#cddcf4':'align-self:flex-start;background:#f0f0f0');chat.appendChild(d);chat.scrollTop=chat.scrollHeight};
  const P={stock:can('stock.view'),pack:can('pack.view'),po:can('po.view'),do:can('do.view')};
  const bubble=(x,nr)=>{if(typeof x==='string')return say(x,0,nr);if(!nr)JCH.push({x});say(x.text,0,1);if(x.thumbs){const w=document.createElement('div');w.style.cssText='display:flex;flex-wrap:wrap;gap:8px;align-self:flex-start;max-width:100%';chat.appendChild(w);jThumbs(w,x.thumbs)}if(x.run){const bt=document.createElement('button');bt.className='s p';bt.style.alignSelf='flex-start';bt.textContent='Go now';bt.onclick=x.run;chat.appendChild(bt);setTimeout(x.run,350)}chat.scrollTop=chat.scrollHeight};
@@ -3613,8 +3632,9 @@ function jasonDlg(){
   {const first=r.filter(x=>typeof x==='string'||x.text).map(x=>typeof x==='string'?x:x.text).join(' | ');const fb=document.createElement('div');fb.style.cssText='align-self:flex-start;font-size:13px';fb.innerHTML='<button class="s" data-y style="padding:2px 8px">👍</button> <button class="s" data-n style="padding:2px 8px">👎</button>';chat.appendChild(fb);
    fb.querySelector('[data-y]').onclick=()=>{fb.textContent='Thanks!'};fb.querySelector('[data-n]').onclick=()=>{jLogQ('wrong',q,first);fb.textContent='Thanks, I noted it so I can be taught the right answer.'};}
   chat.scrollTop=chat.scrollHeight};
- if(!JCH.length)say('Hi! What would you like to know?');else JCH.slice().forEach(e=>e.x?bubble(e.x,1):say(e.t,e.me,1));
+ if(!JCH.length)say(jGuideOn()?'Hi! I can explain how to use the app and tell you where to find things.':'Hi! What would you like to know?');else JCH.slice().forEach(e=>e.x?bubble(e.x,1):say(e.t,e.me,1));
  $('#avChg').onclick=jPick;if($('#jRev'))$('#jRev').onclick=jReview;
+ if($('#jMode'))$('#jMode').onclick=()=>{DB.jmode=jGuideOn()?'full':'guide';save();$('#jMode').textContent=jGuideOn()?'🧭 Mode: Guide only':'🧠 Mode: Full';toast(jGuideOn()?'Guide only: Jason explains the app and says where to check':'Full: Jason also answers from your data')};
  $('#jGo').onclick=()=>ask1($('#jQ').value);$('#jQ').onkeydown=e=>{if(e.key==='Enter')ask1(e.target.value)};
 }
 (()=>{const b=document.createElement('button');b.id='jason';b.type='button';b.hidden=true;
