@@ -304,33 +304,33 @@ button.ol b{font-size:14px}
 #print h1{font-size:18px;text-align:center;margin:0}#print .c{text-align:center}
 #print .signw{break-inside:avoid;padding-top:14mm}.sign{display:flex;justify-content:space-between;gap:30px}.sign div{flex:1;border-top:1px solid #000;padding-top:4px}
 
-/* box labels: A4 sheet, 4 stickers (2 x 2) */
-#print .sh{width:210mm;height:296.5mm;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;break-after:page;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#000}
+/* box labels: one sticker per page, 76 x 127 mm */
+#print .sh{width:76mm;height:126.6mm;display:block;break-after:page;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#000}
 #print .sh:last-child{break-after:auto}
 #print .sh,#print .sh *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
-#print .lb{padding:3mm;min-height:0}
-#print .fr{width:100%;height:100%;padding:3.2mm;background:repeating-linear-gradient(135deg,#1d3fbf 0 1.6mm,#fff 1.6mm 3.2mm)}
-#print .in{width:100%;height:100%;background:#fff;border:.4mm solid #1d3fbf;display:flex;flex-direction:column;padding:1.5mm 2mm}
-#print .hh{display:flex;gap:1.5mm;height:19mm;flex:none}
-#print .logo{width:17mm;border:.5mm solid #1d3fbf;font:700 7mm Georgia,'Times New Roman',serif;color:#1d3fbf;display:flex;align-items:center;justify-content:center}
+#print .lb{width:100%;height:100%;padding:1.2mm;min-height:0}
+#print .fr{width:100%;height:100%;padding:2mm;background:repeating-linear-gradient(135deg,#1d3fbf 0 1.2mm,#fff 1.2mm 2.4mm)}
+#print .in{width:100%;height:100%;background:#fff;border:.35mm solid #1d3fbf;display:flex;flex-direction:column;padding:1.2mm 1.4mm}
+#print .hh{display:flex;gap:1.2mm;height:15mm;flex:none}
+#print .logo{width:13mm;border:.4mm solid #1d3fbf;font:700 5.5mm Georgia,'Times New Roman',serif;color:#1d3fbf;display:flex;align-items:center;justify-content:center}
 #print .hr{flex:1;display:flex;flex-direction:column;min-width:0}
-#print .bar{background:#1d3fbf;color:#fff;font:700 5mm/7mm Arial,sans-serif;text-align:center;height:7mm}
-#print .cg{display:flex;gap:1mm;margin-top:1.2mm;flex:1;min-height:0}
-#print .cg b{font:700 3.4mm Arial,sans-serif;align-self:center}
-#print .cg div{flex:1;border:.3mm solid #333;padding:.4mm 1mm;overflow:hidden;font:700 3.3mm/3.6mm Arial,sans-serif}
-#print .cg small{display:block;font:400 2.6mm/3mm Arial,sans-serif}
-#print .rw{flex:1;display:grid;grid-template-rows:repeat(10,1fr);min-height:0;margin-top:1mm}
-#print .r{display:flex;align-items:flex-end;gap:2mm;border-bottom:.25mm solid #555;padding-bottom:.6mm;min-height:0}
-#print .cb{width:5.5mm;height:5.5mm;border:.35mm solid #444;flex:none;margin-bottom:.3mm;display:flex;align-items:center;justify-content:center;font:700 3mm/1 Arial,sans-serif;overflow:hidden}
-#print .cb.n3{font-size:2.3mm}
-#print .tx{font:3.1mm/3.3mm Arial,sans-serif;overflow:hidden;max-height:6.8mm;min-width:0}
-#print .tx.t2{font:2.7mm/2.9mm Arial,sans-serif;max-height:5.9mm}
-#print .tx.t3{font:2.4mm/2.65mm Arial,sans-serif;max-height:8mm}
-#print .ft{display:flex;gap:2mm;height:25mm;flex:none;border-top:.5mm solid #1d3fbf;padding-top:1mm}
-#print .fl{flex:1;font:3mm/5.2mm Arial,sans-serif;min-width:0}
+#print .bar{background:#1d3fbf;color:#fff;font:700 3.9mm/5.4mm Arial,sans-serif;text-align:center;height:5.4mm;white-space:nowrap;overflow:hidden}
+#print .cg{display:flex;gap:.8mm;margin-top:.8mm;flex:1;min-height:0}
+#print .cg b{font:700 2.6mm Arial,sans-serif;align-self:center}
+#print .cg div{flex:1;border:.25mm solid #333;padding:.3mm .8mm;overflow:hidden;font:700 2.7mm/3mm Arial,sans-serif}
+#print .cg small{display:block;font:400 2.1mm/2.4mm Arial,sans-serif}
+#print .rw{flex:1;display:grid;grid-template-rows:repeat(10,1fr);min-height:0;margin-top:.8mm}
+#print .r{display:flex;align-items:flex-end;gap:1.4mm;border-bottom:.2mm solid #555;padding-bottom:.4mm;min-height:0}
+#print .cb{width:4.6mm;height:4.6mm;border:.3mm solid #444;flex:none;margin-bottom:.2mm;display:flex;align-items:center;justify-content:center;font:700 2.5mm/1 Arial,sans-serif;overflow:hidden}
+#print .cb.n3{font-size:1.9mm}
+#print .tx{font:2.8mm/3mm Arial,sans-serif;overflow:hidden;max-height:6.6mm;min-width:0}
+#print .tx.t2{font:2.4mm/2.6mm Arial,sans-serif;max-height:6.2mm}
+#print .tx.t3{font:2.1mm/2.3mm Arial,sans-serif;max-height:6.8mm}
+#print .ft{display:flex;gap:1.2mm;height:21mm;flex:none;border-top:.4mm solid #1d3fbf;padding-top:.8mm}
+#print .fl{flex:1;font:2.5mm/4.2mm Arial,sans-serif;min-width:0}
 #print .fl span{display:block;border-bottom:.2mm solid #666;white-space:nowrap;overflow:hidden}
-#print .qr{width:22mm;flex:none;text-align:center;font:2.4mm/2.6mm Arial,sans-serif}
-#print .qr svg{width:21mm;height:21mm;display:block;margin:0 auto}
+#print .qr{width:19mm;flex:none;text-align:center;font:2mm/2.2mm Arial,sans-serif}
+#print .qr svg{width:16.5mm;height:16.5mm;display:block;margin:0 auto}
 @media print{
  @page{size:A4;margin:0}
  body{background:#fff;font-size:12px;height:auto;overflow:visible;display:block}header,nav,main,#toast,dialog{display:none!important}#print{display:block}
@@ -927,7 +927,7 @@ function boxPackDlg(o0,lite){
   modal(`<h2>📦 Pack into boxes</h2><p class="mut">${esc(o0.no||'')} · ${esc(o0.vessel||'')}</p><p><b>Which department are you packing?</b></p><div class="sact">${ZONES.map(z=>`<button class="s ${cnt(z[0])?'p':''}" data-zp="${z[0]}" style="min-height:64px;font-size:16px">${z[2]} ${z[1]}<br><span style="font-weight:400;font-size:12px">${cnt(z[0])?cnt(z[0])+' item(s) left':'nothing left'}</span></button>`).join('')}</div><p class="row"><button data-x>Close</button></p>`);
   $$('#dlg [data-zp]').forEach(x=>x.onclick=()=>{S.zone=x.dataset.zp;S.bid='';boxPackDlg(O(),lite)});return}
  modal(`<h2>📦 Pack into boxes</h2><p class="mut">${esc(o0.no||'')} · ${esc(o0.vessel||'')}</p>${S.zone?`<p class="row"><b>${zIcon(S.zone)} ${zName(S.zone)}</b><button class="s" id="bpZone">Change department</button></p>`:''}
- <p class="row"><button data-x>Close</button><button class="p" id="bpPrint">🖨 Print this box's sticker</button><select id="bpPos" aria-label="Start at sticker"><option value="1">Sticker 1</option><option value="2">Sticker 2</option><option value="3">Sticker 3</option><option value="4">Sticker 4</option></select></p>
+ <p class="row"><button data-x>Close</button><button class="p" id="bpPrint">🖨 Print this box's sticker</button></p>
  <label for="bpBox">Box</label><select id="bpBox"></select>
  <div class="row bpadv"><div class="g"><label for="bpCode">Scan or type the barcode, then Enter</label><input id="bpCode" autocomplete="off" inputmode="numeric" placeholder="Barcode"></div><div class="g" style="max-width:8em"><label for="bpQty">Qty per scan</label><input id="bpQty" type="number" step="any" min="0" value="1"></div></div>
  <p class="row"><button class="s p" id="bpCam">📷 Scan with camera</button><label><input type="checkbox" id="bpCont" checked style="width:20px;height:20px"> Keep the camera open for the next item</label></p>
@@ -979,7 +979,7 @@ function boxPackDlg(o0,lite){
  $('#bpCode').onkeydown=async e=>{if(e.key!=='Enter')return;e.preventDefault();const c=e.target.value.trim();e.target.value='';if(c){await handle(c);paint()}e.target.focus()};
  const cam=()=>scan(async c=>{await handle(c);paint();if($('#bpCont')?.checked&&$('#dlg').open)setTimeout(cam,450)});
  $('#bpCam').onclick=cam;
- $('#bpPrint').onclick=()=>{const b=curBox();if(!b||!b.items.length)return toast('Put at least one item in the box first');printLabels(O(),[b],+$('#bpPos').value)};
+ $('#bpPrint').onclick=()=>{const b=curBox();if(!b||!b.items.length)return toast('Put at least one item in the box first');printLabels(O(),[b])};
  if(lite){$('#dlg').classList.add('bplite');$('#bpCam').classList.add('bplg')}else $('#dlg').classList.remove('bplite');
  $('#phFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f&&curBox())try{await phTake(oid,S.bid,f);paint()}catch(x){toast('Photo failed: '+x.message)}};
  if(!lite)$('#bpPrint').insertAdjacentHTML('afterend',' <button class="s" id="phArc">🖼 Photo archive</button>'),$('#phArc').onclick=photoArchiveDlg;
@@ -2455,12 +2455,11 @@ function labelDlg(o){
  <div id="bxl">${bx.map(b=>{const it=boxItems(o,b);return`<div class="rline ${b.loaded?'done':'wait'}"><div class="hd"><label><input type="checkbox" data-bp="${b.id}" checked> <b>Box ${b.n}</b>${b.zone?` <span class="tag z-${b.zone}">${zIcon(b.zone)} ${zName(b.zone)}</span>`:''}</label><span class="tag ${b.loaded?'ok':'warn'} end">${b.loaded?'✔ Loaded '+esc(boxWhen(b))+(b.loadedBy?' · '+esc(b.loadedBy):''):'Not loaded'}</span></div>
   <div class="mut">${it.length} item(s): ${it.map(x=>esc(boxQty(x.qty)+' '+x.unit+' '+x.name)).join(' · ')||'—'}</div>
   <div class="row" style="gap:6px;margin-top:6px"><button class="s" data-be="${b.id}">Edit items</button><button class="s" data-bl="${b.id}">${b.loaded?'Undo loaded':'Mark loaded'}</button><button class="s d" data-bd="${b.id}">${b.lp?'Cancel box':'Delete'}</button></div></div>`}).join('')||'<p>No boxes yet. Add a box and choose the items that go inside.</p>'}</div>
- <p class="row"><button class="s p" id="bxAdd">➕ Add box</button></p>
- <label for="bxPos">Start printing at sticker (to reuse a part-used sheet)</label><select id="bxPos"><option value="1">1 · top left</option><option value="2">2 · top right</option><option value="3">3 · bottom left</option><option value="4">4 · bottom right</option></select>`);
+ <p class="row"><button class="s p" id="bxAdd">➕ Add box</button></p>`);
  const d=$('#dlg');
  $('#bxAdd').onclick=()=>boxEdit(o,'');
   $('#bxPrint').onclick=()=>{const ids=[...d.querySelectorAll('[data-bp]:checked')].map(x=>x.dataset.bp),sel=bx.filter(b=>ids.includes(b.id));
-  if(!sel.length)return toast('Tick at least one box');printLabels(o,sel,+$('#bxPos').value)};
+  if(!sel.length)return toast('Tick at least one box');printLabels(o,sel)};
  d.querySelectorAll('[data-be]').forEach(b=>b.onclick=()=>boxEdit(o,b.dataset.be));
  d.querySelectorAll('[data-bl]').forEach(b=>b.onclick=()=>{const x=o.boxes.find(y=>y.id===b.dataset.bl);x.loaded=!x.loaded;x.loadedBy=x.loaded?me():'';x.loadedAt=x.loaded?new Date().toISOString():'';syncWl(o,x);save();render();labelDlg(o)});
  d.querySelectorAll('[data-bd]').forEach(b=>b.onclick=async()=>{const x=o.boxes.find(y=>y.id===b.dataset.bd);if(!await ask(x.lp?`Box ${x.n} already has a printed label. It will be cancelled: its sticker will say “cancelled” when scanned, and the number ${x.n} is never used again. Cancel this box?`:`Delete Box ${x.n}? Its printed label will no longer work.`))return;if(x.lp){o.vb=o.vb||[];o.vb.push({id:x.id,n:x.n})}o.boxes=o.boxes.filter(y=>y!==x);save();render();labelDlg(o)});
@@ -2485,7 +2484,7 @@ async function printLabels(o,boxes,start){
  try{await printLabels2(o,boxes,start)}catch(e){tell('Could not print the labels: '+(e&&e.message||e))}
 }
 async function printLabels2(o,boxes,start){
- const N=o.boxes.length,cells=Array(Math.max(0,start-1)).fill(null);
+ const N=o.boxes.length,cells=[];
  boxes.forEach(b=>{const it=boxItems(o,b),pages=Math.max(1,Math.ceil(it.length/10)),qr=labelQr(boxLink(o,b));
   for(let p=0;p<pages;p++)cells.push({b,qr,items:it.slice(p*10,p*10+10),part:pages>1?` (${p+1}/${pages})`:''})});
  const label=c=>{if(!c)return'<div class="lb"></div>';
@@ -2494,9 +2493,13 @@ async function printLabels2(o,boxes,start){
   return`<div class="lb"><div class="fr"><div class="in"><div class="hh"><div class="logo">FSe</div><div class="hr"><div class="bar"${c.b.zone?' style="font-size:4.3mm"':''}>Packing Slip${c.b.zone?' · '+esc({dry:'DRY',chiller:'CHILLER',freezer:'FREEZER',chem:'CHEMICAL',special:'SPECIAL'}[c.b.zone]||''):''}</div><div class="cg"><b>Consignee:</b><div>${esc(o.vessel||'')}<small>${esc([o.location,o.port].filter(Boolean).join(' · '))}</small></div></div></div></div>
    <div class="rw">${rows}</div>
    <div class="ft"><div class="fl"><span>Pack &amp; Chk by:</span><span>Date: ${dmy(today())}</span><span>Ref #: ${esc(o.no||o.po||'')} · BOX ${c.b.n}${esc(c.part)}</span><span>Notes: ${esc(o.po||'')}</span></div><div class="qr">${c.qr}Scan = loaded</div></div></div></div></div>`};
- let h='';for(let i=0;i<cells.length;i+=4)h+=`<div class="sh">${[0,1,2,3].map(j=>label(cells[i+j])).join('')}</div>`;
+ let h=cells.map(c=>`<div class="sh">${label(c)}</div>`).join('');
  boxes.forEach(b=>{b.lp=1});save();
- closeModal();$('#print').innerHTML=h;window.print();
+ closeModal();$('#print').innerHTML=h;
+ let ps=document.getElementById('lblPage');if(!ps){ps=document.createElement('style');ps.id='lblPage';document.head.appendChild(ps)}
+ ps.textContent='@page{size:76mm 127mm;margin:0}';
+ const undo=()=>{ps.textContent='';removeEventListener('afterprint',undo)};addEventListener('afterprint',undo);
+ window.print();
 }
 /* a scanned label QR: show the box and tick it as loaded */
 async function openBox(r){
