@@ -492,8 +492,7 @@ body #jason svg{pointer-events:none}
 @media (prefers-reduced-motion:reduce){#jason .jb,#jason .ja1,#jason .ja2{animation:none}}
 @media screen and (max-width:700px){body #jason{bottom:70px!important}}
 @media print{#jason{display:none!important}}
-.phl{color:var(--p,#0b63ce);text-decoration:underline;font-weight:600}input.sfind{display:block;width:100%;box-sizing:border-box;margin:6px 0}
-</style>
+.phl{color:var(--p,#0b63ce);text-decoration:underline;font-weight:600}</style>
 </head>
 <body>
 <header><span style="display:flex;align-items:center;gap:10px"><button class="s" id="bHome" hidden>🏠 Home</button><b class="gohome" id="goHome">Fu Sheng Store</b></span><span id="tools"><span id="state" role="status"></span> <span id="who"></span> <button class="s" id="bSync" hidden>Refresh</button> <button class="s" id="bUsers" hidden>Users</button> <button class="s" id="bLog" hidden>Activity</button> <button class="s" id="bBackup" hidden>Backup</button> <button class="s" id="bRestore" hidden>Restore</button> <button class="s" id="bOut" hidden>Sign out</button><input type="file" id="fRestore" accept=".json" hidden></span></header>
@@ -557,11 +556,7 @@ function longLists(d){
  d.querySelectorAll('select').forEach(sel=>{if(sel.options.length<=12||sel.dataset.sf||/^bp/.test(sel.id))return;sel.dataset.sf=1;const all=[...sel.options].map(o=>({v:o.value,t:o.textContent})),i=mk('Type to narrow the list');
   i.oninput=()=>{const cur=sel.value;sel.innerHTML='';all.filter(o=>o.v===cur||ok(o.t,i.value)).forEach(o=>{const e=document.createElement('option');e.value=o.v;e.textContent=o.t;if(o.v===cur)e.selected=true;sel.appendChild(e)})};sel.before(i)});
  if(d.querySelector('input[type=search],#bpSearch,#ls,#sq'))return;
- const seen=new Set(),G=[];d.querySelectorAll('button.ol,.rline,tr[data-i],tr.dl,tr[data-k]').forEach(e=>{const p=e.parentElement;if(seen.has(p))return;seen.add(p);const L=[...p.children].filter(c=>c.matches('button.ol,.rline,tr[data-i],tr.dl,tr[data-k]'));if(L.length)G.push({p,L})});
- /* one search box for the whole window (it filters every list in it), shown only when the lists are long */
- if(G.reduce((n,g)=>n+g.L.length,0)<12)return;
- const i=mk('Search the list'),first=G[0],host=first.p.tagName==='TBODY'?first.p.closest('table'):first.p;
- i.oninput=()=>G.forEach(g=>g.L.forEach(c=>c.hidden=!ok(c.textContent+' '+(c.querySelector('input')?[...c.querySelectorAll('input')].map(x=>x.value).join(' '):''),i.value)));host.before(i)}
+ const seen=new Set();d.querySelectorAll('button.ol,.rline,tr[data-i],tr.dl,tr[data-k]').forEach(e=>{const p=e.parentElement;if(seen.has(p))return;seen.add(p);const L=[...p.children].filter(c=>c.matches('button.ol,.rline,tr[data-i],tr.dl,tr[data-k]'));if(L.length<12)return;const i=mk('Search the list'),host=p.tagName==='TBODY'?p.closest('table'):p;i.oninput=()=>L.forEach(c=>c.hidden=!ok(c.textContent+' '+(c.querySelector('input')?[...c.querySelectorAll('input')].map(x=>x.value).join(' '):''),i.value));host.before(i)})}
 const closeModal=()=>$('#dlg').close();
 $('#dlg').addEventListener('close',()=>{dlgStack.length=0});
 /* Questions and messages in the app's own window: the browser's pop-ups show the web address. */
@@ -594,7 +589,8 @@ const lotsOf=k=>DB.lots.filter(l=>l.k===k&&l.qty>0).sort(fefo);
 /* A pick keeps its quantity in the stock item's unit; per = order units in one stock unit. */
 const pickKey=(l,p)=>p.k||l.k, pickQty=p=>p.qty*(p.per||1);
 const loadedBoxQty=(o,l)=>r3((o.boxes||[]).filter(b=>b.loaded).reduce((t,b)=>t+b.items.filter(i=>i.lid===l.id).reduce((u,i)=>u+i.qty,0),0));
-const lineLoaded=(o,l)=>{if(l.ld)return true;if(l.wts?.length&&l.wl?.length>=l.wts.length&&l.wl.every(Boolean))return true;const bq=loadedBoxQty(o,l);if(l.qty>0&&bq>=l.qty-1e-6)return true;const pl=ldPlan(l);return!!pl&&(l.ldc||0)>=pl.n&&(pl.rem<=0||!!l.ldl||bq>=pl.rem-1e-6)};
+const boxLoadedAll=(o,l)=>{const b=(o.boxes||[]).filter(x=>x.items.some(i=>i.lid===l.id));if(!b.length||!b.every(x=>x.loaded))return false;const q=r3(b.reduce((t,x)=>t+x.items.filter(i=>i.lid===l.id).reduce((u,i)=>u+i.qty,0),0));return l.qty>0&&q>=l.qty*0.9-1e-6};
+const lineLoaded=(o,l)=>{if(l.ld)return true;if(l.wts?.length&&l.wl?.length>=l.wts.length&&l.wl.every(Boolean))return true;const bq=loadedBoxQty(o,l);if(l.qty>0&&bq>=l.qty-1e-6)return true;if(boxLoadedAll(o,l))return true;const pl=ldPlan(l);return!!pl&&(l.ldc||0)>=pl.n&&(pl.rem<=0||!!l.ldl||bq>=pl.rem-1e-6)};
 const packedQty=l=>r3(l.picks.reduce((s,p)=>s+pickQty(p),0));
 /* How much the line is to be packed: the ordered quantity, or more when the person chose to cover it with extra stock (l.over) */
 const lineTarget=l=>l.over?Math.max(l.qty,r3((l.parts||[]).reduce((s,p)=>s+(+p.qty||0),0)),packedQty(l)):l.qty;
@@ -715,7 +711,7 @@ const onPhone=()=>matchMedia('(max-width:700px)').matches,isLite=()=>onPhone()&&
 function liteTog(o,l){
  if(!can('pack.pick'))return toast('You cannot change loading');
  if(l.wts?.length>1)return wtsDlg(o,l.id);
- const lp=ldPlan(l);if(lp&&!(l.qty>0&&loadedBoxQty(o,l)>=l.qty-1e-6))return ldDlg(o,l,lp);
+ const lp=ldPlan(l);if(lp&&!(l.qty>0&&loadedBoxQty(o,l)>=l.qty-1e-6||boxLoadedAll(o,l)))return ldDlg(o,l,lp);
  let on=false;
  if(l.ld){delete l.ld;delete l.ldBy;delete l.ldAt;delete l.ldt;delete l.ldc;delete l.ldl;delete l.ldPhoto}
  else if(lineLoaded(o,l))return toast('Loaded by its box label. Scan the box label to undo.');
@@ -734,7 +730,7 @@ function vLite(){
      const c=k&&O.lines.filter(l=>packedQty(l)>0.0005&&partsOf(l).some(x=>x.k===k)),l=c&&(c.find(x=>!lineLoaded(O,x))||c[0]);
      if(!l)return toast(k?`${iname(k)} is not packed on this list`:'This barcode is not linked to an item');
      if(lineLoaded(O,l)){toast(`${l.name} is already loaded`);return setTimeout(cam,600)}
-     if(l.wts?.length>1||(ldPlan(l)&&!(l.qty>0&&loadedBoxQty(O,l)>=l.qty-1e-6)))return liteTog(O,l);
+     if(l.wts?.length>1||(ldPlan(l)&&!(l.qty>0&&loadedBoxQty(O,l)>=l.qty-1e-6||boxLoadedAll(O,l))))return liteTog(O,l);
      l.ld=true;l.ldBy=me();l.ldAt=new Date().toISOString();save();renderKeep(l.id);evFrame(O.id,l.id);toast(`✔ ${l.name} loaded`);setTimeout(cam,600)});cam()}},{lscan:'pack.pick'});
   return wireSearch(v=>liteQ=v,()=>listSearch(liteQ))}
  if(liteV==='loadPick'||liteV==='boxPick'){
@@ -1073,121 +1069,6 @@ function photoArchiveDlg(){
   if(!F.length){m.textContent='Nothing could be read.';x.disabled=false;return}
   const a=document.createElement('a');a.href=URL.createObjectURL(zipOf(F));a.download=R[i]+'.zip';a.click();
   m.textContent=`Downloaded ${F.length} photo(s)${bad?`, ${bad} could not be read (they are NOT in the ZIP — do not delete the repository yet)`:''}.`;x.disabled=false})}
-/* ---------- Which container is each box / item loaded into? ----------
-   o.cx = {list:[container numbers used by this packing list], line:{lineId:containerNo}} ; box.cn = containerNo */
-const cnNorm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-const cnList=o=>o.cx?.list||[];
-const boxCn=(o,b)=>b.cn||(cnList(o).length===1?cnList(o)[0]:'');
-const lineCn=(o,l)=>o.cx?.line?.[l.id]||(cnList(o).length===1?cnList(o)[0]:'');
-function cnAdd(o,n){n=cnNorm(n);if(!n)return'';o.cx=o.cx||{list:[],line:{}};o.cx.list=o.cx.list||[];o.cx.line=o.cx.line||{};if(!o.cx.list.includes(n))o.cx.list.push(n);return n}
-/* when a box is ticked as loaded and the packing list uses 2+ containers, ask which one */
-async function cnPick(o,b){
- const L=cnList(o);if(L.length<2)return true;
- if(o.cx.cur&&L.includes(o.cx.cur)){b.cn=o.cx.cur;return true}
- return new Promise(res=>{modal(`<h2>🚛 Which container?</h2><p class="mut">Box ${b.n} · ${esc(o.no||'')}</p>
-  <label for="cnSel">Container</label><select id="cnSel">${L.map(c=>`<option ${b.cn===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
-  <p class="row"><button class="p" id="cnOk">OK</button><button data-x id="cnNo">Skip</button></p>`);
-  let done=false;const d=$('#dlg');const fin=v=>{if(done)return;done=true;res(v)};
-  $('#cnOk').onclick=()=>{b.cn=$('#cnSel').value;fin(true);closeModal()};d.addEventListener('close',()=>fin(true),{once:true})})}
-/* items/boxes loaded while a "load session" is open get that session's container and truck */
-function cnStamp(){(DB.orders||[]).forEach(o=>{const x=o.cx;if(!x||!x.since||(!x.cur&&!x.truck))return;
- (o.boxes||[]).forEach(b=>{if(b.loaded&&(b.loadedAt||'')>=x.since){if(x.cur&&!b.cn)b.cn=x.cur;if(x.truck&&!b.tk)b.tk=x.truck}});
- (o.lines||[]).forEach(l=>{if(l.ld&&(l.ldAt||'')>=x.since){x.line=x.line||{};x.tk=x.tk||{};if(x.cur&&!x.line[l.id])x.line[l.id]=x.cur;if(x.truck&&!x.tk[l.id])x.tk[l.id]=x.truck}})})}
-function loadItemsDlg(o){
- o.cx=o.cx||{list:[],line:{}};const zs=ZONES.filter(z=>o.lines.some(l=>zoneOf(l)===z[0]));
- modal(`<h2>🚚 Load items</h2><p class="mut">${esc(o.no||'')} · ${esc(o.vessel||'')}. Choose what you are loading, then where it goes. Everything you tick as loaded afterwards is recorded against this container and truck.</p>${ERRP}
-  <label for="liZ">1 · Category</label><select id="liZ"><option value="all">All categories</option>${zs.map(z=>`<option value="${z[0]}" ${packZ===z[0]?'selected':''}>${z[2]} ${esc(z[1])}</option>`).join('')}</select>
-  <label for="liC">2 · Container number (serial)</label><input id="liC" list="liCl" value="${esc(o.cx.cur||'')}" placeholder="e.g. MSKU1234567" autocapitalize="characters" autocomplete="off" spellcheck="false"><datalist id="liCl">${cnList(o).map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
-  <label for="liT">3 · Truck plate number</label><input id="liT" value="${esc(o.cx.truck||'')}" placeholder="e.g. QAB 1234 C" autocapitalize="characters" autocomplete="off" spellcheck="false">
-  <p class="mut">Fill in the container, the truck, or both. Leave both empty if you do not want to record them.</p>
-  <p class="row"><button class="p" id="liGo">Start loading</button><button data-x>Cancel</button></p>`);
- $('#liGo').onclick=()=>{const c=cnNorm($('#liC').value),t=$('#liT').value.trim().toUpperCase().replace(/\s+/g,' ');
-  if($('#liC').value.trim()&&c.length<4)return formError('Write the container serial number, for example MSKU1234567');
-  if(c)cnAdd(o,c);o.cx.cur=c||undefined;o.cx.truck=t||undefined;if(!c)delete o.cx.cur;if(!t)delete o.cx.truck;o.cx.since=new Date().toISOString();
-  packZ=$('#liZ').value;packF='tl';save();closeModal();render();toast('Loading '+($('#liZ').selectedOptions[0].textContent.trim())+(c?' into '+c:'')+(t?' · truck '+t:''))}}
-function containersDlg(o){
- o.cx=o.cx||{list:[],line:{}};const bx=(o.boxes||[]).slice().sort((a,b)=>a.n-b.n);
- const loose=o.lines.filter(l=>!bx.some(b=>b.items.some(i=>i.lid===l.id)));
- const opts=sel=>`<option value="">— not set —</option>`+cnList(o).map(c=>`<option ${sel===c?'selected':''}>${esc(c)}</option>`).join('');
- modal(`<h2>🚛 Containers</h2><p class="mut">${esc(o.no||'')} · ${esc(o.vessel||'')}. Add every container used for this packing list, then choose where each box goes. Photos are grouped by container when you send them to Container Logistics.</p>${ERRP}
- <label for="cnNew">Add container number</label><div class="row" style="gap:6px"><input id="cnNew" placeholder="e.g. MSKU1234567" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="s p" id="cnAdd">Add</button></div>
- <p id="cnTags" class="row" style="gap:6px;flex-wrap:wrap">${cnList(o).map(c=>`<span class="tag ok">${esc(c)} <button class="s d" data-cr="${esc(c)}" title="Remove">✕</button></span>`).join('')||'<span class="mut">No container added yet.</span>'}</p>
- ${cnList(o).length?`<p class="row"><span class="mut">Set all boxes to</span><select id="cnAll">${opts('')}</select><button class="s" id="cnAllGo">Apply to boxes not set</button></p>`:''}
- <div>${bx.map(b=>`<div class="rline"><div class="hd"><b>Box ${b.n}</b><span class="tag ${b.loaded?'ok':'warn'} end">${b.loaded?'Loaded':'Not loaded'}</span></div><div class="mut">${boxItems(o,b).length} item(s)</div><select data-cb="${b.id}">${opts(b.cn||'')}</select></div>`).join('')||'<p class="mut">No boxes yet.</p>'}</div>
- ${loose.length?`<h3>Items loaded without a box</h3>${loose.map(l=>`<div class="rline"><div>${esc(l.name)}</div><select data-cl="${l.id}">${opts(o.cx.line[l.id]||'')}</select></div>`).join('')}`:''}
- <p class="row"><button class="p" id="cnSave">Save</button><button data-x>Cancel</button></p>`);
- const add=()=>{const n=cnNorm($('#cnNew').value);if(n.length<4)return formError('Write the container number, for example MSKU1234567');cnAdd(o,n);containersDlg(o)};
- $('#cnAdd').onclick=add;$('#cnNew').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};
- $('#dlg').querySelectorAll('[data-cr]').forEach(b=>b.onclick=()=>{const c=b.dataset.cr;o.cx.list=cnList(o).filter(x=>x!==c);if(o.cx.cur===c)delete o.cx.cur;(o.boxes||[]).forEach(x=>{if(x.cn===c)delete x.cn});Object.keys(o.cx.line).forEach(k=>{if(o.cx.line[k]===c)delete o.cx.line[k]});containersDlg(o)});
- if($('#cnAllGo'))$('#cnAllGo').onclick=()=>{const v=$('#cnAll').value;if(!v)return;$('#dlg').querySelectorAll('[data-cb],[data-cl]').forEach(s=>{if(!s.value)s.value=v})};
- $('#cnSave').onclick=()=>{$('#dlg').querySelectorAll('[data-cb]').forEach(s=>{const b=o.boxes.find(x=>x.id===s.dataset.cb);if(!b)return;if(s.value)b.cn=s.value;else delete b.cn});
-  $('#dlg').querySelectorAll('[data-cl]').forEach(s=>{if(s.value)o.cx.line[s.dataset.cl]=s.value;else delete o.cx.line[s.dataset.cl]});
-  save();closeModal();render();toast('Containers saved')}}
-
-/* ---------- send the photos of a packing list to Container Logistics (Container Records), grouped by container ---------- */
-const transferRepo=()=>((DB.company?.transferRepo||'').trim()||(session?.repo||'Assistant')+'-photos-transfer');
-async function tKey(pw,salt,it){const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
- return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:it,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
-async function tLock(obj,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),it=600000;
- return{app:'fu-sheng-store',format:'encrypted-photo-transfer',version:2,iterations:it,gzip:false,salt:b64(salt),iv:b64(iv),
-  data:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},await tKey(pw,salt,it),new TextEncoder().encode(JSON.stringify(obj))))}}
-async function tOpen(f,pw){if(!f||!f.salt||!f.iv||!f.data||!(f.iterations>=100000&&f.iterations<=5000000))throw new Error('damaged');
- return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(f.iv)},await tKey(pw,unb64(f.salt),f.iterations),unb64(f.data))))}
-async function tSha(repo,path){try{return(await gh(`/repos/${session.owner}/${repo}/contents/${path}`,session.token,{accept:'application/vnd.github.object+json'})).sha||''}catch(e){if(e.status===404)return'';throw e}}
-async function tRead(repo,path){try{return await gh(`/repos/${session.owner}/${repo}/contents/${path}`,session.token,{accept:'application/vnd.github.raw+json'})}catch(e){if(e.status===404)return null;throw e}}
-async function tWrite(repo,path,obj,sha){const body={message:'Photo transfer',...WHO,content:b64(new TextEncoder().encode(JSON.stringify(obj)))};if(sha)body.sha=sha;
- return gh(`/repos/${session.owner}/${repo}/contents/${path}`,session.token,{method:'PUT',body})}
-/* every photo of the packing list with the container it belongs to */
-function transferPhotos(o){
- const out=[];
- (o.boxes||[]).slice().sort((a,b)=>a.n-b.n).forEach(b=>{const cn=boxCn(o,b);
-  if(b.photo)out.push({ref:b.photo,cn,tk:b.tk||'',box:b.n,kind:'packed'});
-  if(b.loadPhoto)out.push({ref:b.loadPhoto,cn,tk:b.tk||'',box:b.n,kind:'loaded'})});
- (o.lines||[]).forEach(l=>{if(l.ldPhoto)out.push({ref:l.ldPhoto,cn:lineCn(o,l),tk:o.cx?.tk?.[l.id]||'',box:0,kind:'item',item:l.name})});
- const seen=new Set();return out.filter(x=>{if(!x.ref?.id||seen.has(x.ref.id))return false;seen.add(x.ref.id);return true})}
-async function sendPhotos(o,pw,repo,say){
- const list=transferPhotos(o);if(!list.length)throw new Error('This packing list has no photos yet.');
- say('Preparing the repository…');await phRepoReady(repo);
- const photos=[];let bad=0,bytes=0;
- for(let i=0;i<list.length;i++){say(`Reading photo ${i+1} of ${list.length}…`);const x=list[i];
-  try{const u=await phBytes(x.ref);bytes+=u.length;photos.push({cn:x.cn||'',tk:x.tk||'',box:x.box,kind:x.kind,item:x.item||'',ts:x.ref.ts,by:x.ref.by||'',data:b64(u)})}catch(e){bad++}}
- if(!photos.length)throw new Error('None of the photos could be read.');
- const sent=new Date().toISOString(),cns=[...new Set(photos.map(p=>p.cn).filter(Boolean))];
- say('Encrypting…');
- const file=await tLock({app:'fu-sheng-store',kind:'photo-transfer',id:o.id,pl:o.no||'',order:o.po||'',vessel:o.vessel||'',location:o.location||'',sent,by:me(),photos},pw);
- say('Uploading photos…');
- const path=`t/${o.id}.json`;
- try{await tWrite(repo,path,file,await tSha(repo,path))}catch(e){if(e.status!==409&&e.status!==422)throw e;await tWrite(repo,path,file,await tSha(repo,path))}
- say('Updating the list…');
- for(let k=0;k<2;k++){
-  const cur=await tRead(repo,'index.json');let idx=[];
-  if(cur){try{idx=(await tOpen(cur,pw)).list||[]}catch(e){
-    if(!await ask('The list in the transfer repository was made with a different password.\n\nStart a new list with this password? Packing lists sent earlier will not be readable with the new password until you send them again.','Cancel','Start new list'))throw new Error('Cancelled — the list was not changed.');idx=[]}}
-  idx=idx.filter(x=>x.id!==o.id);idx.push({id:o.id,pl:o.no||'',order:o.po||'',vessel:o.vessel||'',sent,by:me(),count:photos.length,kb:Math.round(bytes/1024),cns});
-  try{await tWrite(repo,'index.json',await tLock({kind:'photo-transfer-index',list:idx},pw),await tSha(repo,'index.json'));break}catch(e){if((e.status!==409&&e.status!==422)||k)throw e}}
- return{count:photos.length,bad,kb:Math.round(bytes/1024),cns,none:photos.filter(p=>!p.cn&&!p.tk).length}}
-function sendPhotosDlg(o){
- const L=transferPhotos(o),n=L.length,saved=!!DB.company?.transferPw,last=o.sentPh,
-  by={};L.forEach(x=>{const k=x.cn||(x.tk?'Truck '+x.tk:'No container set');by[k]=(by[k]||0)+1});
- modal(`<h2>📤 Send photos to Container Logistics</h2><p class="mut">${esc(o.no||'')} · ${esc(o.vessel||'')}${last?` · last sent ${esc(new Date(last.ts).toLocaleString())} (${last.count})`:''}</p>${ERRP}
-  <p>${n?Object.keys(by).map(k=>`<span class="tag ${k==='No container set'?'warn':'ok'}">${esc(k)} · ${by[k]} photo(s)</span>`).join(' '):'No photos on this packing list yet.'}</p>
-  ${by['No container set']&&cnList(o).length?'<p class="mut">⚠ Some photos have no container. Use “🚛 Containers” first so they reach the right container.</p>':''}
-  <label for="tpRepo">Transfer repository</label><input id="tpRepo" value="${esc(transferRepo())}" autocomplete="off" autocapitalize="off" spellcheck="false">
-  <label for="tpPw">Transfer password ${saved?'(saved — leave blank to keep it)':''}</label><input id="tpPw" type="password" autocomplete="new-password">
-  <p class="mut">Use the same password in Container Logistics (Received Photos → Settings). The photos are encrypted again with it before they are sent. You can change it here at any time.</p>
-  <div id="tpMsg" class="mut" role="status"></div>
-  <p class="row"><button class="p" id="tpGo"${n?'':' disabled'}>Send ${n} photo(s)</button><button data-x>Cancel</button></p>`);
- $('#tpGo').onclick=async()=>{
-  const repo=$('#tpRepo').value.trim(),pw=$('#tpPw').value||DB.company?.transferPw||'';
-  if(!/^[\w.-]+$/.test(repo))return formError('Write the repository name only, for example '+transferRepo());
-  if(pw.length<8)return formError('The transfer password needs at least 8 characters.');
-  $('#tpGo').disabled=true;
-  try{const r=await sendPhotos(o,pw,repo,t=>{$('#tpMsg').textContent=t});
-   DB.company=DB.company||{};DB.company.transferRepo=repo;DB.company.transferPw=pw;o.sentPh={ts:new Date().toISOString(),by:me(),count:r.count};save();
-   closeModal();toast(`${r.count} photo(s) sent${r.bad?`, ${r.bad} could not be read`:''}${r.none?` · ${r.none} without a container`:''}`)}
-  catch(e){$('#tpGo').disabled=false;$('#tpMsg').textContent='';formError(e.message)}}}
-
-document.addEventListener('change',e=>{if(e.target?.id!=='loadCn')return;const o=DB.orders.find(x=>x.id===curOrder);if(!o)return;o.cx=o.cx||{list:[],line:{}};if(e.target.value)o.cx.cur=e.target.value;else delete o.cx.cur;save();toast(e.target.value?'Boxes now go into '+e.target.value:'You will be asked for each box')});
 function vPack(){
  if(draft)return vDraft();
  if(!DB.orders.some(o=>o.id===curOrder))curOrder=null;
@@ -1225,8 +1106,8 @@ function vPack(){
    const det=[chosen,lots,boxTag.replace(/<\/?div[^>]*>/g,'')].filter(Boolean).join(' | ');
    rows+=`<tr data-no="${esc(String(l.no))}" data-n="${esc(nz([l.name,...(named?partsOf(l).map(x=>iname(x.k)):[])].join(' ')))}" data-b="${esc((DB.items[l.k]?.barcodes||[]).join(' ').toUpperCase())}" data-o="${esc(nz([l.cat,zName(zn),...pos.map(x=>x.no)].filter(Boolean).join(' ')))}" data-q="${qText([l.no+'.',l.name,l.cat,zName(zn),...pos.map(x=>x.no),...(named?partsOf(l).map(x=>iname(x.k)):[]),...(DB.items[l.k]?.barcodes||[])])}"><td class="c-no ${ld?'ldn':''}" ${can('pack.pick')?`data-a="ld" data-id="${l.id}" role="button" tabindex="0"`:''} title="${ld?'Loaded'+(l.ld&&l.ldBy?' by '+esc(l.ldBy):''):part?'Part loaded':'Not loaded yet. Tap to tick when loaded'}"><span class="lk">${ld?'✔':part?'◐':'☐'}</span> ${esc(l.no)}</td><td class="c-nm" title="${esc(l.name)}">${esc(l.name)}${lineLocs(l,p).length?`<small class="lcn">📍 ${esc(lineLocs(l,p).join(' · '))}</small>`:''}</td><td class="c-lc">${lineLocs(l,p).length?`<b>${esc(lineLocs(l,p).join(' · '))}</b>`:'<span class="mut">–</span>'}</td><td class="n c-or">${fq(l.qty)} ${esc(l.unit)}</td><td class="n c-st">${o.closed?'–':fq(p.avail)}</td><td class="n c-pk">${fq(pk)}</td><td class="c-po">${poTags||'<span class="mut">–</span>'}</td><td class="c-bc">${bcChip||'<span class="mut">–</span>'}</td><td class="c-sd">${st}</td><td class="c-ac">${btn}${moreB()}</td><td class="c-wt">${zn==='freezer'?`<button class="s" data-a="wts" data-id="${l.id}" title="Weight of each carton">${l.wts?.length?'⚖ '+fq(r3(l.wts.reduce((t,x)=>t+x,0)))+' kg · '+l.wts.length:'⚖ Weight'}</button>`:'<span class="mut">–</span>'}</td><td class="c-dt" title="${det.replace(/<br>/g,' | ').replace(/"/g,'&quot;')}">${det.replace(/<br>/g,' | ')}</td></tr>`});
   h+=`<div class="card top pkh"><div class="hd" style="margin-bottom:4px"><button class="s" data-a="back">← All orders</button><b>${esc(o.no||'')}</b><b class="vs">🚢 ${esc(o.vessel)}</b><span>${esc(o.location)} · Order ${esc(o.po||'-')} · Deliver <b>${dmy(o.deliver)||'?'}</b> · ${esc(o.port)}</span>${o.closed?'<span class="tag end">Closed</span>':''}</div>
-  <div class="row fn" style="gap:6px;margin-bottom:6px">${o.closed?`<button class="s p" data-a="reopen">Reopen order</button>`:`<button class="s p" data-g="1" data-a="scan">📷 Scan item</button><button class="s p" data-g="1" data-a="packAll">✔ Pack all</button><button class="s p" data-g="1" data-a="mkpo">🛒 Order shortage</button><button class="s p" data-g="2" data-a="boxpack">📦 Pack into boxes</button><button class="s p" data-g="2" data-a="scanload">📷 Scan to load</button><button class="s p" data-g="3" data-a="mkdo">🚚 Create DO</button><button class="s" data-g="4" data-a="close">Close order</button>`}<button class="s" data-g="3" data-a="print">🖨 Print</button><button class="s" data-g="1" data-a="zones">🗂 Set types</button><button class="s" data-g="2" data-a="labels">${(()=>{const bx=o.boxes||[];return'🏷 Box labels'+(bx.length?` (${bx.filter(x=>x.loaded).length}/${bx.length} loaded)`:'')})()}</button><button class="s" data-g="2" data-a="cntrs">🚛 Containers${(()=>{const n=(o.cx?.list||[]).length;return n?' ('+n+')':''})()}</button><button class="s" data-g="2" data-a="sendph">📤 Send photos</button><button class="s" data-g="3" data-a="csv">Export CSV</button><button class="s" data-g="4" data-a="edit">Edit order</button><button class="s d" data-g="4" data-a="del">Delete order</button></div>
-  <div class="srow"><span class="ldprog ${n.tl?'':'full'}" title="Items loaded into the container">🚚 Loaded ${o.lines.length-n.tl}/${o.lines.length}</span>${cnList(o).length>1&&!o.closed?`<label class="mut" style="display:inline-flex;gap:4px;align-items:center">Loading into <select id="loadCn"><option value="">ask each time</option>${cnList(o).map(c=>`<option ${o.cx.cur===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:''}${o.closed?'':'<button class="s p" data-a="loaditems">🚚 Load items</button><button class="s p ldscan" data-a="scanload">📷 Scan to load</button>'}${o.cx&&(o.cx.cur||o.cx.truck)&&!o.closed?`<span class="tag ok" title="Items ticked as loaded are recorded against this">Loading: ${esc([o.cx.cur,o.cx.truck&&'🚛 '+o.cx.truck].filter(Boolean).join(' · '))}</span>`:''}<div class="chips mini">${[['all','All',''],['ready','Pick','ok'],['short','Short','bad'],['done','Packed','ok'],['tl','To load','']].map(([k,t,c])=>`<button class="${c} ${packF===k?'on':''}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div>${searchBox('Search item in this order',packLQ)}</div>${zoneBar}</div>
+  <div class="row fn" style="gap:6px;margin-bottom:6px">${o.closed?`<button class="s p" data-a="reopen">Reopen order</button>`:`<button class="s p" data-g="1" data-a="scan">📷 Scan item</button><button class="s p" data-g="1" data-a="packAll">✔ Pack all</button><button class="s p" data-g="1" data-a="mkpo">🛒 Order shortage</button><button class="s p" data-g="2" data-a="boxpack">📦 Pack into boxes</button><button class="s p" data-g="2" data-a="scanload">📷 Scan to load</button><button class="s p" data-g="3" data-a="mkdo">🚚 Create DO</button><button class="s" data-g="4" data-a="close">Close order</button>`}<button class="s" data-g="3" data-a="print">🖨 Print</button><button class="s" data-g="1" data-a="zones">🗂 Set types</button><button class="s" data-g="2" data-a="labels">${(()=>{const bx=o.boxes||[];return'🏷 Box labels'+(bx.length?` (${bx.filter(x=>x.loaded).length}/${bx.length} loaded)`:'')})()}</button><button class="s" data-g="3" data-a="csv">Export CSV</button><button class="s" data-g="4" data-a="edit">Edit order</button><button class="s d" data-g="4" data-a="del">Delete order</button></div>
+  <div class="srow"><span class="ldprog ${n.tl?'':'full'}" title="Items loaded into the container">🚚 Loaded ${o.lines.length-n.tl}/${o.lines.length}</span>${o.closed?'':'<button class="s p ldscan" data-a="scanload">📷 Scan to load</button>'}<div class="chips mini">${[['all','All',''],['ready','Pick','ok'],['short','Short','bad'],['done','Packed','ok'],['tl','To load','']].map(([k,t,c])=>`<button class="${c} ${packF===k?'on':''}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div>${searchBox('Search item in this order',packLQ)}</div>${zoneBar}</div>
   <div class="card lst">${NOHIT}<table class="cards pk"><thead><tr><th>No</th><th>Item name</th><th>Location</th><th class="n">Order</th><th class="n">Stock</th><th class="n">Packed</th><th>PO number</th><th>Barcode</th><th>Status</th><th>Action</th><th>Weight</th><th>Picked / box</th></tr></thead><tbody>${rows}</tbody></table></div>`;
  }
  $('#main').innerHTML=h;
@@ -1237,9 +1118,6 @@ function vPack(){
   open:id=>{curOrder=id;keepL=new Set();packF='all';packZ='all';packLQ='';render()},
   zone:z=>{packZ=z;render()},
   boxpack:()=>boxPackDlg(o),
-  cntrs:()=>containersDlg(o),
-  sendph:()=>sendPhotosDlg(o),
-  loaditems:()=>loadItemsDlg(o),
   scanload:()=>scan(code=>{const r=boxFrom(code);r?openBox(r):toast('This is not a box label QR code')}),
   zones:()=>zoneDlg(o),
   bc:id=>{const l=o.lines.find(x=>x.id===id);scan(c=>{if(linkBarcode(keyFor(l),c))render()})},
@@ -1250,7 +1128,7 @@ function vPack(){
   ld:id=>{const l=o.lines.find(x=>x.id===id);if(!l)return;
    if(l.wts?.length>1)return wtsDlg(o,id);
    const lp=ldPlan(l);
-   if(lp&&!(l.qty>0&&loadedBoxQty(o,l)>=l.qty-1e-6))return ldDlg(o,l,lp);
+   if(lp&&!(l.qty>0&&loadedBoxQty(o,l)>=l.qty-1e-6||boxLoadedAll(o,l)))return ldDlg(o,l,lp);
    let on=false;
    if(l.ld){delete l.ld;delete l.ldBy;delete l.ldAt;delete l.ldt;delete l.ldc;delete l.ldl;delete l.ldPhoto}
    else if(lineLoaded(o,l)){return toast('This item was loaded by its box label. To undo, scan that box label and choose Undo.')}
@@ -1279,7 +1157,7 @@ function vPack(){
   csv:()=>{const P=plan();download(`packing-${o.po.replace(/\W+/g,'-')}.csv`,csv([['No','Type','Category','Particular','Ordered','Unit','Packed','Loaded','Available','Short','Lots picked (qty@expiry)'],...o.lines.map(l=>[l.no,zName(zoneOf(l)),l.cat,l.name,l.qty,l.unit,packedQty(l),lineLoaded(o,l)?'Yes':'No',P[l.id]?.avail??'',P[l.id]?.short??'',l.picks.map(a=>`${isMatched(l)?iname(pickKey(l,a))+' ':''}${a.qty}@${a.expiry||'-'}`).join('; ')])]))},
   edit:()=>{draft=JSON.parse(JSON.stringify(o));draft.editing=o.id;draft.warn=[];render()},
   del:async()=>{if(!await ask('Delete this order? Picked stock will be returned.'))return;logA('Deleted packing list '+(o.no||''));if(!o.closed)o.lines.forEach(l=>unpick(o,l));else if(!await ask('This order is closed. Delete the record only (stock is NOT returned)?'))return;DB.orders=DB.orders.filter(x=>x!==o);curOrder=null;save();render()}
- },{manual:'pack.edit',sample:'pack.edit',close:'pack.edit',reopen:'pack.edit',edit:'pack.edit',del:'pack.edit',pick:'pack.pick',undo:'pack.pick',link:'pack.pick',unmatch:'pack.pick',scan:'pack.pick',packAll:'pack.pick',mkpo:'po.create',mkdo:'do.edit',labels:'pack.pick',cntrs:'pack.pick',sendph:'pack.pick',loaditems:'pack.pick',scanload:'pack.pick',boxpack:'pack.pick',zones:'pack.pick',bc:'pack.pick',wts:'pack.pick'});
+ },{manual:'pack.edit',sample:'pack.edit',close:'pack.edit',reopen:'pack.edit',edit:'pack.edit',del:'pack.edit',pick:'pack.pick',undo:'pack.pick',link:'pack.pick',unmatch:'pack.pick',scan:'pack.pick',packAll:'pack.pick',mkpo:'po.create',mkdo:'do.edit',labels:'pack.pick',scanload:'pack.pick',boxpack:'pack.pick',zones:'pack.pick',bc:'pack.pick',wts:'pack.pick'});
  if(!o)return wireSearch(v=>packQ=v,()=>listSearch(packQ));
  /* a category heading shows only when one of its items does */
  wireSearch(v=>packLQ=v,()=>{let n=0,cat=null,any=false,zr=null,za=false;const closeC=()=>{if(cat)cat.hidden=!any},closeZ=()=>{if(zr)zr.hidden=!za};
@@ -1373,7 +1251,7 @@ function vDraft(){
    if(!d.editing&&d.po&&DB.orders.some(o=>o.po===d.po)&&!await ask(`Order ${d.po} already exists. Save a second copy?`))return;
    const old=DB.orders.find(o=>o.id===d.editing);
    if(old){const removed=old.lines.filter(l=>l.picks.length&&!lines.some(x=>x.id===l.id));if(removed.length)return await tell('Undo picks before removing those rows.')}
-   const o={id:d.editing||uid(),no:old?.no||nextPL(),created:old?.created||new Date().toISOString(),closed:old?.closed||false,...(old?.boxes&&{boxes:old.boxes}),...(old?.cx&&{cx:old.cx}),...(old?.sentPh&&{sentPh:old.sentPh})};
+   const o={id:d.editing||uid(),no:old?.no||nextPL(),created:old?.created||new Date().toISOString(),closed:old?.closed||false,...(old?.boxes&&{boxes:old.boxes})};
    ['po','location','vessel','boat','pob','dateOrder','deliver','port'].forEach(k=>o[k]=String(d[k]||'').trim());
    let auto=0;
    o.lines=lines.map(l=>{const prev=old?.lines.find(x=>x.id===l.id);const name=String(l.name).trim().toUpperCase(),unit=String(l.unit).trim().toUpperCase();
@@ -2326,9 +2204,15 @@ function wtsDlg(o,id){
   $$('#wl [data-k]').forEach(c=>c.onchange=()=>{k[+c.dataset.k]=c.checked;c.parentElement.classList.toggle('on',c.checked);tot()});
   $$('#wl [data-r]').forEach(bt=>bt.onclick=()=>{w.splice(+bt.dataset.r,1);k.splice(+bt.dataset.r,1);if(!w.length){w=[''];k=[false]}draw()});
   if(foc!=null)$$('#wl .wi')[foc]?.focus()};
- modal(`<h2>Carton weights: ${esc(l.no)}. ${esc(l.name)}</h2><p class="mut">Ordered ${fq(l.qty)} ${esc(l.unit)}. Type the weight (kg) of each carton, then press Enter for the next one. When a carton goes onto the vehicle, tick <b>Loaded</b>. The list and the total are printed on the delivery order.</p><p class="row"><button class="p" id="wOk">Save</button><button data-x>Cancel</button><b id="wt"></b></p><div id="wl"></div><p class="row"><button class="s" id="wAdd">➕ Add carton</button><button class="s" id="wFive">➕ Add 5</button>${canL?'<button class="s" id="wAll">✔ All loaded</button>':''}</p>`);
+ modal(`<h2>Carton weights: ${esc(l.no)}. ${esc(l.name)}</h2><p class="mut">Ordered ${fq(l.qty)} ${esc(l.unit)}. Type the weight (kg) of each carton, then press Enter for the next one. When a carton goes onto the vehicle, tick <b>Loaded</b>. The list and the total are printed on the delivery order.</p><p class="row"><button class="p" id="wOk">Save</button><button data-x>Cancel</button><b id="wt"></b></p><div id="wl"></div><p class="row"><button class="s" id="wAdd">➕ Add carton</button><button class="s" id="wFive">➕ Add 5</button>${canL?'<button class="s" id="wAll">✔ All loaded</button>':''}</p><p class="row">${o.closed?'':'<button class="s p" id="wStk">🏷 Make a sticker for each carton</button>'}</p><p class="mut" style="font-size:12px">One box is made for each carton with its weight. Print the stickers, paste them on the cartons, and scan each sticker when loading: it ticks Loaded here and asks for a photo of that carton.</p>`);
  $('#wAdd').onclick=()=>{w.push('');k.push(false);draw(w.length-1)};$('#wFive').onclick=()=>{const n=w.length;for(let i=0;i<5;i++){w.push('');k.push(false)}draw(n)};
  if($('#wAll'))$('#wAll').onclick=()=>{const all=w.every((x,i)=>!(+x>0)||k[i]);w.forEach((x,i)=>k[i]=+x>0&&!all);draw()};
+ if($('#wStk'))$('#wStk').onclick=async()=>{const ix=w.map((x,i)=>i).filter(i=>r3(w[i])>0),v=ix.map(i=>r3(w[i])),wl=ix.map(i=>!!k[i]);
+  if(!v.length)return await tell('Type the weight of at least one carton first.');
+  l.wts=v;if(wl.some(Boolean)||l.ld)l.wl=wl;else delete l.wl;
+  o.boxes=o.boxes||[];let made=0;
+  v.forEach((q,j)=>{if(o.boxes.some(b=>b.items.some(i=>i.lid===l.id&&i.wi===j)))return;o.boxes.push({id:uid(),n:nextBoxNo(o),items:[{lid:l.id,qty:q,wi:j}],zone:'freezer',loaded:!!wl[j],loadedBy:wl[j]?me():'',loadedAt:wl[j]?new Date().toISOString():''});made++});
+  save();closeModal();render();toast(made?made+' carton box(es) made':'Every carton already has its box');labelDlg(o)};
  $('#wOk').onclick=()=>{const ix=w.map((x,i)=>i).filter(i=>r3(w[i])>0),v=ix.map(i=>r3(w[i])),wl=ix.map(i=>!!k[i]);
   if(v.length){l.wts=v;if(wl.some(Boolean)||l.ld)l.wl=wl;else delete l.wl}else{delete l.wts;delete l.wl}
   let newly=false;if(v.length&&wl.every(Boolean)){if(!l.ld){l.ld=true;l.ldBy=me();l.ldAt=new Date().toISOString();newly=true}}
@@ -2562,12 +2446,13 @@ function labelQr(text){const Q=qrModules(text),n=Q.length,m=1;let d='';
  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(Q[r][c])d+=`M${c+m} ${r+m}h1v1h-1z`;
  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n+2*m} ${n+2*m}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}
 
+function syncWl(o,b){b.items.forEach(i=>{if(i.wi==null)return;const l=o.lines.find(x=>x.id===i.lid);if(!l?.wts?.length)return;l.wl=l.wl||l.wts.map(()=>!!l.ld);while(l.wl.length<l.wts.length)l.wl.push(false);l.wl[i.wi]=!!b.loaded})}
 function nextBoxNo(o){return Math.max(0,...(o.boxes||[]).map(x=>x.n),...(o.vb||[]).map(x=>x.n))+1}
 function labelDlg(o){
  const bx=o.boxes||[];
  modal(`<h2>🏷 Box labels</h2><p class="mut">${esc(o.no||'')} · ${esc(o.vessel||'')} · ${esc(o.po||'')}</p>
  <p class="row"><button class="p" id="bxPrint" ${bx.length?'':'disabled'}>🖨 Print ticked labels</button><button data-x>Close</button></p>
- <div id="bxl">${bx.map(b=>{const it=boxItems(o,b);return`<div class="rline ${b.loaded?'done':'wait'}"><div class="hd"><label><input type="checkbox" data-bp="${b.id}" checked> <b>Box ${b.n}</b>${b.zone?` <span class="tag z-${b.zone}">${zIcon(b.zone)} ${zName(b.zone)}</span>`:''}</label><span class="tag ${b.loaded?'ok':'warn'} end">${boxCn(o,b)?'🚛 '+esc(boxCn(o,b))+' · ':''}${b.loaded?'✔ Loaded '+esc(boxWhen(b))+(b.loadedBy?' · '+esc(b.loadedBy):''):'Not loaded'}</span></div>
+ <div id="bxl">${bx.map(b=>{const it=boxItems(o,b);return`<div class="rline ${b.loaded?'done':'wait'}"><div class="hd"><label><input type="checkbox" data-bp="${b.id}" checked> <b>Box ${b.n}</b>${b.zone?` <span class="tag z-${b.zone}">${zIcon(b.zone)} ${zName(b.zone)}</span>`:''}</label><span class="tag ${b.loaded?'ok':'warn'} end">${b.loaded?'✔ Loaded '+esc(boxWhen(b))+(b.loadedBy?' · '+esc(b.loadedBy):''):'Not loaded'}</span></div>
   <div class="mut">${it.length} item(s): ${it.map(x=>esc(boxQty(x.qty)+' '+x.unit+' '+x.name)).join(' · ')||'—'}</div>
   <div class="row" style="gap:6px;margin-top:6px"><button class="s" data-be="${b.id}">Edit items</button><button class="s" data-bl="${b.id}">${b.loaded?'Undo loaded':'Mark loaded'}</button><button class="s d" data-bd="${b.id}">${b.lp?'Cancel box':'Delete'}</button></div></div>`}).join('')||'<p>No boxes yet. Add a box and choose the items that go inside.</p>'}</div>
  <p class="row"><button class="s p" id="bxAdd">➕ Add box</button></p>
@@ -2577,7 +2462,7 @@ function labelDlg(o){
   $('#bxPrint').onclick=()=>{const ids=[...d.querySelectorAll('[data-bp]:checked')].map(x=>x.dataset.bp),sel=bx.filter(b=>ids.includes(b.id));
   if(!sel.length)return toast('Tick at least one box');printLabels(o,sel,+$('#bxPos').value)};
  d.querySelectorAll('[data-be]').forEach(b=>b.onclick=()=>boxEdit(o,b.dataset.be));
- d.querySelectorAll('[data-bl]').forEach(b=>b.onclick=async()=>{const x=o.boxes.find(y=>y.id===b.dataset.bl);if(!x.loaded)await cnPick(o,x);x.loaded=!x.loaded;x.loadedBy=x.loaded?me():'';x.loadedAt=x.loaded?new Date().toISOString():'';save();render();labelDlg(o)});
+ d.querySelectorAll('[data-bl]').forEach(b=>b.onclick=()=>{const x=o.boxes.find(y=>y.id===b.dataset.bl);x.loaded=!x.loaded;x.loadedBy=x.loaded?me():'';x.loadedAt=x.loaded?new Date().toISOString():'';syncWl(o,x);save();render();labelDlg(o)});
  d.querySelectorAll('[data-bd]').forEach(b=>b.onclick=async()=>{const x=o.boxes.find(y=>y.id===b.dataset.bd);if(!await ask(x.lp?`Box ${x.n} already has a printed label. It will be cancelled: its sticker will say “cancelled” when scanned, and the number ${x.n} is never used again. Cancel this box?`:`Delete Box ${x.n}? Its printed label will no longer work.`))return;if(x.lp){o.vb=o.vb||[];o.vb.push({id:x.id,n:x.n})}o.boxes=o.boxes.filter(y=>y!==x);save();render();labelDlg(o)});
 }
 function boxEdit(o,id){
@@ -2624,10 +2509,9 @@ async function openBox(r){
  tab='pack';curOrder=o.id;render();
  const it=boxItems(o,b),list=`<ul style="margin:6px 0;padding-left:20px;text-align:left">${it.map(x=>`<li>${esc(boxQty(x.qty)+' '+x.unit+' '+x.name)}</li>`).join('')}</ul>`,head=`${o.no||o.po} · ${o.vessel||''}\nBox ${b.n} of ${o.boxes.length}`;
  if(!can('pack.pick'))return tell(head+'\nYour account cannot tick boxes as loaded.');
- if(b.loaded){if(await ask(head+`\nAlready loaded ${boxWhen(b)}${b.loadedBy?' by '+b.loadedBy:''}. Undo this?`,'Keep loaded',list)){b.loaded=false;b.loadedBy='';b.loadedAt='';delete b.loadPhoto;save();render();toast('Box '+b.n+' set to not loaded')}return}
+ if(b.loaded){if(await ask(head+`\nAlready loaded ${boxWhen(b)}${b.loadedBy?' by '+b.loadedBy:''}. Undo this?`,'Keep loaded',list)){b.loaded=false;b.loadedBy='';b.loadedAt='';delete b.loadPhoto;syncWl(o,b);save();render();toast('Box '+b.n+' set to not loaded')}return}
  if(!await ask(head+'\nConfirm this box is loaded into the container?','Cancel',list))return;
- await cnPick(o,b);
- b.loaded=true;b.loadedBy=me();b.loadedAt=new Date().toISOString();save();render();evAsk(o.id,null,b.id);
+ b.loaded=true;b.loadedBy=me();b.loadedAt=new Date().toISOString();syncWl(o,b);save();render();evAsk(o.id,null,b.id);
  const left=o.boxes.filter(x=>!x.loaded).length;toast(left?`✔ Box ${b.n} loaded · ${left} box(es) left`:'✔ All boxes loaded');
 }
 addEventListener('hashchange',()=>{const r=boxFrom(location.hash);if(r&&session){history.replaceState(null,'',location.pathname+location.search);openBox(r)}});
@@ -2766,7 +2650,7 @@ const oldShas=new Set();
 function setSha(s){if(sha&&sha!==s)oldShas.add(sha);sha=s}
 function persist(){if(!store.set(CKEY,{sha,db:DB,pending,...(pending&&{base})})&&!warnedFull){warnedFull=true;tell('This device cannot keep a local copy (storage full or blocked). Stay online until it shows Saved.')}}
 function setState(t,bad){const e=$('#state');e.textContent=session?t:'';e.className=bad?'bad':''}
-function save(){if(!session)return false;try{cnStamp()}catch(e){}pending=true;persist();setState('⟳ Saving…');kick(0);return true}
+function save(){if(!session)return false;pending=true;persist();setState('⟳ Saving…');kick(0);return true}
 function kick(ms){clearTimeout(timer);timer=setTimeout(flush,ms)}
 /* true while replacing the data on screen would lose something the user is entering */
 function blocked(){return !!(draft||(document.activeElement?.matches?.('input[type=search],#sq'))||$('#ask').open||$('#dlg').open||$('#scanDlg').open||$$('.rl input, #dono').some(i=>i.type==='checkbox'?i.checked:i.value))}
@@ -3161,7 +3045,7 @@ const JK=[
 ['return supplier returns spoilage note','Lot ☰ Actions → “↩ Return to supplier” prints a return note. See all in “↩ Supplier returns”.'],
 ['pending approval purchase key in approve reject receipt','Account → Pending Approval: key in a purchase (or scan the receipt), then a person with approve permission uses “✔ Approve” or “✖ Reject”. “↩ Back to pending” undoes it.'],
 ['petty cash cash in cash out summary report','Account → Petty Cash: “✍ Key in cash in/out”, scan a receipt, and make a summary with “➕ New summary”. “📄 Report (PDF)” prints it.'],
-['do delivery order signed copy photo deliver delivered status','Open the DO and press “📷 Signed copy” to save a photo of the signed paper. Saving it marks the DO as delivered.'],
+['do delivery order signed copy photo deliver delivered status','Open the DO and press “📷 Signed copy” to save a photo of the signed paper. Then press “✔ Mark delivered”, enter the date and who received it (change “Received” only for items the customer did not accept in full) and Save. The signed copy photo alone does not mark the DO delivered.'],
 ['do edit change delivery order lines customer','Open the DO and press ✎ Edit to change customer, date or items. Print it with “🖨 Print DO”.'],
 ['photo view see tag packed loaded evidence open link','In the packing list, tap the “📷 Box N” tag or “📷 loaded” link to open that photo. Or ask me: “photos of packing list …”.'],
 ['sticker label print barcode qr scanning','Pack into boxes → “🖨 Print this box’s sticker”, or “🖨 Print ticked labels” to print several. Scanning the sticker later opens the box.'],
@@ -3301,7 +3185,7 @@ const JR=[
 [/\b(link|connect|attach)\b.*\b(do|delivery order)\b.*\b(packing list|order)\b|\bdo from packing list\b/,'☰ Menu → “DO from packing list”, choose the order. Only items marked loaded go on the DO, and the DO stays linked to the order so edits follow each other.'],
 [/\b(reopen|re-open|undo|back to)\b.*\b(do|delivery order|delivered)\b|\bdelivered\b.*\b(wrong|undo|back)\b/,'Open the DO and press “↩ Back to “to deliver””. It becomes open again so you can edit it.'],
 [/\b(mark|set)\b.*\bdelivered\b|\bhow.*\bdeliver(ed)?\b/,'Open the DO → “✔ Mark delivered” (or save the “📷 Signed copy” photo). The DO then shows as delivered.'],
-[/\b(edit|change|fix|correct|update)\b.*\b(po|purchase order)\b|\b(po|purchase order)\b.*\b(edit|change)\b/,'Open the PO and press ✎ Edit to change the supplier, need-by date or items. A PO that already has received goods cannot lose those lines.'],
+[/\b(edit|change|fix|correct|update)\b.*\b(po|purchase order)\b|\b(po|purchase order)\b.*\b(edit|change)\b/,'A purchase order cannot be edited after it is made. If nothing has been received, press “Cancel PO” and create a new PO with the right items. If part has arrived, press “Close balance” and make a new PO for what is still needed.'],
 [/\b(add|create|make|new)\b.*\bcustomer\b|\bcustomer\b.*\b(add|new|register)\b/,'Delivery Orders ☰ Menu → Customers → “➕ Add customer”: name, address, phone and the vessels they own. Then pick the customer when you make a DO.'],
 [/\b(use|switch|turn|go)\b.*\blite\b|\blite mode\b/,'On a phone, Home has “📱 Switch to Lite mode”: only Load items, Receive items, Pack into boxes, Stock balance and Scan. Use “🖥 Switch to full app” to go back.']
 ];
@@ -3310,7 +3194,7 @@ const JT=[
 [/\bpack(ing)? (all|everything)\b|\bdeduct all\b|\b(everything|all items?)\b.*\b(at once|in one (go|step))\b|\bpack\b.*\bat once\b|\bquick pack/,"In the packing list press “Pack all”. It deducts all available stock (earliest expiry first) for every line of the order in one step. Lines with not enough stock stay Short. If you pack by mistake, use “Undo pick” on the item."],
 [/\b(undo|untick|un-tick|remove|cancel|unmark|wrong|mistake)\b.*\b(loaded|load mark|ticked|load tick)\b|\bticked\b.*\bmistake|\bloaded by mistake/,"Tap the ticked item again (or the box’s “Undo loaded”) and confirm. The load photo is replaced when you mark it loaded again."],
 [/\b(reopen|re-open|undo|revert|unmark|back)\b.*\b(delivered|delivery status|to deliver)\b|\bdelivered by mistake|\bmarked delivered\b|\b(do|delivery order)\b.*\breopen\b|\breopen\b.*\b(do|delivery order)\b/,"Open the DO and press “↩ Back to “to deliver””. It becomes open again so you can edit it."],
-[/\b(signed|sign)\b.*\b(do|delivery|copy|paper|order)\b|\b(mark|set)\b.*\bdelivered\b|\bupload signed\b/,"Open the DO and press “📷 Signed copy” to save a photo of the signed paper. Saving it marks the DO as delivered."],
+[/\b(signed|sign)\b.*\b(do|delivery|copy|paper|order)\b|\b(mark|set)\b.*\bdelivered\b|\bupload signed\b/,"Open the DO and press “📷 Signed copy” to save a photo of the signed paper. Then press “✔ Mark delivered”, enter the date and who received it (change “Received” only for items the customer did not accept in full) and Save. The signed copy photo alone does not mark the DO delivered."],
 [/\b(remove|delete|take out|drop|cancel)\b.*\b(item|line|row)\b.*\b(do|delivery order|delivery)\b|\b(do|delivery order)\b.*\b(remove|delete|take out|drop)\b.*\b(item|line)\b/,"To remove an item from a DO: open the DO, press ✎ Edit and press ✕ at the end of that line, then “Save DO”. If the DO is linked to a packing list, the packing list is updated too."],
 [/\b(add|put|insert|include|another|more)\b.*\b(item|line)\b.*\b(do|delivery order|delivery)\b|\b(do|delivery order)\b.*\b(add|insert)\b.*\b(item|line)\b/,"To add an item to a DO: open the Delivery Order page, tap the DO, press ✎ Edit, then “➕ Add line”. Type the item name (pick it from the list), the quantity and unit, then “Save DO”. If the DO is linked to a packing list, the packing list is updated too, and the app checks stock."],
 [/\b(delete|remove|cancel|void|erase)\b.*\b(do|dos|delivery order|delivery orders?)\b/,"To delete a DO: open the Delivery Order page, tap the DO in the list to open it, then press the red “Delete” button at the top and confirm. Only people with DO edit permission see it. A deleted DO cannot be brought back, but the packing list and stock are not changed."],
@@ -3327,7 +3211,7 @@ const JT=[
 [/\b(scan|read|rotate|sideways)\b.*\breceipt\b|\breceipt\b.*\b(scan|read|rotate|sideways|camera|photo)\b/,"Account → Petty Cash or Pending Approval → “📷 Scan receipt”. The app reads the receipt; check the amount and items, then save. Use “↻ Rotate photo and read again” if it came in sideways."],
 [/\b(receive|receipt|goods in|confirm receipt)\b.*\b(po|pos|purchase order|purchase|supplier|from a supplier)\b|\b(po|purchase order)\b.*\b(receive|receipt|delivery arrived|arrived)\b/,"Open the PO and press “✔ Receive” on each line (or “= all” to fill the outstanding amount), enter expiry and batch, then “✔ Confirm receipt”. Stock is added as new lots."],
 [/\b(delete|remove|cancel|void|erase|close)\b.*\b(po|pos|purchase order|purchase orders)\b|\b(po|purchase order)\b.*\b(delete|remove|cancel|void|erase)\b/,"A purchase order cannot be deleted. On the PO page there are two red buttons instead: “Cancel PO” (when nothing has been received yet) and “Close balance” (when part of it has already arrived). Press the one shown, confirm, and the PO stays in the list as closed. Only users with the “Create and cancel PO” permission see them."],
-[/\b(edit|change|amend|modify|update|correct)\b.*\b(po|pos|purchase order|purchase orders)\b/,"Open the PO and press ✎ Edit to change the supplier, need-by date or items. A PO that already has received goods cannot lose those lines."],
+[/\b(edit|change|amend|modify|update|correct)\b.*\b(po|pos|purchase order|purchase orders)\b/,"A purchase order cannot be edited after it is made. If nothing has been received, press “Cancel PO” and create a new PO with the right items. If part has arrived, press “Close balance” and make a new PO for what is still needed."],
 [/\b(create|make|new|raise|prepare|buy)\b.*\b(po|purchase order|shortage|short items?)\b|\bpurchase order\b(?!.*\b(edit|change|cancel|delete|remove|close|receive)\b)/,"Purchase → “➕ New PO”, or from a short packing list press “🛒 Order shortage”. Tick the items to order, pick a supplier per item, then “Create PO”. Print it from the PO page."],
 [/\b(add|register|new|create|edit|change|where|list|find)\b.*\bsuppliers?\b(?!.*\b(return|returns|of)\b)/,"Purchase → ☰ Menu → Suppliers, then “➕ Add supplier” with name, contact, phone, email and address. Needs the “Add and edit suppliers” permission."],
 [/\b(add|register|new|create|edit|change|where|list|find)\b.*\b(customers?|clients?)\b/,"Delivery Orders ☰ Menu → Customers → “➕ Add customer”: name, address, phone and the vessels they own. Then pick the customer when you make a DO."],
