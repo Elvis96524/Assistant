@@ -1668,17 +1668,19 @@ function doLinesFrom(o){
 /* ---------- Customers (Delivery Order menu): who we deliver to, so a DO can be filled in from one pick ---------- */
 function customerDlg(id,after){
  if(!can('do.edit'))return toast('You cannot change customers');
- const c=DB.customers.find(x=>x.id===id)||{name:'',contact:'',phone:'',email:'',address:'',vessels:'',port:'',term:'',note:''};
+ const c=DB.customers.find(x=>x.id===id)||{name:'',code:'',contact:'',phone:'',email:'',address:'',vessels:'',port:'',term:'',note:''};
  const f=(k,n,ex='')=>`<div class="g"><label for="c_${k}">${n}</label><input id="c_${k}" value="${esc(c[k]||'')}" ${ex}></div>`;
  modal(`<h2>${id?'Edit':'New'} customer</h2>${ERRP}<div class="row"><button class="p" id="cuOk">Save</button><button data-x>Cancel</button>${id?'<button class="d end" id="cuDel">Delete</button>':''}</div>
  ${f('name','Customer / company name *','autocomplete="off"')}
+ ${f('code','Customer code (the customer account code in QNE N3, for example 700-A001)','autocomplete="off" style="text-transform:uppercase"')}
  <div class="row">${f('contact','Contact person')}${f('phone','Phone','inputmode="tel"')}${f('email','Email','inputmode="email"')}</div>
  <label for="c_address">Address</label><textarea id="c_address" rows="3">${esc(c.address||'')}</textarea>
  <label for="c_vessels">Vessels (one per line)</label><textarea id="c_vessels" rows="3" placeholder="MV KEYFIELD HELMS 1">${esc(c.vessels||'')}</textarea>
  <div class="row">${f('port','Usual port')}${f('term','Payment term (for example 30 DAYS)')}</div>
  <label for="c_note">Remarks</label><input id="c_note" value="${esc(c.note||'')}">`);
- $('#cuOk').onclick=()=>{const v={};['name','contact','phone','email','address','vessels','port','term','note'].forEach(k=>v[k]=$('#c_'+k).value.trim());
+ $('#cuOk').onclick=()=>{const v={};['name','code','contact','phone','email','address','vessels','port','term','note'].forEach(k=>v[k]=$('#c_'+k).value.trim());v.code=v.code.toUpperCase();
   if(!v.name)return formError('Customer name is required');
+  if(v.code&&DB.customers.some(x=>x.id!==id&&(x.code||'').toUpperCase()===v.code))return formError('Customer code '+v.code+' is already used by another customer');
   if(DB.customers.some(x=>x.id!==id&&x.name.toUpperCase()===v.name.toUpperCase()))return formError('A customer with this name already exists');
   if(id)Object.assign(c,v);else DB.customers.push({id:uid(),...v});save();closeModal();after&&after();toast('Saved')};
  if(id)$('#cuDel').onclick=async()=>{if(!await ask(`Delete customer ${c.name}? Delivery orders already made keep their own details.`))return;DB.customers=DB.customers.filter(x=>x.id!==id);save();closeModal();after&&after()};
@@ -1686,7 +1688,7 @@ function customerDlg(id,after){
 function vCustomers(){
  const list=[...DB.customers].sort((a,b)=>a.name.localeCompare(b.name));
  $('#main').innerHTML=`<div class="card top pkh"><div class="hd"><button class="s" data-a="back">← Delivery Orders</button><b class="vs">👥 Customers (${list.length})</b></div><div class="row fn"><button class="s p" data-a="add">➕ Add customer</button></div>${list.length?searchBox('Search name, vessel, phone or address',custQ):''}</div>
- <div class="card lst"><div class="gt" style="--c:minmax(260px,1.4fr) minmax(130px,1fr) 120px minmax(170px,1fr) minmax(170px,1.3fr) minmax(210px,1.5fr) 80px;--mw:1220px"><div class="gh"><span>Customer</span><span>Contact person</span><span>Phone</span><span>Email</span><span>Vessels</span><span>Address</span><span></span></div>${list.map(x=>`<button class="ol gr" data-a="edit" data-id="${x.id}" data-q="${qText([x.name,x.contact,x.phone,x.email,x.vessels,x.address,x.port])}"><span><b>${esc(x.name)}</b></span><span>${esc(x.contact||'')}</span><span>${esc(x.phone||'')}</span><span>${esc(x.email||'')}</span><span>${esc(String(x.vessels||'').split('\n').filter(Boolean).join(', '))}</span><span>${esc(String(x.address||'').replace(/\n/g,', '))}</span><span class="mut">✎ Edit</span></button>`).join('')}</div>${NOHIT}${list.length?'':'<p class="mut" style="padding:10px">No customers yet. Tap “Add customer” to register one.</p>'}</div>`;
+ <div class="card lst"><div class="gt" style="--c:minmax(260px,1.4fr) 90px minmax(130px,1fr) 120px minmax(170px,1fr) minmax(170px,1.3fr) minmax(210px,1.5fr) 80px;--mw:1310px"><div class="gh"><span>Customer</span><span>Code</span><span>Contact person</span><span>Phone</span><span>Email</span><span>Vessels</span><span>Address</span><span></span></div>${list.map(x=>`<button class="ol gr" data-a="edit" data-id="${x.id}" data-q="${qText([x.name,x.code,x.contact,x.phone,x.email,x.vessels,x.address,x.port])}"><span><b>${esc(x.name)}</b></span><span>${esc(x.code||'')}</span><span>${esc(x.contact||'')}</span><span>${esc(x.phone||'')}</span><span>${esc(x.email||'')}</span><span>${esc(String(x.vessels||'').split('\n').filter(Boolean).join(', '))}</span><span>${esc(String(x.address||'').replace(/\n/g,', '))}</span><span class="mut">✎ Edit</span></button>`).join('')}</div>${NOHIT}${list.length?'':'<p class="mut" style="padding:10px">No customers yet. Tap “Add customer” to register one.</p>'}</div>`;
  bind({back:()=>{doView='';render()},add:()=>customerDlg('',render),edit:id=>customerDlg(id,render)},{add:'do.edit',edit:'do.edit'});
  if(list.length)wireSearch(v=>custQ=v,()=>listSearch(custQ));
 }
@@ -1701,14 +1703,14 @@ function vDO(){
   return wireSearch(v=>doQ=v,()=>listSearch(doQ));
  }
  const info=[['Date',dmy(d.date)],['Customer',DB.customers.find(c=>c.id===d.custId)?.name],['Vessel / deliver to',d.vessel||d.deliverTo],['Location',[d.location,d.port].filter(Boolean).join(' · ')],['Packing list',d.plNo],['Order no / client PO',d.po],['Vehicle no',d.vehicle],['Driver',d.driver],['Remarks',d.remarks]].filter(x=>x[1]);
- $('#main').innerHTML=`<div class="top"><div class="card pkh"><div class="row fn" style="gap:6px;margin-bottom:6px"><button class="s p" data-a="print">🖨 Print DO</button><button class="s" data-a="photo">📷 Signed copy${d.photo?' ✔':''}</button><button class="s p" data-a="${d.status==='delivered'?'undeliver':'deliver'}">${d.status==='delivered'?'↩ Back to “to deliver”':'✔ Mark delivered'}</button><button class="s" data-a="edit">✎ Edit</button><button class="s" data-a="exp">Export CSV</button><button class="s d" data-a="del">Delete</button></div>
+ $('#main').innerHTML=`<div class="top"><div class="card pkh"><div class="row fn" style="gap:6px;margin-bottom:6px"><button class="s p" data-a="print">🖨 Print DO</button><button class="s" data-a="photo">📷 Signed copy${d.photo?' ✔':''}</button><button class="s p" data-a="${d.status==='delivered'?'undeliver':'deliver'}">${d.status==='delivered'?'↩ Back to “to deliver”':'✔ Mark delivered'}</button><button class="s" data-a="edit">✎ Edit</button><button class="s" data-a="exp">Export CSV</button><button class="s" data-a="expI" title="Sales invoice layout for QNE N3: one row per item">📤 Invoice CSV</button><button class="s d" data-a="del">Delete</button></div>
  <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button class="s" data-a="back">← All DO</button><b>${esc(d.no)}</b> ${d.status==='delivered'?`<span class="tag ok">✔ Delivered ${dmy(d.recvDate)}${d.recvBy?' · received by '+esc(d.recvBy):''}${d.lines.some(l=>l.ord)?' · '+d.lines.filter(l=>l.ord).length+' short':''}</span>`:'<span class="tag warn">To deliver</span>'}</div>
  <div class="doinfo">${info.map(([k,v])=>`<span><small>${k}</small><b>${esc(v)}</b></span>`).join('')}</div></div></div>
  <div class="card lst"><div class="gt" style="--c:50px 80px minmax(300px,2fr) 170px 90px 70px 150px;--mw:980px"><div class="gh"><span>No</span><span>Item code</span><span>Item name</span><span>Packaging</span><span class="n">Qty</span><span>Unit</span><span>Expiry</span></div>${d.lines.map((l,i)=>`<div class="gr"><span class="c-no"><b>${i+1}</b></span><span>${esc(codeOfName(l.name)||codeOfName(l.orig))}</span><span class="c-nm" style="white-space:normal;overflow:visible" title="${esc(l.name)}"><b>${esc(dispName(l))}</b>${l.orig?` <i class="mut">(replaces ${esc(l.orig)})</i>`:''}</span><span>${esc(doQty(l).pack)}</span><span class="n">${fq(doQty(l).qty)}</span><span>${esc(doQty(l).unit)}</span><span>${esc(l.expiry||'')}</span></div>`).join('')}</div></div>`;
- bind({back:()=>{curDO=null;render()},print:()=>printDO(d),edit:()=>doDlg(d.id),exp:()=>download(`${d.no.replace(/\//g,'-')}.csv`,csv([['DO no',d.no],['Date',dmy(d.date)],['Vessel',d.vessel||d.deliverTo||''],['Packing list',d.plNo||''],['Order no',d.po||''],['Location',d.location||''],['Vehicle',d.vehicle||''],['Driver',d.driver||''],[],['No','Item code','IMPA','Item name','Packaging','Qty','Unit','Expiry'],...d.lines.map((l,i)=>{const q=doQty(l);return[i+1,codeOfName(l.name)||codeOfName(l.orig),impaOf(l.name)||impaOf(l.orig),l.name+(l.orig?` (replaces ${l.orig})`:''),q.pack,q.qty,q.unit,l.expiry||'']})])),
+ bind({back:()=>{curDO=null;render()},expI:()=>doInvoiceCsv(d),print:()=>printDO(d),edit:()=>doDlg(d.id),exp:()=>download(`${d.no.replace(/\//g,'-')}.csv`,csv([['DO no',d.no],['Date',dmy(d.date)],['Vessel',d.vessel||d.deliverTo||''],['Packing list',d.plNo||''],['Order no',d.po||''],['Location',d.location||''],['Vehicle',d.vehicle||''],['Driver',d.driver||''],[],['No','Item code','IMPA','Item name','Packaging','Qty','Unit','Expiry'],...d.lines.map((l,i)=>{const q=doQty(l);return[i+1,codeOfName(l.name)||codeOfName(l.orig),impaOf(l.name)||impaOf(l.orig),l.name+(l.orig?` (replaces ${l.orig})`:''),q.pack,q.qty,q.unit,l.expiry||'']})])),
   photo:()=>doPhoto(d),deliver:()=>doDeliverDlg(d),undeliver:()=>{logA('Reopened '+d.no);d.lines.forEach(l=>{if(l.sa==='redo'){l.qty=l.ord;delete l.ord;delete l.sa}});d.status='open';delete d.recvBy;delete d.recvDate;save();render()},
   del:async()=>{if(!await ask(`Delete ${d.no}?`))return;logA('Deleted DO '+d.no);DB.dos=DB.dos.filter(x=>x.id!==d.id);curDO=null;save();render()}},
-  {print:'do.view',exp:'do.view',back:'do.view',photo:'do.edit',deliver:'do.edit',undeliver:'do.edit',edit:'do.edit',del:'do.edit'});
+  {print:'do.view',exp:'do.view',expI:'do.view',back:'do.view',photo:'do.edit',deliver:'do.edit',undeliver:'do.edit',edit:'do.edit',del:'do.edit'});
 }
 function doPickPL(){
  const L=[...DB.orders].sort((a,b)=>(a.closed?1:0)-(b.closed?1:0)||String(b.no).localeCompare(String(a.no)));
@@ -1802,6 +1804,16 @@ function unpickPart(o,l,t){
   let lot=DB.lots.find(x=>x.id===p.lotId);if(!lot){lot=addLot(pickKey(l,p),0,p.expiry,'Returned');lot.id=p.lotId}
   lot.qty=r3(lot.qty+ret);move('RETURN',lot.k,ret,lot,o.po);p.qty=r3(p.qty-ret);t=r3(t-tot*f);if(p.qty<=0.0005)l.picks.splice(i,1)}
 }
+/* Invoice export laid out like the QNE N3 Sales Invoice page: customer, billing address, date, term, Our DO #, Ref No., then one row per stock line. Header values repeat on every row. Unit price is added later in a separate Excel file. */
+function doInvoiceCsv(d){
+ const cu=DB.customers.find(c=>c.id===d.custId),sl=v=>v?v.split('-').reverse().join('/'):'',done=d.status==='delivered',dd=sl(done&&d.recvDate?d.recvDate:d.date),n=d.lines.length;
+ const rows=[['Customer (N3 code)','Customer name','Billing address','Phone','Attention','Term','Date','Our DO #','Ref No. (customer PO)','Description (vessel)','Line #','Stock (item code)','Item description','Customer description','Qty','UOM','Delivered qty','Accepted qty'],
+ ...d.lines.map((l,i)=>{const dq=l.ord!=null?l.ord:l.qty,a=doQty({...l,qty:dq}),acc=done?doQty({...l,qty:l.qty}).qty:'',u=String(a.unit||'').toUpperCase(),it=itemByName(l.orig)||itemByName(l.name);
+  return[cu?.code||'',cu?.name||d.deliverTo||'',String(cu?.address||'').replace(/,?\s*\n\s*/g,', '),cu?.phone||'',cu?.contact||'',cu?.term||'',dd,d.no,d.po||'',d.vessel||d.deliverTo||'',i+1,it?.code||'',l.name,l.orig||l.name,done?acc:a.qty,u?u+'(S)':'',a.qty,acc]})];
+ download(`${String(d.no).replace(/\//g,'-')}-invoice.csv`,csv(rows));
+ logA('Exported invoice CSV for '+d.no);
+ const miss=d.lines.filter(l=>{const it=itemByName(l.orig)||itemByName(l.name);return !it?.code}).length;
+ toast(!cu?'Exported. No customer is linked to this DO: customer fields are blank':!cu.code?'Exported. Customer code is blank: add it in Customers':!done?'Exported. Not marked delivered yet, so Qty = delivered qty and Accepted qty is blank':miss?`Exported ${n} lines. ${miss} without an item code (Stock column blank)`:`Invoice CSV saved (${n} lines)`)}
 function doDeliverDlg(d){
  const L=d.lines.map((l,i)=>({l,i})).filter(x=>(+x.l.qty||0)>0);
  modal(`<h2>Mark ${esc(d.no)} delivered</h2><label for="rdate">Date delivered</label><input type="date" id="rdate" value="${today()}"><label for="rby">Received by (name)</label><input id="rby" autocomplete="off">
@@ -3148,6 +3160,7 @@ const JK=[
 ['return supplier returns spoilage note','Lot ☰ Actions → “↩ Return to supplier” prints a return note. See all in “↩ Supplier returns”.'],
 ['pending approval purchase key in approve reject receipt','Account → Pending Approval: key in a purchase (or scan the receipt), then a person with approve permission uses “✔ Approve” or “✖ Reject”. “↩ Back to pending” undoes it.'],
 ['petty cash cash in cash out summary report','Account → Petty Cash: “✍ Key in cash in/out”, scan a receipt, and make a summary with “➕ New summary”. “📄 Report (PDF)” prints it.'],
+['invoice csv export excel do customer code accepted quantity delivered quantity uom','Open the DO and press “📤 Invoice CSV”. It follows the QNE N3 Sales Invoice page: customer code and name, billing address, phone, attention, term, date, Our DO #, Ref No. (customer PO), then one row per item with Stock code, description, Qty, UOM, Delivered qty and Accepted qty. Set the Customer code once in Delivery Orders → 👥 Customers → edit, and give each item its QNE N3 stock code as the item Code (Stock → the item → Code). Qty is the accepted quantity after “✔ Mark delivered”.'],
 ['do delivery order signed copy photo deliver delivered status','Open the DO and press “📷 Signed copy” to save a photo of the signed paper. Then press “✔ Mark delivered”, enter the date and who received it (change “Received” only for items the customer did not accept in full) and Save. The signed copy photo alone does not mark the DO delivered.'],
 ['do edit change delivery order lines customer','Open the DO and press ✎ Edit to change customer, date or items. Print it with “🖨 Print DO”.'],
 ['photo view see tag packed loaded evidence open link','In the packing list, tap the “📷 Box N” tag or “📷 loaded” link to open that photo. Or ask me: “photos of packing list …”.'],
