@@ -326,11 +326,43 @@ button.ol b{font-size:14px}
 #print .tx{font:2.8mm/3mm Arial,sans-serif;overflow:hidden;max-height:6.6mm;min-width:0}
 #print .tx.t2{font:2.4mm/2.6mm Arial,sans-serif;max-height:6.2mm}
 #print .tx.t3{font:2.1mm/2.3mm Arial,sans-serif;max-height:6.8mm}
-#print .ft{display:flex;gap:1.2mm;height:21mm;flex:none;border-top:.4mm solid #1d3fbf;padding-top:.8mm}
+#print .ft{display:flex;gap:1.2mm;height:27mm;flex:none;border-top:.4mm solid #1d3fbf;padding-top:.8mm}
 #print .fl{flex:1;font:2.5mm/4.2mm Arial,sans-serif;min-width:0}
+#print .fl .bn{font-weight:700;font-size:3.2mm}
 #print .fl span{display:block;border-bottom:.2mm solid #666;white-space:nowrap;overflow:hidden}
-#print .qr{width:19mm;flex:none;text-align:center;font:2mm/2.2mm Arial,sans-serif}
-#print .qr svg{width:16.5mm;height:16.5mm;display:block;margin:0 auto}
+#print .qr{border:0;border-radius:0;margin:0;display:block;width:25mm;flex:none;text-align:center;font:2mm/2.2mm Arial,sans-serif}
+#print .qr svg{width:23.5mm;height:23.5mm;display:block;margin:0 auto}
+/* sticker on an A4 / Letter sheet (page wider than 190 mm): the previous 4-per-sheet layout */
+@media print and (min-width:190mm){
+#print.lblAuto{display:grid!important;grid-template-columns:105mm 105mm;grid-auto-rows:148.2mm;width:210mm}
+#print.lblAuto .sh{width:105mm;height:148.2mm;break-after:auto}
+#print.lblAuto .sh:nth-child(4n){break-after:page}
+#print.lblAuto .sh:last-child{break-after:auto}
+#print.lblAuto .lb{padding:3mm}
+#print.lblAuto .fr{padding:3.2mm;background:repeating-linear-gradient(135deg,#1d3fbf 0 1.6mm,#fff 1.6mm 3.2mm)}
+#print.lblAuto .in{border-width:.4mm;padding:1.5mm 2mm}
+#print.lblAuto .hh{gap:1.5mm;height:19mm}
+#print.lblAuto .logo{width:17mm;border-width:.5mm;font-size:7mm}
+#print.lblAuto .bar{font-size:5mm;line-height:7mm;height:7mm}
+#print.lblAuto .cg{gap:1mm;margin-top:1.2mm}
+#print.lblAuto .cg b{font-size:3.4mm}
+#print.lblAuto .cg div{border-width:.3mm;padding:.4mm 1mm;font:700 3.3mm/3.6mm Arial,sans-serif}
+#print.lblAuto .cg small{font:400 2.6mm/3mm Arial,sans-serif}
+#print.lblAuto .rw{margin-top:1mm}
+#print.lblAuto .r{gap:2mm;padding-bottom:.6mm}
+#print.lblAuto .cb{width:5.5mm;height:5.5mm;margin-bottom:.3mm;font-size:3mm}
+#print.lblAuto .cb.n3{font-size:2.3mm}
+#print.lblAuto .tx{font:3.1mm/3.3mm Arial,sans-serif;max-height:6.8mm}
+#print.lblAuto .tx.t2{font:2.7mm/2.9mm Arial,sans-serif;max-height:5.9mm}
+#print.lblAuto .tx.t3{font:2.4mm/2.65mm Arial,sans-serif;max-height:8mm}
+#print.lblAuto .ft{gap:2mm;height:33mm;padding-top:1mm}
+#print.lblAuto .fl{font:3mm/5.2mm Arial,sans-serif}
+#print.lblAuto .qr{width:30mm;margin:0;font:2.4mm/2.6mm Arial,sans-serif}
+#print.lblAuto .qr svg{width:29mm;height:29mm}
+#print.lblAuto .fl .bn{font-size:4mm}
+}
+@media print{#print .sh.ph{display:none}}
+@media print and (min-width:190mm){#print.lblAuto .sh.ph{display:block}}
 @media print{
  @page{size:A4;margin:0}
  body{background:#fff;font-size:12px;height:auto;overflow:visible;display:block}header,nav,main,#toast,dialog{display:none!important}#print{display:block}
@@ -928,7 +960,7 @@ function boxPackDlg(o0,lite){
   $$('#dlg [data-zp]').forEach(x=>x.onclick=()=>{S.zone=x.dataset.zp;S.bid='';boxPackDlg(O(),lite)});return}
  modal(`<h2>📦 Pack into boxes</h2><p class="mut">${esc(o0.no||'')} · ${esc(o0.vessel||'')}</p>${S.zone?`<p class="row"><b>${zIcon(S.zone)} ${zName(S.zone)}</b><button class="s" id="bpZone">Change department</button></p>`:''}
  <p class="row"><button data-x>Close</button><button class="p" id="bpPrint">🖨 Print this box's sticker</button></p>
- <label for="bpBox">Box</label><select id="bpBox"></select>
+ <label for="bpBox">Box</label><select id="bpBox"></select>${lblSizeHtml()}
  <div class="row bpadv"><div class="g"><label for="bpCode">Scan or type the barcode, then Enter</label><input id="bpCode" autocomplete="off" inputmode="numeric" placeholder="Barcode"></div><div class="g" style="max-width:8em"><label for="bpQty">Qty per scan</label><input id="bpQty" type="number" step="any" min="0" value="1"></div></div>
  <p class="row"><button class="s p" id="bpCam">📷 Scan with camera</button><label><input type="checkbox" id="bpCont" checked style="width:20px;height:20px"> Keep the camera open for the next item</label></p>
  <div id="bpMsg" role="status" class="rline" hidden></div>
@@ -979,7 +1011,7 @@ function boxPackDlg(o0,lite){
  $('#bpCode').onkeydown=async e=>{if(e.key!=='Enter')return;e.preventDefault();const c=e.target.value.trim();e.target.value='';if(c){await handle(c);paint()}e.target.focus()};
  const cam=()=>scan(async c=>{await handle(c);paint();if($('#bpCont')?.checked&&$('#dlg').open)setTimeout(cam,450)});
  $('#bpCam').onclick=cam;
- $('#bpPrint').onclick=()=>{const b=curBox();if(!b||!b.items.length)return toast('Put at least one item in the box first');printLabels(O(),[b])};
+ lblSizeWire();$('#bpPrint').onclick=()=>{const b=curBox();if(!b||!b.items.length)return toast('Put at least one item in the box first');printLabels(O(),[b])};
  if(lite){$('#dlg').classList.add('bplite');$('#bpCam').classList.add('bplg')}else $('#dlg').classList.remove('bplite');
  $('#phFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f&&curBox())try{await phTake(oid,S.bid,f);paint()}catch(x){toast('Photo failed: '+x.message)}};
  if(!lite)$('#bpPrint').insertAdjacentHTML('afterend',' <button class="s" id="phArc">🖼 Photo archive</button>'),$('#phArc').onclick=photoArchiveDlg;
@@ -2067,7 +2099,7 @@ function traceData(lot){
 function traceHtml(lot){
  const t=traceData(lot),sup=supOfRef(lot.ref),u=iunit(lot.k),
   packed=r3(t.rows.reduce((s,r)=>s+r.qty,0)),out=r3(t.mv.filter(m=>!m.old).reduce((s,m)=>s-m.qty,0));
- const info=[['Item',`${DB.items[lot.k]?.code||''} ${iname(lot.k)} (${u})`],['Batch',lot.batch||'–'],['Received',dmy(lot.received)],['Reference / PO',lot.ref||'–'],['Supplier',sup||'–'],['Expiry',dmy(lot.expiry)||'none'],['Quantity received',lot.q0!=null?fq(lot.q0)+' '+u:'not recorded (older lot)'],['Left in stock now',fq(lot.qty)+' '+u],['Location',lotLoc(lot)||'–']];
+ const info=[['Item',`${DB.items[lot.k]?.code||''} ${iname(lot.k)} (${u})`],['Batch',lot.batch||'–'],['Received',dmy(lot.received)],['Reference / PO',lot.ref||'–'],['Supplier',sup||'–'],['Expiry',dmy(lot.expiry)||'none'],...(lot.wts?.length?[['Carton weights',lot.wts.length+' ctn, '+lot.wts.map(x=>(+x).toFixed(2)).join(', ')+' = '+fq(r3(lot.wts.reduce((t,x)=>t+(+x),0)))+' kg']]:[]),['Quantity received',lot.q0!=null?fq(lot.q0)+' '+u:'not recorded (older lot)'],['Left in stock now',fq(lot.qty)+' '+u],['Location',lotLoc(lot)||'–']];
  return`<table>${info.map(([a,b])=>`<tr><th style="text-align:left;width:38%">${a}</th><td>${esc(b)}</td></tr>`).join('')}</table>
  <h3 style="margin:10px 0 4px">Packed for delivery (${fq(packed)} ${esc(u)})</h3>
  ${t.rows.length?`<table><tr><th>Packing list</th><th>Vessel / customer</th><th>Order no</th><th class="n">Qty</th><th>Delivery order</th></tr>${t.rows.map(r=>`<tr><td>${esc(r.o.no||'')}${r.o.deliver?'<br>deliver '+dmy(r.o.deliver):''}</td><td>${esc(r.o.vessel||'')}</td><td>${esc(r.o.po||'')}</td><td class="n">${fq(r.qty)} ${esc(u)}<br><small>${esc(r.l.no)}. ${esc(r.l.name)}</small></td><td>${r.dos.length?r.dos.map(d=>`<b>${esc(d.no)}</b> · ${dmy(d.date)} · ${esc(d.vessel||d.deliverTo||'')}<br>${d.status==='delivered'?`✔ delivered ${dmy(d.recvDate)}${d.recvBy?' · received by '+esc(d.recvBy):''}`:'not delivered yet'}`).join('<hr style="margin:3px 0">'):'<i>not on a DO yet</i>'}</td></tr>`).join('')}</table>`:'<p class="mut">Not packed on any packing list.</p>'}
@@ -2159,7 +2191,7 @@ function stockList(){
   stockF==='low'?stockSigns(k,lots).low:stockF==='near'?stockSigns(k,lots).near:stockF==='zero'?!lots.length:stockF==='exp'?lots.some(l=>l.expiry&&days(l.expiry)<0):stockF.startsWith('soon')?lots.some(l=>l.expiry&&days(l.expiry)>=0&&days(l.expiry)<=+stockF.slice(4)):lots.length||q);
  $('#slist').innerHTML=(list.length?'<div class="gt" style="--c:80px minmax(220px,1fr) 100px 190px 150px 110px 140px 160px;--mw:1190px"><div class="gh sh"><span>Code</span><span>Item name</span><span>Location</span><span class="n">Total</span><span>Barcode</span><span>IMPA</span><span>Expired</span><span>Next expiry</span></div>':'')+list.map(({k,lots})=>{const tot=lots.reduce((s,l)=>s+l.qty,0),ex=lots.filter(l=>l.expiry&&l.expiry<today()).reduce((s,l)=>s+l.qty,0),next=lots.find(l=>l.expiry&&l.expiry>=today());
   return`<details data-k="${esc(k)}" ${open.has(k)||list.length===1?'open':''}><summary><span>${esc(DB.items[k].code||'')}</span><span><b>${esc(iname(k))}</b>${(()=>{const g=stockSigns(k,lots);return(g.low?` <span class="tag bad" title="Usable ${fq(g.use)} is at or below the minimum ${fq(DB.items[k].min)}">🔻 Low</span>`:'')+(g.near?` <span class="tag warn" title="Expires ${dmy(g.nx.expiry)}">⏳ Near expiry</span>`:'')})()}</span><span>${esc(DB.items[k].loc||'–')}</span><span class="n"><b>${esc(fmtQ(k,tot))}</b></span><span>${DB.items[k].barcodes.length?'▮ '+esc(DB.items[k].barcodes[0])+(DB.items[k].barcodes.length>1?' +'+(DB.items[k].barcodes.length-1):''):'–'}</span><span>${esc(impaOf(iname(k))||'–')}</span><span>${ex?`<span class="tag bad">${fq(ex)} expired</span>`:'–'}</span><span>${next?expTag(next.expiry):'–'}</span></summary>
-  <div class="gt in" style="--c:60px 170px 150px 110px minmax(140px,1fr) minmax(170px,1fr) 160px;--mw:960px"><div class="gh"><span>Take order</span><span>Expiry</span><span class="n">Qty</span><span>Received</span><span>Reference / batch</span><span>Held</span><span>Action</span></div>${lots.map((l,i)=>`<div class="gr lot2"><span>${i+1}</span><span>${expTag(l.expiry)}</span><span class="n">${esc(fmtQ(l.k,l.qty))}</span><span>${dmy(l.received)}</span><span>${esc(l.ref||'')}${l.batch?' · batch '+esc(l.batch):''}${l.loc?' · 📍 '+esc(l.loc):''}</span><span>${H.get(l.id)?`<span class="tag warn">🔒 ${fq(H.get(l.id).qty)} held for ${Object.keys(H.get(l.id).by).map(esc).join(', ')}</span>`:'–'}</span><span class="acts"><button class="s" data-m="1">☰ Actions</button><span class="ahid" hidden><button class="s" data-s="adj" data-id="${l.id}">Edit qty / expiry</button><button class="s" data-s="trace" data-id="${l.id}">🔎 Trace</button><button class="s" data-s="lloc" data-id="${l.id}">📍 Lot location</button><button class="s d" data-s="ret" data-id="${l.id}">↩ Return to supplier</button><button class="s d" data-s="off" data-id="${l.id}">Write off</button></span></span></div>`).join('')||'<div class="gr lot2"><span style="grid-column:1/-1">No stock</span></div>'}</div>
+  <div class="gt in" style="--c:60px 170px 150px 110px minmax(140px,1fr) minmax(170px,1fr) 160px;--mw:960px"><div class="gh"><span>Take order</span><span>Expiry</span><span class="n">Qty</span><span>Received</span><span>Reference / batch</span><span>Held</span><span>Action</span></div>${lots.map((l,i)=>`<div class="gr lot2"><span>${i+1}</span><span>${expTag(l.expiry)}</span><span class="n">${esc(fmtQ(l.k,l.qty))}</span><span>${dmy(l.received)}</span><span>${esc(l.ref||'')}${l.batch?' · batch '+esc(l.batch):''}${l.loc?' · 📍 '+esc(l.loc):''}${l.wts?.length?`<br><small class="mut">⚖ ${l.wts.length} ctn · ${fq(r3(l.wts.reduce((t,x)=>t+(+x),0)))} kg: ${l.wts.map(x=>(+x).toFixed(2)).join(', ')}</small>`:''}</span><span>${H.get(l.id)?`<span class="tag warn">🔒 ${fq(H.get(l.id).qty)} held for ${Object.keys(H.get(l.id).by).map(esc).join(', ')}</span>`:'–'}</span><span class="acts"><button class="s" data-m="1">☰ Actions</button><span class="ahid" hidden><button class="s" data-s="adj" data-id="${l.id}">Edit qty / expiry</button><button class="s" data-s="trace" data-id="${l.id}">🔎 Trace</button><button class="s" data-s="lloc" data-id="${l.id}">📍 Lot location</button><button class="s d" data-s="ret" data-id="${l.id}">↩ Return to supplier</button><button class="s d" data-s="off" data-id="${l.id}">Write off</button></span></span></div>`).join('')||'<div class="gr lot2"><span style="grid-column:1/-1">No stock</span></div>'}</div>
   <p class="row">${lots.length?'':'<button class="s p" data-m="1">☰ Item actions</button>'}<span class="ahid" hidden><button class="s" data-s="issue" data-id="${esc(k)}">Issue (FEFO)</button><button class="s" data-s="add" data-id="${esc(k)}">Add stock</button><button class="s" data-s="bc" data-id="${esc(k)}">Add barcode</button><button class="s" data-s="min" data-id="${esc(k)}">🔻 Min stock${DB.items[k].min?': '+fq(DB.items[k].min):''}</button><button class="s" data-s="loc" data-id="${esc(k)}">📍 Location${DB.items[k].loc?': '+esc(DB.items[k].loc):''}</button><button class="s" data-s="code" data-id="${esc(k)}">Code: ${esc(DB.items[k].code||'–')}</button><button class="s" data-s="impa" data-id="${esc(k)}">IMPA${DB.items[k].impa?': '+esc(DB.items[k].impa):''}</button><button class="s" data-s="uom" data-id="${esc(k)}">⚖ Units${DB.items[k].packs?.length?' ('+DB.items[k].packs.map(q=>'1 '+esc(q.unit)+' = '+q.per+' '+esc(DB.items[k].unit)).join(', ')+')':''}</button></span><span>${DB.items[k].barcodes.map(b=>`${esc(b)} <button class="s" data-s="unbc" data-id="${esc(k)}" data-b="${esc(b)}">✕</button>`).join(' ')}</span></p></details>`}).join('')+(list.length?'</div>':'<p>No stock to show</p>');
  if(!can('stock.edit'))$$('#slist [data-s]').forEach(b=>b.remove());
  $$('#slist [data-m]').forEach(m=>m.onclick=()=>{const own=[...m.nextElementSibling.querySelectorAll('[data-s]')],det=m.closest('details'),itm=m.closest('.acts')?[...det.querySelectorAll(':scope > p.row .ahid [data-s]')]:[],B=own.concat(itm),mk=(b,i)=>`<button class="s ${b.classList.contains('d')?'d':''}" data-go="${i}">${b.innerHTML}</button>`;
@@ -2442,7 +2474,7 @@ const boxWhen=b=>b.loadedAt?new Date(b.loadedAt).toLocaleString('en-GB',{day:'2-
 const boxLink=(o,b)=>location.origin+location.pathname+'#box='+o.id+'.'+b.id;
 const boxFrom=t=>{const m=String(t||'').match(/box=([\w-]+)\.([\w-]+)/);return m?{o:m[1],b:m[2]}:null};
 let pendingBox=boxFrom(location.hash);
-function labelQr(text){const Q=qrModules(text),n=Q.length,m=1;let d='';
+function labelQr(text){const Q=qrModules(text),n=Q.length,m=4;let d='';
  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(Q[r][c])d+=`M${c+m} ${r+m}h1v1h-1z`;
  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n+2*m} ${n+2*m}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}
 
@@ -2455,7 +2487,7 @@ function labelDlg(o){
  <div id="bxl">${bx.map(b=>{const it=boxItems(o,b);return`<div class="rline ${b.loaded?'done':'wait'}"><div class="hd"><label><input type="checkbox" data-bp="${b.id}" checked> <b>Box ${b.n}</b>${b.zone?` <span class="tag z-${b.zone}">${zIcon(b.zone)} ${zName(b.zone)}</span>`:''}</label><span class="tag ${b.loaded?'ok':'warn'} end">${b.loaded?'✔ Loaded '+esc(boxWhen(b))+(b.loadedBy?' · '+esc(b.loadedBy):''):'Not loaded'}</span></div>
   <div class="mut">${it.length} item(s): ${it.map(x=>esc(boxQty(x.qty)+' '+x.unit+' '+x.name)).join(' · ')||'—'}</div>
   <div class="row" style="gap:6px;margin-top:6px"><button class="s" data-be="${b.id}">Edit items</button><button class="s" data-bl="${b.id}">${b.loaded?'Undo loaded':'Mark loaded'}</button><button class="s d" data-bd="${b.id}">${b.lp?'Cancel box':'Delete'}</button></div></div>`}).join('')||'<p>No boxes yet. Add a box and choose the items that go inside.</p>'}</div>
- <p class="row"><button class="s p" id="bxAdd">➕ Add box</button></p>`);
+ <p class="row"><button class="s p" id="bxAdd">➕ Add box</button></p>${lblSizeHtml()}`);lblSizeWire();
  const d=$('#dlg');
  $('#bxAdd').onclick=()=>boxEdit(o,'');
   $('#bxPrint').onclick=()=>{const ids=[...d.querySelectorAll('[data-bp]:checked')].map(x=>x.dataset.bp),sel=bx.filter(b=>ids.includes(b.id));
@@ -2480,11 +2512,13 @@ function boxEdit(o,id){
   if(b)b.items=items;else{o.boxes=o.boxes||[];o.boxes.push({id:uid(),n:nextBoxNo(o),items,loaded:false,loadedBy:'',loadedAt:''})}
   save();render();labelDlg(o)};
 }
-async function printLabels(o,boxes,start){
+const lblSizeHtml=()=>`<label for="lbSz">Sticker size</label><select id="lbSz" aria-label="Sticker size"><option value="auto"${store.get('lblSize')==='fixed'?'':' selected'}>Follow the printer paper (set it in the print window)</option><option value="fixed"${store.get('lblSize')==='fixed'?' selected':''}>Fixed 76 x 127 mm</option></select><label for="lbPos">Start at sticker (only when printing on an A4 sheet, to reuse a part-used sheet)</label><select id="lbPos" aria-label="Start at sticker"><option value="1">1 · top left</option><option value="2">2 · top right</option><option value="3">3 · bottom left</option><option value="4">4 · bottom right</option></select>`;
+const lblSizeWire=()=>{const e=$('#lbSz');if(e)e.onchange=()=>store.set('lblSize',e.value)};
+async function printLabels(o,boxes){const start=+($('#lbPos')?.value||1);
  try{await printLabels2(o,boxes,start)}catch(e){tell('Could not print the labels: '+(e&&e.message||e))}
 }
 async function printLabels2(o,boxes,start){
- const N=o.boxes.length,cells=[];
+ const N=o.boxes.length,cells=Array(Math.max(0,(start||1)-1)).fill(null);
  boxes.forEach(b=>{const it=boxItems(o,b),pages=Math.max(1,Math.ceil(it.length/10)),qr=labelQr(boxLink(o,b));
   for(let p=0;p<pages;p++)cells.push({b,qr,items:it.slice(p*10,p*10+10),part:pages>1?` (${p+1}/${pages})`:''})});
  const label=c=>{if(!c)return'<div class="lb"></div>';
@@ -2492,13 +2526,13 @@ async function printLabels2(o,boxes,start){
   return`<div class="r"><span class="cb${String(x?.no??'').length>2?' n3':''}">${x?esc(x.no):''}</span><span class="tx${full.length>90?' t3':full.length>50?' t2':''}">${x?`${esc(nm)} <b>${esc(boxQty(x.qty))} ${esc(x.unit)}</b>`:''}</span></div>`}).join('');
   return`<div class="lb"><div class="fr"><div class="in"><div class="hh"><div class="logo">FSe</div><div class="hr"><div class="bar"${c.b.zone?' style="font-size:4.3mm"':''}>Packing Slip${c.b.zone?' · '+esc({dry:'DRY',chiller:'CHILLER',freezer:'FREEZER',chem:'CHEMICAL',special:'SPECIAL'}[c.b.zone]||''):''}</div><div class="cg"><b>Consignee:</b><div>${esc(o.vessel||'')}<small>${esc([o.location,o.port].filter(Boolean).join(' · '))}</small></div></div></div></div>
    <div class="rw">${rows}</div>
-   <div class="ft"><div class="fl"><span>Pack &amp; Chk by:</span><span>Date: ${dmy(today())}</span><span>Ref #: ${esc(o.no||o.po||'')} · BOX ${c.b.n}${esc(c.part)}</span><span>Notes: ${esc(o.po||'')}</span></div><div class="qr">${c.qr}Scan = loaded</div></div></div></div></div>`};
- let h=cells.map(c=>`<div class="sh">${label(c)}</div>`).join('');
+   <div class="ft"><div class="fl"><span>Pack &amp; Chk by:</span><span>Date: ${dmy(today())}</span><span>Ref #: ${esc(o.no||o.po||'')}</span><span class="bn">BOX ${c.b.n}${esc(c.part)}</span><span>Notes: ${esc(o.po||'')}</span></div><div class="qr">${c.qr}Scan = loaded</div></div></div></div></div>`};
+ let h=cells.map(c=>`<div class="sh${c?'':' ph'}">${label(c)}</div>`).join('');
  boxes.forEach(b=>{b.lp=1});save();
  closeModal();$('#print').innerHTML=h;
  let ps=document.getElementById('lblPage');if(!ps){ps=document.createElement('style');ps.id='lblPage';document.head.appendChild(ps)}
- ps.textContent='@page{size:76mm 127mm;margin:0}';
- const undo=()=>{ps.textContent='';removeEventListener('afterprint',undo)};addEventListener('afterprint',undo);
+ const fixed=store.get('lblSize')==='fixed';$('#print').classList.toggle('lblAuto',!fixed);ps.textContent=fixed?'@page{size:76mm 127mm;margin:0}':'@page{margin:0}';
+ const undo=()=>{ps.textContent='';$('#print').classList.remove('lblAuto');removeEventListener('afterprint',undo)};addEventListener('afterprint',undo);
  window.print();
 }
 /* a scanned label QR: show the box and tick it as loaded */
