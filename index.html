@@ -309,30 +309,29 @@ button.ol b{font-size:14px}
 #print .sh:last-child{break-after:auto}
 #print .sh,#print .sh *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
 #print .lb{width:100%;height:100%;padding:1.2mm;min-height:0}
-#print .fr{width:100%;height:100%;padding:2mm;background:#fff;position:relative}
-/* diagonal stripes are plain vector lines (a repeating gradient is sent to the printer as a huge picture) */
-#print .st{position:absolute;left:0;top:0;width:100%;height:100%;display:none;overflow:hidden}
-#print .st.s1{display:block}
-#print .in{position:relative;width:100%;height:100%;background:#fff;border:.35mm solid #1d3fbf;display:flex;flex-direction:column;padding:1.2mm 1.4mm}
+#print .fr{width:100%;height:100%;padding:0;background:#fff;position:relative}
+/* sticker is pure black on white (no colour, no grey, no stripes): the printer driver can then send a 1-bit picture, about 80 KB at 203 dpi, instead of a 24-bit colour one of several MB */
+#print .st{display:none}
+#print .in{position:relative;width:100%;height:100%;background:#fff;border:1mm solid #000;display:flex;flex-direction:column;padding:1.2mm 1.4mm}
 #print .hh{display:flex;gap:1.2mm;height:15mm;flex:none}
-#print .logo{width:13mm;border:.4mm solid #1d3fbf;font:700 5.5mm Georgia,'Times New Roman',serif;color:#1d3fbf;display:flex;align-items:center;justify-content:center}
+#print .logo{width:13mm;border:.5mm solid #000;font:700 5.5mm Arial,Helvetica,sans-serif;color:#000;display:flex;align-items:center;justify-content:center}
 #print .hr{flex:1;display:flex;flex-direction:column;min-width:0}
-#print .bar{background:#1d3fbf;color:#fff;font:700 3.9mm/5.4mm Arial,sans-serif;text-align:center;height:5.4mm;white-space:nowrap;overflow:hidden}
+#print .bar{background:#000;color:#fff;font:700 3.9mm/5.4mm Arial,sans-serif;text-align:center;height:5.4mm;white-space:nowrap;overflow:hidden}
 #print .cg{display:flex;gap:.8mm;margin-top:.8mm;flex:1;min-height:0}
 #print .cg b{font:700 2.6mm Arial,sans-serif;align-self:center}
-#print .cg div{flex:1;border:.25mm solid #333;padding:.3mm .8mm;overflow:hidden;font:700 2.7mm/3mm Arial,sans-serif}
+#print .cg div{flex:1;border:.3mm solid #000;padding:.3mm .8mm;overflow:hidden;font:700 2.7mm/3mm Arial,sans-serif}
 #print .cg small{display:block;font:400 2.1mm/2.4mm Arial,sans-serif}
 #print .rw{flex:1;display:grid;grid-template-rows:repeat(10,1fr);min-height:0;margin-top:.8mm}
-#print .r{display:flex;align-items:flex-end;gap:1.4mm;border-bottom:.2mm solid #555;padding-bottom:.4mm;min-height:0}
-#print .cb{width:4.6mm;height:4.6mm;border:.3mm solid #444;flex:none;margin-bottom:.2mm;display:flex;align-items:center;justify-content:center;font:700 2.5mm/1 Arial,sans-serif;overflow:hidden}
+#print .r{display:flex;align-items:flex-end;gap:1.4mm;border-bottom:.3mm solid #000;padding-bottom:.4mm;min-height:0}
+#print .cb{width:4.6mm;height:4.6mm;border:.4mm solid #000;flex:none;margin-bottom:.2mm;display:flex;align-items:center;justify-content:center;font:700 2.5mm/1 Arial,sans-serif;overflow:hidden}
 #print .cb.n3{font-size:1.9mm}
 #print .tx{font:2.8mm/3mm Arial,sans-serif;overflow:hidden;max-height:6.6mm;min-width:0}
 #print .tx.t2{font:2.4mm/2.6mm Arial,sans-serif;max-height:6.2mm}
 #print .tx.t3{font:2.1mm/2.3mm Arial,sans-serif;max-height:6.8mm}
-#print .ft{display:flex;gap:1.2mm;height:27mm;flex:none;border-top:.4mm solid #1d3fbf;padding-top:.8mm}
+#print .ft{display:flex;gap:1.2mm;height:27mm;flex:none;border-top:.5mm solid #000;padding-top:.8mm}
 #print .fl{flex:1;font:2.5mm/4.2mm Arial,sans-serif;min-width:0}
 #print .fl .bn{font-weight:700;font-size:3.2mm}
-#print .fl span{display:block;border-bottom:.2mm solid #666;white-space:nowrap;overflow:hidden}
+#print .fl span{display:block;border-bottom:.3mm solid #000;white-space:nowrap;overflow:hidden}
 #print .qr{border:0;border-radius:0;margin:0;display:block;width:25mm;flex:none;text-align:center;font:2mm/2.2mm Arial,sans-serif}
 #print .qr svg{width:23.5mm;height:23.5mm;display:block;margin:0 auto}
 /* sticker on an A4 / Letter sheet (page wider than 190 mm): the previous 4-per-sheet layout */
@@ -343,9 +342,7 @@ button.ol b{font-size:14px}
 #print.lblAuto .sh:last-child{break-after:auto}
 #print.lblAuto .lb{padding:3mm}
 #print.lblAuto .fr{padding:3.2mm}
-#print.lblAuto .st.s1{display:none}
-#print.lblAuto .st.s2{display:block}
-#print.lblAuto .in{border-width:.4mm;padding:1.5mm 2mm}
+#print.lblAuto .in{border-width:1.2mm;padding:1.5mm 2mm}
 #print.lblAuto .hh{gap:1.5mm;height:19mm}
 #print.lblAuto .logo{width:17mm;border-width:.5mm;font-size:7mm}
 #print.lblAuto .bar{font-size:5mm;line-height:7mm;height:7mm}
@@ -529,7 +526,11 @@ body #jason svg{pointer-events:none}
 @media (prefers-reduced-motion:reduce){#jason .jb,#jason .ja1,#jason .ja2{animation:none}}
 @media screen and (max-width:700px){body #jason{bottom:70px!important}}
 @media print{#jason{display:none!important}}
-.phl{color:var(--p,#0b63ce);text-decoration:underline;font-weight:600}</style>
+.phl{color:var(--p,#0b63ce);text-decoration:underline;font-weight:600}
+/* all wording in the app is shown in capital letters (what is typed stays as typed; sign-in, token, password, e-mail and web address fields are left alone because they are case-sensitive) */
+#lvErr[hidden]{display:none}
+html,body,body *,dialog,dialog *{text-transform:uppercase}
+input[type=password],input[type=email],input[type=url],input[autocapitalize=none],input[autocapitalize=none]::placeholder,.nocap,.nocap *,code,pre,pre *{text-transform:none}</style>
 </head>
 <body>
 <header><span style="display:flex;align-items:center;gap:10px"><button class="s" id="bHome" hidden>🏠 Home</button><b class="gohome" id="goHome">Fu Sheng Store</b></span><span id="tools"><span id="state" role="status"></span> <span id="who"></span> <button class="s" id="bSync" hidden>Refresh</button> <button class="s" id="bUsers" hidden>Users</button> <button class="s" id="bLog" hidden>Activity</button> <button class="s" id="bBackup" hidden>Backup</button> <button class="s" id="bRestore" hidden>Restore</button> <button class="s" id="bOut" hidden>Sign out</button><input type="file" id="fRestore" accept=".json" hidden></span></header>
@@ -538,7 +539,7 @@ body #jason svg{pointer-events:none}
 <div id="shell"><aside id="navpane"></aside><div id="wrap"><div id="tabs"></div><main id="main"></main></div></div>
 <div id="statusbar"></div>
 <dialog id="dlg"></dialog>
-<dialog id="scanDlg"><div class="row wbar"><button class="p" id="scanOk">OK</button><button id="scanX">Close</button></div><h2>Scan barcode</h2><div id="reader"></div><p id="scanMsg">Starting camera…</p>
+<dialog id="scanDlg"><div class="row wbar"><button class="p" id="scanOk">OK</button><button id="scanX">Close</button></div><h2>Scan barcode</h2><div id="reader"></div><p id="scanMsg">Starting camera…</p><div id="scanVeh" class="row" hidden style="align-items:center;gap:8px"><b id="scanVT"></b><button class="s" id="scanSw">🚛 Switch container / truck</button></div>
 <div class="row"><div class="g"><label>Barcode</label><input id="scanText" inputmode="numeric"></div></div></dialog>
 <button id="fab" aria-haspopup="dialog" hidden><span aria-hidden="true">☰</span>Menu</button>
 <dialog id="side" aria-label="Menu"></dialog>
@@ -609,6 +610,20 @@ function ask(msg,cancel='Cancel',extra=''){
  return askChain=askChain.then(show);
 }
 const tell=msg=>ask(msg,'');
+/* Before the first box of an order is loaded: key the container number (container loading) and the truck number plate. Saved on the order and put on every box loaded after it. force=true opens it again to change them. */
+/* mode: none = ask only when nothing is saved yet; 'start' = ask every time loading starts (filled in with the saved details); true = switch container / truck */
+function loadVeh(o,force){
+ if(o.lv&&!force)return Promise.resolve(true);
+ const run=()=>new Promise(done=>{const d=$('#ask');let ok=false,v=o.lv||{};
+  d.innerHTML=`<h2>LOADING DETAILS</h2><p class="msg">${force===true?'KEY THE NEW CONTAINER NUMBER AND/OR TRUCK NUMBER PLATE. BOXES SCANNED FROM NOW ON USE THEM.':'KEY THE CONTAINER NUMBER (FOR CONTAINER LOADING) AND THE TRUCK NUMBER PLATE BEFORE YOU START LOADING THE BOXES.'}</p><label for="lvCn">CONTAINER NO</label><input id="lvCn" value="${esc(v.container||'')}" autocomplete="off" autocapitalize="characters" spellcheck="false"><label for="lvTp">TRUCK NUMBER PLATE</label><input id="lvTp" value="${esc(v.plate||'')}" autocomplete="off" autocapitalize="characters" spellcheck="false"><p id="lvErr" class="err" hidden></p><div class="row"><button class="p" id="askOk">${force===true?'SAVE':'START LOADING'}</button><button id="askNo">CANCEL</button></div>`;
+  const go=()=>{const c=$('#lvCn').value.trim().toUpperCase(),t=$('#lvTp').value.trim().toUpperCase();
+   if(!c&&!t){const e=$('#lvErr');e.hidden=false;e.textContent='KEY THE CONTAINER NUMBER OR THE TRUCK NUMBER PLATE';return}
+   o.lv={container:c,plate:t,by:me(),at:new Date().toISOString()};logA(`Loading details for ${o.no||o.po||''}: container ${c||'-'}, truck ${t||'-'}`);save();ok=true;d.close()};
+  d.querySelector('#askOk').onclick=go;d.querySelector('#askNo').onclick=()=>d.close();
+  d.querySelectorAll('input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')go()});
+  d.onclose=()=>done(ok);d.showModal();setTimeout(()=>$('#lvCn').focus(),50)});
+ return askChain=askChain.then(run)}
+const vehTxt=o=>o.lv?`TRUCK: ${o.lv.plate||'-'} · CONTAINER: ${o.lv.container||'-'}`:'';
 function download(name,text,type='text/csv'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 const csv=rows=>'﻿'+rows.map(r=>r.map(v=>{let s=String(v??'');if(/^[=+\-@]/.test(s)&&isNaN(s))s="'"+s;return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s}).join(',')).join('\r\n');
 /* Unit converter: stock of an item is counted in its smallest unit. Bigger units (carton) are shells that point to it, so receiving or adding in cartons is converted. */
@@ -777,12 +792,12 @@ function vLite(){
   out(`<div class="top"><div class="row" style="gap:6px"><button class="s" data-a="back">← Back</button><b>${esc(O.no||'')} · ${esc(O.vessel||'')}</b></div><p class="row" style="gap:8px;align-items:center;margin:6px 0"><button class="p" data-a="lscan">📷 Scan to load</button><span class="tag ${done===L.length&&L.length?'ok':'warn'}" style="white-space:normal">${done} / ${L.length} loaded</span></p>${L.length?searchBox('Search item',liteQ):''}</div>
   <div class="card lst">${L.length?L.map(l=>{const ld=lineLoaded(O,l),w=l.wts?.length>1?` · ${l.wl?.filter(Boolean).length||0}/${l.wts.length} ${kindName(ctnKind(zoneOf(l))).toLowerCase()}s`:'';return`<button class="ol lcard ${ld?'on':''}" data-a="tog" data-id="${l.id}" data-q="${qText([l.name,l.no])}"><b>${esc(l.no)}. ${esc(l.name)}</b><span>Ordered <b>${fq(l.qty)}</b> · Packed <b>${fq(packedQty(l))}</b> ${esc(l.unit)}${w}</span><span class="tag ${ld?'ok':'warn'}">${ld?'✔ Loaded':l.wts?.length>1?'☐ Tap to tick each carton':'☐ Tap when loaded'}</span></button>`}).join('')+NOHIT:'<p class="mut" style="padding:10px">Nothing packed on this list yet.</p>'}</div>`);
   bind({back:()=>{liteV='loadPick';render()},tog:id=>liteTog(O,O.lines.find(x=>x.id===id)),
-   lscan:()=>{const cam=()=>scan(code=>{const r=boxFrom(code);if(r)return openBox(r,{again:cam});const k=byBarcode(code);
+   lscan:async()=>{if(!await loadVeh(O,'start'))return;const cam=()=>scan(code=>{const r=boxFrom(code);if(r)return openBox(r,{again:cam});const k=byBarcode(code);
      const c=k&&O.lines.filter(l=>packedQty(l)>0.0005&&partsOf(l).some(x=>x.k===k)),l=c&&(c.find(x=>!lineLoaded(O,x))||c[0]);
      if(!l)return toast(k?`${iname(k)} is not packed on this list`:'This barcode is not linked to an item');
      if(lineLoaded(O,l)){toast(`${l.name} is already loaded`);return setTimeout(cam,600)}
      if(l.wts?.length>1||(ldPlan(l)&&!(l.qty>0&&loadedBoxQty(O,l)>=l.qty-1e-6||boxLoadedAll(O,l))))return liteTog(O,l);
-     l.ld=true;l.ldBy=me();l.ldAt=new Date().toISOString();save();renderKeep(l.id);evFrame(O.id,l.id);toast(`✔ ${l.name} loaded`);setTimeout(cam,600)});cam()}},{lscan:'pack.pick'});
+     l.ld=true;l.ldBy=me();l.ldAt=new Date().toISOString();save();renderKeep(l.id);evFrame(O.id,l.id);toast(`✔ ${l.name} loaded`);setTimeout(cam,600)},false,O);cam()}},{lscan:'pack.pick'});
   return wireSearch(v=>liteQ=v,()=>listSearch(liteQ))}
  if(liteV==='loadPick'||liteV==='boxPick'){
   const L=DB.orders.filter(o=>!o.closed&&(liteV==='boxPick'||o.lines.some(l=>packedQty(l)>0.0005))).sort((a,b)=>String(b.no).localeCompare(String(a.no)));
@@ -1185,7 +1200,7 @@ function vPack(){
    const det=[chosen,lots,boxTag.replace(/<\/?div[^>]*>/g,'')].filter(Boolean).join(' | ');
    rows+=`<tr data-no="${esc(String(l.no))}" data-n="${esc(nz([l.name,...(named?partsOf(l).map(x=>iname(x.k)):[])].join(' ')))}" data-b="${esc((DB.items[l.k]?.barcodes||[]).join(' ').toUpperCase())}" data-o="${esc(nz([l.cat,zName(zn),...pos.map(x=>x.no)].filter(Boolean).join(' ')))}" data-q="${qText([l.no+'.',l.name,l.cat,zName(zn),...pos.map(x=>x.no),...(named?partsOf(l).map(x=>iname(x.k)):[]),...(DB.items[l.k]?.barcodes||[])])}"><td class="c-no ${ld?'ldn':''}" ${can('pack.pick')?`data-a="ld" data-id="${l.id}" role="button" tabindex="0"`:''} title="${ld?'Loaded'+(l.ld&&l.ldBy?' by '+esc(l.ldBy):''):part?'Part loaded':'Not loaded yet. Tap to tick when loaded'}"><span class="lk">${ld?'✔':part?'◐':'☐'}</span> ${esc(l.no)}</td><td class="c-nm" title="${esc(l.name)}">${esc(l.name)}${lineLocs(l,p).length?`<small class="lcn">📍 ${esc(lineLocs(l,p).join(' · '))}</small>`:''}</td><td class="c-lc">${lineLocs(l,p).length?`<b>${esc(lineLocs(l,p).join(' · '))}</b>`:'<span class="mut">–</span>'}</td><td class="n c-or">${fq(l.qty)} ${esc(l.unit)}</td><td class="n c-st">${o.closed?'–':fq(p.avail)}</td><td class="n c-pk">${fq(pk)}</td><td class="c-po">${poTags||'<span class="mut">–</span>'}</td><td class="c-bc">${bcChip||'<span class="mut">–</span>'}</td><td class="c-sd">${st}</td><td class="c-ac">${btn}${moreB()}</td><td class="c-wt">${wZone(zn)?`<button class="s" data-a="wts" data-id="${l.id}" title="Weight of each ${kindName(ctnKind(zn)).toLowerCase()}">${l.wts?.length?'⚖ '+fq(r3(l.wts.reduce((t,x)=>t+x,0)))+' kg · '+l.wts.length:'⚖ Weight'}</button>`:'<span class="mut">–</span>'}</td><td class="c-dt" title="${det.replace(/<br>/g,' | ').replace(/"/g,'&quot;')}">${det.replace(/<br>/g,' | ')}</td></tr>`});
   h+=`<div class="card top pkh"><div class="hd" style="margin-bottom:4px"><button class="s" data-a="back">← All orders</button><b>${esc(o.no||'')}</b><b class="vs">🚢 ${esc(o.vessel)}</b><span>${esc(o.location)} · Order ${esc(o.po||'-')} · Deliver <b>${dmy(o.deliver)||'?'}</b> · ${esc(o.port)}</span>${o.closed?'<span class="tag end">Closed</span>':''}</div>
-  <div class="row fn" style="gap:6px;margin-bottom:6px">${o.closed?`<button class="s p" data-a="reopen">Reopen order</button>`:`<button class="s p" data-g="1" data-a="scan">📷 Scan item</button><button class="s p" data-g="1" data-a="packAll">✔ Pack all</button><button class="s p" data-g="1" data-a="mkpo">🛒 Order shortage</button><button class="s p" data-g="2" data-a="boxpack">📦 Pack into boxes</button><button class="s p" data-g="2" data-a="scanload">📷 Scan to load</button><button class="s p" data-g="3" data-a="mkdo">🚚 Create DO</button><button class="s" data-g="4" data-a="close">Close order</button>`}<button class="s" data-g="3" data-a="print">🖨 Print</button><button class="s" data-g="1" data-a="zones">🗂 Set types</button><button class="s" data-g="2" data-a="labels">${(()=>{const bx=o.boxes||[];return'🏷 Box labels'+(bx.length?` (${bx.filter(x=>x.loaded).length}/${bx.length} loaded)`:'')})()}</button><button class="s" data-g="3" data-a="csv">Export CSV</button><button class="s" data-g="4" data-a="edit">Edit order</button><button class="s d" data-g="4" data-a="del">Delete order</button></div>
+  <div class="row fn" style="gap:6px;margin-bottom:6px">${o.closed?`<button class="s p" data-a="reopen">Reopen order</button>`:`<button class="s p" data-g="1" data-a="scan">📷 Scan item</button><button class="s p" data-g="1" data-a="packAll">✔ Pack all</button><button class="s p" data-g="1" data-a="mkpo">🛒 Order shortage</button><button class="s p" data-g="2" data-a="boxpack">📦 Pack into boxes</button><button class="s p" data-g="2" data-a="scanload">📷 Scan to load</button><button class="s p" data-g="3" data-a="mkdo">🚚 Create DO</button><button class="s" data-g="4" data-a="close">Close order</button>`}<button class="s" data-g="2" data-a="veh">🚛 TRUCK / CONTAINER${o.lv?': '+esc(o.lv.plate||o.lv.container):''}</button><button class="s" data-g="3" data-a="print">🖨 Print</button><button class="s" data-g="1" data-a="zones">🗂 Set types</button><button class="s" data-g="2" data-a="labels">${(()=>{const bx=o.boxes||[];return'🏷 Box labels'+(bx.length?` (${bx.filter(x=>x.loaded).length}/${bx.length} loaded)`:'')})()}</button><button class="s" data-g="3" data-a="csv">Export CSV</button><button class="s" data-g="4" data-a="edit">Edit order</button><button class="s d" data-g="4" data-a="del">Delete order</button></div>
   <div class="srow"><span class="ldprog ${n.tl?'':'full'}" title="Items loaded into the container">🚚 Loaded ${o.lines.length-n.tl}/${o.lines.length}</span>${o.closed?'':'<button class="s p ldscan" data-a="scanload">📷 Scan to load</button>'}<div class="chips mini">${[['all','All',''],['ready','Pick','ok'],['short','Short','bad'],['done','Packed','ok'],['tl','To load','']].map(([k,t,c])=>`<button class="${c} ${packF===k?'on':''}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div>${searchBox('Search item in this order',packLQ)}</div>${zoneBar}</div>
   <div class="card lst">${NOHIT}<table class="cards pk"><thead><tr><th>No</th><th>Item name</th><th>Location</th><th class="n">Order</th><th class="n">Stock</th><th class="n">Packed</th><th>PO number</th><th>Barcode</th><th>Status</th><th>Action</th><th>Weight</th><th>Picked / box</th></tr></thead><tbody>${rows}</tbody></table></div>`;
  }
@@ -1197,7 +1212,7 @@ function vPack(){
   open:id=>{curOrder=id;keepL=new Set();packF='all';packZ='all';packLQ='';render()},
   zone:z=>{packZ=z;render()},
   boxpack:()=>boxPackDlg(o),
-  scanload:()=>scan(code=>{const r=boxFrom(code);r?openBox(r):toast('This is not a box label QR code')}),
+  scanload:async()=>{if(!await loadVeh(o,'start'))return;scan(code=>{const r=boxFrom(code);r?openBox(r):toast('This is not a box label QR code')},false,o)},
   zones:()=>zoneDlg(o),
   bc:id=>{const l=o.lines.find(x=>x.id===id);scan(c=>{if(linkBarcode(keyFor(l),c))render()})},
   back:()=>{curOrder=null;render()},
@@ -1233,10 +1248,11 @@ function vPack(){
   close:async()=>{const n=o.lines.filter(l=>packedQty(l)<l.qty).length;if(n&&!await ask(`${n} items are not fully packed. Close anyway?`))return;o.closed=true;save();render()},
   reopen:()=>{o.closed=false;save();render()},
   print:()=>printPacking(o),
+  veh:async()=>{if(await loadVeh(o,true))render()},
   csv:()=>{const P=plan();download(`packing-${o.po.replace(/\W+/g,'-')}.csv`,csv([['No','Type','Category','Particular','Ordered','Unit','Packed','Loaded','Available','Short','Lots picked (qty@expiry)'],...o.lines.map(l=>[l.no,zName(zoneOf(l)),l.cat,l.name,l.qty,l.unit,packedQty(l),lineLoaded(o,l)?'Yes':'No',P[l.id]?.avail??'',P[l.id]?.short??'',l.picks.map(a=>`${isMatched(l)?iname(pickKey(l,a))+' ':''}${a.qty}@${a.expiry||'-'}`).join('; ')])]))},
   edit:()=>{draft=JSON.parse(JSON.stringify(o));draft.editing=o.id;draft.warn=[];render()},
   del:async()=>{if(!await ask('Delete this order? Picked stock will be returned.'))return;logA('Deleted packing list '+(o.no||''));if(!o.closed)o.lines.forEach(l=>unpick(o,l));else if(!await ask('This order is closed. Delete the record only (stock is NOT returned)?'))return;DB.orders=DB.orders.filter(x=>x!==o);curOrder=null;save();render()}
- },{manual:'pack.edit',sample:'pack.edit',close:'pack.edit',reopen:'pack.edit',edit:'pack.edit',del:'pack.edit',pick:'pack.pick',undo:'pack.pick',link:'pack.pick',unmatch:'pack.pick',scan:'pack.pick',packAll:'pack.pick',mkpo:'po.create',mkdo:'do.edit',labels:'pack.pick',scanload:'pack.pick',boxpack:'pack.pick',zones:'pack.pick',bc:'pack.pick',wts:'pack.pick'});
+ },{manual:'pack.edit',sample:'pack.edit',close:'pack.edit',reopen:'pack.edit',edit:'pack.edit',del:'pack.edit',pick:'pack.pick',undo:'pack.pick',link:'pack.pick',unmatch:'pack.pick',scan:'pack.pick',packAll:'pack.pick',mkpo:'po.create',mkdo:'do.edit',labels:'pack.pick',veh:'pack.pick',scanload:'pack.pick',boxpack:'pack.pick',zones:'pack.pick',bc:'pack.pick',wts:'pack.pick'});
  if(!o)return wireSearch(v=>packQ=v,()=>listSearch(packQ));
  /* a category heading shows only when one of its items does */
  wireSearch(v=>packLQ=v,()=>{let n=0,cat=null,any=false,zr=null,za=false;const closeC=()=>{if(cat)cat.hidden=!any},closeZ=()=>{if(zr)zr.hidden=!za};
@@ -1751,7 +1767,7 @@ function syncPL(o,before,after,creating,doId){
 }
 function doDlg(id,order,mode){
  const old=id?DB.dos.find(x=>x.id===id):null;if(id&&!old)return;
- const x=old?JSON.parse(JSON.stringify(old)):order?{date:today(),orderId:order.id,plNo:order.no||'',po:order.po||'',vessel:order.vessel||'',location:order.location||'',port:order.port||'',vehicle:'',driver:'',deliverTo:'',remarks:'',lines:doLinesFrom(order,mode||'packed')}:{date:today(),orderId:'',plNo:'',po:'',vessel:'',location:'',port:'',vehicle:'',driver:'',deliverTo:'',remarks:'',lines:[{name:'',unit:'',qty:'',expiry:'',remark:''}]};
+ const x=old?JSON.parse(JSON.stringify(old)):order?{date:today(),orderId:order.id,plNo:order.no||'',po:order.po||'',vessel:order.vessel||'',location:order.location||'',port:order.port||'',vehicle:[order.lv?.plate,order.lv?.container&&'CONTAINER '+order.lv.container].filter(Boolean).join(' / '),driver:'',deliverTo:'',remarks:'',lines:doLinesFrom(order,mode||'packed')}:{date:today(),orderId:'',plNo:'',po:'',vessel:'',location:'',port:'',vehicle:'',driver:'',deliverTo:'',remarks:'',lines:[{name:'',unit:'',qty:'',expiry:'',remark:''}]};
  const names=[...new Set(Object.values(DB.items).map(i=>i.name))].sort();
  const row=l=>`<tr class="dl" data-orig="${esc(l.orig||'')}" data-lid="${esc(l.lid||'')}"><td class="dno"></td><td><input class="dn" list="dnames" value="${esc(l.name)}" placeholder="Item name" autocomplete="off"></td><td><input class="dq" type="number" step="any" min="0" value="${l.qty}" style="min-width:70px"></td><td><input class="du" list="dunits" value="${esc(l.unit)}" style="min-width:60px"></td><td class="dsh mut"></td><td><input class="de" value="${esc(l.expiry||'')}" placeholder="dd/mm/yyyy" style="min-width:110px"></td><td><button class="s d" type="button" data-rm title="Remove line">✕</button></td></tr>`;
  const f=(i,lab,v,ex='')=>`<div class="g"><label for="${i}">${lab}</label><input id="${i}" value="${esc(v||'')}" ${ex}></div>`;
@@ -2444,8 +2460,9 @@ async function importCSV(f){
 
 /* ---------- Barcode scanner ---------- */
 let scanner=null,scanCb=null;
-async function scan(cb,setup){
- scanCb=cb;const d=$('#scanDlg');
+let scanVO=null;
+async function scan(cb,setup,vo){
+ scanCb=cb;const d=$('#scanDlg');scanVO=vo||null;$('#scanVeh').hidden=!vo;if(vo)$('#scanVT').textContent=vehTxt(vo);
  $('#scanDlg h2').textContent=setup?'Scan setup QR code':'Scan barcode';$('#scanText').placeholder=setup?'Or type / paste the setup key':'Barcode';$('#scanText').setAttribute('aria-label',$('#scanText').placeholder);$('#scanText').inputMode=setup?'text':'numeric';$('#scanText').previousElementSibling.textContent=setup?'Setup key':'Barcode';$('#scanText').value='';$('#scanMsg').textContent='Starting camera…';d.showModal();$('#scanText').focus();
  try{await script('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js');if(!d.open||scanner)return;
   const s=scanner=new Html5Qrcode('reader');
@@ -2461,6 +2478,7 @@ function finishScan(code){code=String(code).trim();if(!code||!scanCb)return;cons
 $('#scanOk').onclick=()=>finishScan($('#scanText').value);
 $('#scanText').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finishScan(e.target.value)}};
 $('#scanX').onclick=()=>$('#scanDlg').close();
+$('#scanSw').onclick=async()=>{if(scanVO&&await loadVeh(scanVO,true))$('#scanVT').textContent=vehTxt(scanVO)};
 $('#scanDlg').addEventListener('close',()=>{if($('#scanDlg').open)return;scanCb=null;stopScan()});
 
 /* ---------- Printing ---------- */
@@ -2468,7 +2486,7 @@ const head=title=>`<div class="c" style="font-family:Arial,Helvetica,sans-serif;
 /* The page has no margin so the browser adds no header or footer; these repeating spacers give the margin instead. */
 /* The signature block always sits at the bottom of the last page. The page is laid out on screen first
    (rows are never split, repeated table headings count) to work out how much blank space fills the last page. */
-function doPrint(html,sign){
+function printBuild(html,sign){
  const gap='<tr><td><div class="gap"></div></td></tr>',box=$('#print'),mm=96/25.4;
  const make=fill=>`<table class="pg"><thead>${gap}</thead><tbody><tr><td>${html}<div class="fill" style="height:${fill}px"></div><div class="signw"><div class="sign">${sign.map(x=>`<div>${x}</div>`).join('')}</div></div></td></tr></tbody><tfoot>${gap}</tfoot></table>`;
  box.innerHTML=make(0);box.classList.add('pm');
@@ -2490,8 +2508,19 @@ function doPrint(html,sign){
   fill=y+(prev==null?0:0)+sg.height>C?(C-y)+(C-sg.height-slack):C-y-sg.height-slack;
   fill=Math.max(0,Math.round(fill));
  }catch(e){fill=0}
- box.classList.remove('pm');box.innerHTML=make(fill);window.print()}
-function printPacking(o){let cat=null,zc=null;const zcount={};o.lines.forEach(l=>{const z=zoneOf(l);zcount[z]=(zcount[z]||0)+1});doPrint(head('PACKING LIST')+`<table style="margin-bottom:8px"><tr><td>Location: ${esc(o.location)}<br>Vessel: ${esc(o.vessel)}<br>Boat-run: ${esc(o.boat)}<br>Port: ${esc(o.port)}</td><td>Packing no: <b>${esc(o.no||'')}</b><br>Order no: ${esc(o.po)}<br>POB: ${esc(o.pob)}<br>Date order: ${dmy(o.dateOrder)}<br>Date deliver: ${dmy(o.deliver)}</td></tr></table><table><thead><tr><th>No</th><th>Particular</th><th>Location</th><th>Ordered</th><th>Unit</th><th>Packed</th><th>Expiry</th><th>Check</th></tr></thead><tbody>${zoneSorted(o).map(l=>{let h='';const z=zoneOf(l);if(z!==zc){zc=z;cat=null;h+=`<tr><th colspan="8" style="background:#c9d6dc">${zName(z).toUpperCase()} · ${zcount[z]} item${zcount[z]>1?'s':''}</th></tr>`}if(l.cat!==cat){cat=l.cat;if(cat)h+=`<tr><th colspan="8">${esc(cat)}</th></tr>`}return h+`<tr><td>${esc(l.no)}</td><td>${esc(l.name)}${isMatched(l)?partsOf(l).map(x=>`<br>- ${esc(iname(x.k))}: ${fq(x.qty)} ${esc(l.unit)}`).join(''):''}${linePOs(o,l,null).filter(x=>x.over).map(x=>`<br><i>${esc(x.no)}: ${esc(x.text)}</i>`).join('')}</td><td>${esc(lineLocs(l,null).join(' · '))}</td><td class="n">${fq(l.qty)}</td><td>${esc(l.unit)}</td><td class="n">${l.picks.length?fq(packedQty(l)):''}</td><td>${l.picks.map(a=>a.expiry?(isMatched(l)?esc(iname(pickKey(l,a)))+' ':'')+dmy(a.expiry)+' ('+(DB.items[pickKey(l,a)]?.packs?.length?fmtQ(pickKey(l,a),a.qty):fq(a.qty))+')':'').filter(Boolean).join('<br>')}</td><td></td></tr>`}).join('')}</tbody></table>`,['Packed by','Checked by','Received by'])}
+ box.classList.remove('pm');return make(fill)}
+function doPrint(html,sign){const h=printBuild(html,sign);$('#print').innerHTML=h;window.print()}
+/* several documents in one print job, each on its own page(s): [[html,sign],...] */
+function doPrintMany(docs){const hs=docs.map(([h,g],i)=>{const x=printBuild(h,g);return i<docs.length-1?x.replace('<table class="pg">','<table class="pg" style="break-after:page">'):x});$('#print').innerHTML=hs.join('');window.print()}
+function packingDoc(o,zone){let cat=null,zc=null;const zcount={};o.lines.forEach(l=>{const z=zoneOf(l);zcount[z]=(zcount[z]||0)+1});return[head('PACKING LIST'+(zone?' · '+zName(zone).toUpperCase():''))+`<table style="margin-bottom:8px"><tr><td>Location: ${esc(o.location)}<br>Vessel: ${esc(o.vessel)}<br>Boat-run: ${esc(o.boat)}<br>Port: ${esc(o.port)}</td><td>Packing no: <b>${esc(o.no||'')}</b><br>Order no: ${esc(o.po)}<br>POB: ${esc(o.pob)}<br>Date order: ${dmy(o.dateOrder)}<br>Date deliver: ${dmy(o.deliver)}</td></tr></table><table><thead><tr><th>No</th><th>Particular</th><th>Location</th><th>Ordered</th><th>Unit</th><th>Packed</th><th>Expiry</th><th>Check</th></tr></thead><tbody>${zoneSorted(o).filter(l=>!zone||zoneOf(l)===zone).map(l=>{let h='';const z=zoneOf(l);if(z!==zc){zc=z;cat=null;h+=`<tr><th colspan="8" style="background:#c9d6dc">${zName(z).toUpperCase()} · ${zcount[z]} item${zcount[z]>1?'s':''}</th></tr>`}if(l.cat!==cat){cat=l.cat;if(cat)h+=`<tr><th colspan="8">${esc(cat)}</th></tr>`}return h+`<tr><td>${esc(l.no)}</td><td>${esc(l.name)}${isMatched(l)?partsOf(l).map(x=>`<br>- ${esc(iname(x.k))}: ${fq(x.qty)} ${esc(l.unit)}`).join(''):''}${linePOs(o,l,null).filter(x=>x.over).map(x=>`<br><i>${esc(x.no)}: ${esc(x.text)}</i>`).join('')}</td><td>${esc(lineLocs(l,null).join(' · '))}</td><td class="n">${fq(l.qty)}</td><td>${esc(l.unit)}</td><td class="n">${l.picks.length?fq(packedQty(l)):''}</td><td>${l.picks.map(a=>a.expiry?(isMatched(l)?esc(iname(pickKey(l,a)))+' ':'')+dmy(a.expiry)+' ('+(DB.items[pickKey(l,a)]?.packs?.length?fmtQ(pickKey(l,a),a.qty):fq(a.qty))+')':'').filter(Boolean).join('<br>')}</td><td></td></tr>`}).join('')}</tbody></table>`,['Packed by','Checked by','Received by']]}
+/* choose which department to print: one department, or all of them, each department printed as its own packing list */
+function printPacking(o){
+ const cnt={};o.lines.forEach(l=>{const z=zoneOf(l);cnt[z]=(cnt[z]||0)+1});
+ const Z=ZONES.filter(z=>cnt[z[0]]);
+ if(Z.length<2)return doPrint(...packingDoc(o,null));
+ modal(`<h2>🖨 Print packing list</h2><p class="mut">Choose a department. Each department prints as its own packing list.</p><div class="col" style="gap:8px">${Z.map(z=>`<button class="p" data-z="${z[0]}">${z[2]} ${z[1]} · ${cnt[z[0]]} item${cnt[z[0]]>1?'s':''}</button>`).join('')}<button class="s p" data-z="*">🖨 All departments · ${Z.length} separate lists</button><button class="s" data-z="1">One list with every department</button><button data-x>Cancel</button></div>`);
+ $$('#dlg [data-z]').forEach(b=>b.onclick=()=>{const z=b.dataset.z;closeModal();
+  if(z==='*')doPrintMany(Z.map(x=>packingDoc(o,x[0])));else if(z==='1')doPrint(...packingDoc(o,null));else doPrint(...packingDoc(o,z))})}
 function printPO(p){const s=DB.suppliers.find(x=>x.id===p.supplierId)||{},tot=p.lines.reduce((a,l)=>a+(l.price||0)*l.qty,0),full=p.lines.every(l=>l.price!=null);
  doPrint(head('PURCHASE ORDER')+`<table style="margin-bottom:8px"><tr><td>To: <b>${esc(s.name)}</b><br>${esc(s.address)}<br>Attn: ${esc(s.contact)} ${esc(s.phone)}<br>${esc(s.email)}</td><td>PO no: <b>${p.no}</b><br>Date: ${dmy(p.date)}<br>Deliver by: ${dmy(p.needBy)}</td></tr></table><table><thead><tr><th>No</th><th>Particular</th><th>Qty</th><th>Unit</th><th>Price (RM)</th><th>Amount (RM)</th></tr></thead><tbody>${p.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.name)}</td><td class="n">${fq(l.qty)}</td><td>${esc(l.unit)}</td><td class="n">${l.price==null?'':money(l.price)}</td><td class="n">${l.price==null?'':money(l.price*l.qty)}</td></tr>`).join('')}${tot?`<tr><th colspan="5">${full?'TOTAL':'SUBTOTAL (priced items only)'}</th><td class="n"><b>${money(tot)}</b></td></tr>`:''}</tbody></table>${p.remarks?`<p>Remarks: ${esc(p.remarks)}</p>`:''}`,['Prepared by','Approved by','Supplier acknowledgement'])}
 
@@ -2548,7 +2577,7 @@ function labelDlg(o){
  const bx=o.boxes||[];
  modal(`<h2>🏷 Box labels</h2><p class="mut">${esc(o.no||'')} · ${esc(o.vessel||'')} · ${esc(o.po||'')}</p>
  <p class="row"><button class="p" id="bxPrint" ${bx.length?'':'disabled'}>🖨 Print ticked labels</button><button data-x>Close</button></p>
- <div id="bxl">${bx.map(b=>{const it=boxItems(o,b);return`<div class="rline ${b.loaded?'done':'wait'}"><div class="hd"><label><input type="checkbox" data-bp="${b.id}" checked> <b>${kindName(b.kind)} ${b.n}</b>${b.zone?` <span class="tag z-${b.zone}">${zIcon(b.zone)} ${zName(b.zone)}</span>`:''}</label><span class="tag ${b.loaded?'ok':'warn'} end">${b.loaded?'✔ Loaded '+esc(boxWhen(b))+(b.loadedBy?' · '+esc(b.loadedBy):''):'Not loaded'}</span></div>
+ <div id="bxl">${bx.map(b=>{const it=boxItems(o,b);return`<div class="rline ${b.loaded?'done':'wait'}"><div class="hd"><label><input type="checkbox" data-bp="${b.id}" checked> <b>${kindName(b.kind)} ${b.n}</b>${b.zone?` <span class="tag z-${b.zone}">${zIcon(b.zone)} ${zName(b.zone)}</span>`:''}</label><span class="tag ${b.loaded?'ok':'warn'} end">${b.loaded?'✔ Loaded '+esc(boxWhen(b))+(b.loadedBy?' · '+esc(b.loadedBy):'')+(b.tp?' · TRUCK '+esc(b.tp):'')+(b.cn?' · CONTAINER '+esc(b.cn):''):'Not loaded'}</span></div>
   <div class="mut">${it.length} item(s): ${it.map(x=>esc(boxQty(x.qty)+' '+x.unit+' '+x.name)).join(' · ')||'—'}</div>
   <div class="row" style="gap:6px;margin-top:6px"><button class="s" data-be="${b.id}">Edit items</button><button class="s" data-bl="${b.id}">${b.loaded?'Undo loaded':'Mark loaded'}</button><button class="s d" data-bd="${b.id}">${b.lp?'Cancel box':'Delete'}</button></div></div>`}).join('')||'<p>No boxes yet. Add a box and choose the items that go inside.</p>'}</div>
  <p class="row"><button class="s p" id="bxAdd">➕ Add box / carton / basket</button></p>${lblSizeHtml()}`);lblSizeWire();
@@ -2557,7 +2586,7 @@ function labelDlg(o){
   $('#bxPrint').onclick=()=>{const ids=[...d.querySelectorAll('[data-bp]:checked')].map(x=>x.dataset.bp),sel=bx.filter(b=>ids.includes(b.id));
   if(!sel.length)return toast('Tick at least one box');printLabels(o,sel)};
  d.querySelectorAll('[data-be]').forEach(b=>b.onclick=()=>boxEdit(o,b.dataset.be));
- d.querySelectorAll('[data-bl]').forEach(b=>b.onclick=()=>{const x=o.boxes.find(y=>y.id===b.dataset.bl);x.loaded=!x.loaded;x.loadedBy=x.loaded?me():'';x.loadedAt=x.loaded?new Date().toISOString():'';syncWl(o,x);save();render();labelDlg(o)});
+ d.querySelectorAll('[data-bl]').forEach(b=>b.onclick=async()=>{const x=o.boxes.find(y=>y.id===b.dataset.bl);if(!x.loaded&&!await loadVeh(o))return;x.loaded=!x.loaded;x.loadedBy=x.loaded?me():'';x.loadedAt=x.loaded?new Date().toISOString():'';if(x.loaded){x.cn=o.lv.container;x.tp=o.lv.plate}else{delete x.cn;delete x.tp}syncWl(o,x);save();render();labelDlg(o)});
  d.querySelectorAll('[data-bd]').forEach(b=>b.onclick=async()=>{const x=o.boxes.find(y=>y.id===b.dataset.bd);if(!await ask(x.lp?`${kindName(x.kind)} ${x.n} already has a printed label. It will be cancelled: its sticker will say “cancelled” when scanned, and the number ${x.n} is never used again. Cancel it?`:`Delete ${kindName(x.kind)} ${x.n}? Its printed label will no longer work.`))return;if(x.lp){o.vb=o.vb||[];o.vb.push({id:x.id,n:x.n,kind:x.kind})}o.boxes=o.boxes.filter(y=>y!==x);save();render();labelDlg(o)});
 }
 function boxEdit(o,id){
@@ -2589,7 +2618,7 @@ async function printLabels2(o,boxes,start){
  /* roll sticker (76 mm) and A4-sheet sticker (105 mm): two stripe drawings, the page width decides which one shows */
  const stripe=(w,h,per,cls)=>{const pp=per*Math.SQRT2,e=6,r2=n=>Math.round(n*100)/100;let d='';for(let c=pp/4;c<w+h+pp;c+=pp)d+=`M${r2(c+e)} ${-e}L${r2(c-h-e)} ${h+e}`;
   return`<svg class="st ${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="#1d3fbf" stroke-width="${per/2}"/></svg>`},
-  STRIPES=stripe(73.6,124.2,2.4,'s1')+stripe(99,142.2,3.2,'s2');
+  STRIPES='';
  const label=c=>{if(!c)return'<div class="lb"></div>';
   const rows=Array.from({length:10},(_,i)=>{const x=c.items[i];const full=x?`${boxQty(x.qty)} ${x.unit} ${x.name}`:'',nm=x&&full.length>160?x.name.slice(0,Math.max(10,x.name.length-(full.length-155)))+'…':x?.name;/* long names: smaller text, up to 3 lines, then cut with … */
   return`<div class="r"><span class="cb${String(x?.no??'').length>2?' n3':''}">${x?esc(x.no):''}</span><span class="tx${full.length>90?' t3':full.length>50?' t2':''}">${x?`${esc(nm)} <b>${esc(boxQty(x.qty))} ${esc(x.unit)}</b>`:''}</span></div>`}).join('');
@@ -2623,9 +2652,10 @@ async function openBox0(r,again){
  if(!lite){tab='pack';curOrder=o.id}render();
  const bn=kindName(b.kind),it=boxItems(o,b),list=`<ul style="margin:6px 0;padding-left:20px;text-align:left">${it.map(x=>`<li>${esc(boxQty(x.qty)+' '+x.unit+' '+x.name)}</li>`).join('')}</ul>`,head=`${o.no||o.po} · ${o.vessel||''}\n${bn} ${b.n} of ${o.boxes.length}`;
  if(!can('pack.pick')){await tell(head+'\nYour account cannot tick boxes as loaded.');return false}
- if(b.loaded){if(await ask(head+`\nAlready loaded ${boxWhen(b)}${b.loadedBy?' by '+b.loadedBy:''}. Undo this?`,'Keep loaded',list)){b.loaded=false;b.loadedBy='';b.loadedAt='';delete b.loadPhoto;syncWl(o,b);save();render();toast(bn+' '+b.n+' set to not loaded')}return false}
- if(!await ask(head+`\nConfirm this ${bn.toLowerCase()} is loaded into the container?`,'Cancel',list))return false;
- b.loaded=true;b.loadedBy=me();b.loadedAt=new Date().toISOString();syncWl(o,b);save();render();evAsk(o.id,null,b.id,again?()=>setTimeout(again,350):null);
+ if(b.loaded){if(await ask(head+`\nAlready loaded ${boxWhen(b)}${b.loadedBy?' by '+b.loadedBy:''}. Undo this?`,'Keep loaded',list)){b.loaded=false;b.loadedBy='';b.loadedAt='';delete b.loadPhoto;delete b.cn;delete b.tp;syncWl(o,b);save();render();toast(bn+' '+b.n+' set to not loaded')}return false}
+ if(!await loadVeh(o))return false;
+ if(!await ask(head+`\n${vehTxt(o)}\nConfirm this ${bn.toLowerCase()} is loaded?`,'Cancel',list))return false;
+ b.loaded=true;b.loadedBy=me();b.loadedAt=new Date().toISOString();b.cn=o.lv.container;b.tp=o.lv.plate;syncWl(o,b);save();render();evAsk(o.id,null,b.id,again?()=>setTimeout(again,350):null);
  const left=o.boxes.filter(x=>!x.loaded).length;toast(left?`✔ ${bn} ${b.n} loaded · ${left} left`:'✔ All loaded');
  return !!again;
 }
@@ -3160,6 +3190,8 @@ const JK=[
 ['return supplier returns spoilage note','Lot ☰ Actions → “↩ Return to supplier” prints a return note. See all in “↩ Supplier returns”.'],
 ['pending approval purchase key in approve reject receipt','Account → Pending Approval: key in a purchase (or scan the receipt), then a person with approve permission uses “✔ Approve” or “✖ Reject”. “↩ Back to pending” undoes it.'],
 ['petty cash cash in cash out summary report','Account → Petty Cash: “✍ Key in cash in/out”, scan a receipt, and make a summary with “➕ New summary”. “📄 Report (PDF)” prints it.'],
+['truck container number plate loading details before load boxes change vehicle','When you press “📷 Scan to load” (before the camera opens), a window asks for the CONTAINER NO and the TRUCK NUMBER PLATE. Key at least one. It is saved on the order and put on every box loaded after it. To change it (for example a second truck), press “🚛 Switch container / truck” on the camera screen, or “🚛 TRUCK / CONTAINER” in the packing list. The new truck number is also filled into the DO.'],
+['print packing list department dry chiller freezer chemical special request all separate','Open the packing list and press 🖨 Print. A window asks which department: Dry, Chiller, Freezer, Chemical or Special request (only departments that have items are shown), “All departments” (each department printed as its own packing list, one after another in the same print job) or “One list with every department”.'],
 ['invoice csv export excel do customer code accepted quantity delivered quantity uom','Open the DO and press “📤 Invoice CSV”. It follows the QNE N3 Sales Invoice page: customer code and name, billing address, phone, attention, term, date, Our DO #, Ref No. (customer PO), then one row per item with Stock code, description, Qty, UOM, Delivered qty and Accepted qty. Set the Customer code once in Delivery Orders → 👥 Customers → edit, and give each item its QNE N3 stock code as the item Code (Stock → the item → Code). Qty is the accepted quantity after “✔ Mark delivered”.'],
 ['do delivery order signed copy photo deliver delivered status','Open the DO and press “📷 Signed copy” to save a photo of the signed paper. Then press “✔ Mark delivered”, enter the date and who received it (change “Received” only for items the customer did not accept in full) and Save. The signed copy photo alone does not mark the DO delivered.'],
 ['do edit change delivery order lines customer','Open the DO and press ✎ Edit to change customer, date or items. Print it with “🖨 Print DO”.'],
