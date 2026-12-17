@@ -328,12 +328,12 @@ button.ol b{font-size:14px}
 #print .tx{font:2.8mm/3mm Arial,sans-serif;overflow:hidden;max-height:6.6mm;min-width:0}
 #print .tx.t2{font:2.4mm/2.6mm Arial,sans-serif;max-height:6.2mm}
 #print .tx.t3{font:2.1mm/2.3mm Arial,sans-serif;max-height:6.8mm}
-#print .ft{display:flex;gap:1.2mm;height:27mm;flex:none;border-top:.5mm solid #000;padding-top:.8mm}
-#print .fl{flex:1;font:2.5mm/4.2mm Arial,sans-serif;min-width:0}
+#print .ft{display:flex;gap:1.2mm;height:37mm;flex:none;border-top:.5mm solid #000;padding-top:.8mm}
+#print .fl{flex:1;font:2.5mm/5.2mm Arial,sans-serif;min-width:0}
 #print .fl .bn{font-weight:700;font-size:3.2mm}
 #print .fl span{display:block;border-bottom:.3mm solid #000;white-space:nowrap;overflow:hidden}
-#print .qr{border:0;border-radius:0;margin:0;display:block;width:25mm;flex:none;text-align:center;font:2mm/2.2mm Arial,sans-serif}
-#print .qr svg{width:23.5mm;height:23.5mm;display:block;margin:0 auto}
+#print .qr{border:0;border-radius:0;margin:0;display:block;width:34mm;flex:none;text-align:center;font:2mm/2.2mm Arial,sans-serif}
+#print .qr svg{width:33.5mm;height:33.5mm;display:block;margin:0 auto}
 /* sticker on an A4 / Letter sheet (page wider than 190 mm): the previous 4-per-sheet layout */
 @media print and (min-width:190mm){
 #print.lblAuto{display:grid!important;grid-template-columns:105mm 105mm;grid-auto-rows:148.2mm;width:210mm}
@@ -357,10 +357,10 @@ button.ol b{font-size:14px}
 #print.lblAuto .tx{font:3.1mm/3.3mm Arial,sans-serif;max-height:6.8mm}
 #print.lblAuto .tx.t2{font:2.7mm/2.9mm Arial,sans-serif;max-height:5.9mm}
 #print.lblAuto .tx.t3{font:2.4mm/2.65mm Arial,sans-serif;max-height:8mm}
-#print.lblAuto .ft{gap:2mm;height:33mm;padding-top:1mm}
+#print.lblAuto .ft{gap:2mm;height:44mm;padding-top:1mm}
 #print.lblAuto .fl{font:3mm/5.2mm Arial,sans-serif}
-#print.lblAuto .qr{width:30mm;margin:0;font:2.4mm/2.6mm Arial,sans-serif}
-#print.lblAuto .qr svg{width:29mm;height:29mm}
+#print.lblAuto .qr{width:40mm;margin:0;font:2.4mm/2.6mm Arial,sans-serif}
+#print.lblAuto .qr svg{width:39mm;height:39mm}
 #print.lblAuto .fl .bn{font-size:4mm}
 }
 @media print{#print .sh.ph{display:none}}
@@ -789,9 +789,10 @@ function vLite(){
  const O=DB.orders.find(x=>x.id===liteO&&!x.closed);if(liteV==='load'&&!O)liteV='loadPick';
  if(liteV==='load'){
   const L=O.lines.filter(l=>packedQty(l)>0.0005).sort((a,b)=>(lineLoaded(O,a)-lineLoaded(O,b))||(parseFloat(a.no)||0)-(parseFloat(b.no)||0)),done=L.filter(l=>lineLoaded(O,l)).length;
-  out(`<div class="top"><div class="row" style="gap:6px"><button class="s" data-a="back">← Back</button><b>${esc(O.no||'')} · ${esc(O.vessel||'')}</b></div><p class="row" style="gap:8px;align-items:center;margin:6px 0"><button class="p" data-a="lscan">📷 Scan to load</button><span class="tag ${done===L.length&&L.length?'ok':'warn'}" style="white-space:normal">${done} / ${L.length} loaded</span></p>${L.length?searchBox('Search item',liteQ):''}</div>
+  out(`<div class="top"><div class="row" style="gap:6px"><button class="s" data-a="back">← Back</button><b>${esc(O.no||'')} · ${esc(O.vessel||'')}</b></div><p class="row" style="gap:8px;align-items:center;margin:6px 0"><button class="p" data-a="lscan">📷 Scan to load</button><button class="s" data-a="lph">📷 Photos</button><span class="tag ${done===L.length&&L.length?'ok':'warn'}" style="white-space:normal">${done} / ${L.length} loaded</span></p>${L.length?searchBox('Search item',liteQ):''}</div>
   <div class="card lst">${L.length?L.map(l=>{const ld=lineLoaded(O,l),w=l.wts?.length>1?` · ${l.wl?.filter(Boolean).length||0}/${l.wts.length} ${kindName(ctnKind(zoneOf(l))).toLowerCase()}s`:'';return`<button class="ol lcard ${ld?'on':''}" data-a="tog" data-id="${l.id}" data-q="${qText([l.name,l.no])}"><b>${esc(l.no)}. ${esc(l.name)}</b><span>Ordered <b>${fq(l.qty)}</b> · Packed <b>${fq(packedQty(l))}</b> ${esc(l.unit)}${w}</span><span class="tag ${ld?'ok':'warn'}">${ld?'✔ Loaded':l.wts?.length>1?'☐ Tap to tick each carton':'☐ Tap when loaded'}</span></button>`}).join('')+NOHIT:'<p class="mut" style="padding:10px">Nothing packed on this list yet.</p>'}</div>`);
   bind({back:()=>{liteV='loadPick';render()},tog:id=>liteTog(O,O.lines.find(x=>x.id===id)),
+   lph:()=>photosDlg(O),
    lscan:async()=>{if(!await loadVeh(O,'start'))return;const cam=()=>scan(code=>{const r=boxFrom(code);if(r)return openBox(r,{again:cam});const k=byBarcode(code);
      const c=k&&O.lines.filter(l=>packedQty(l)>0.0005&&partsOf(l).some(x=>x.k===k)),l=c&&(c.find(x=>!lineLoaded(O,x))||c[0]);
      if(!l)return toast(k?`${iname(k)} is not packed on this list`:'This barcode is not linked to an item');
@@ -1000,7 +1001,7 @@ function boxPackDlg(o0,lite){
  <p class="row"><button data-x>Close</button><button class="p" id="bpPrint">🖨 Print this box's sticker</button></p>
  <label for="bpKind">Pack into</label><select id="bpKind"></select><label for="bpBox">Open ones</label><select id="bpBox"></select>${lblSizeHtml()}
  <div class="row bpadv"><div class="g"><label for="bpCode">Scan or type the barcode, then Enter</label><input id="bpCode" autocomplete="off" inputmode="numeric" placeholder="Barcode"></div><div class="g" style="max-width:8em"><label for="bpQty">Qty per scan</label><input id="bpQty" type="number" step="any" min="0" value="1"></div></div>
- <p class="row"><button class="s p" id="bpCam">📷 Scan with camera</button><label><input type="checkbox" id="bpCont" checked style="width:20px;height:20px"> Keep the camera open for the next item</label></p>
+ <p class="row"><button class="s p" id="bpCam">📷 Scan with camera</button><label><input type="checkbox" id="bpCont" style="width:20px;height:20px"> Keep the camera open for the next item</label></p>
  <div id="bpMsg" role="status" class="rline" hidden></div>
  <div id="phSt" class="row" style="margin:6px 0"></div><input type="file" id="phFile" accept="image/*" capture="environment" hidden><div id="bpIn"></div>
  <h3 style="margin:14px 0 4px">Still to put in a box</h3><input id="bpSearch" type="search" placeholder="Search item" autocomplete="off"><div id="bpLeft"></div>`);
@@ -1011,12 +1012,12 @@ function boxPackDlg(o0,lite){
   const open=o.boxes.filter(b=>!b.loaded&&(!S.zone||!b.zone||b.zone===S.zone));if(S.bid&&!open.some(b=>b.id===S.bid))S.bid='';
   $('#bpBox').innerHTML=`<option value="">➕ New ${kindName(S.kind).toLowerCase()} (starts with the next item)</option>`+open.map(b=>`<option value="${b.id}" ${b.id===S.bid?'selected':''}>${kindName(b.kind)} ${b.n}${b.zone?' · '+zName(b.zone):''} · ${b.items.length} item(s)</option>`).join('');
   const b=curBox();phPaint();$('#bpPrint').textContent=`🖨 Print this ${kindName(b?b.kind:S.kind).toLowerCase()}'s sticker`;
-  $('#bpIn').innerHTML=b?`<div class="rline"><div class="hd"><b>${kindName(b.kind)} ${b.n}</b>${b.zone?`<span class="tag z-${b.zone}">${zIcon(b.zone)} ${zName(b.zone)}</span>`:''}<span class="end"><button class="s" id="bpNext">Next ${kindName(b.kind).toLowerCase()}</button></span></div>${boxItems(o,b).length?b.items.map(i=>{const l=o.lines.find(x=>x.id===i.lid);return l?`<div class="row" style="gap:6px;margin-top:6px"><div class="g"><b>${esc(l.no)}. ${esc(l.name)}</b></div><input type="number" class="bq" step="any" min="0" data-bq="${l.id}" value="${i.qty}" style="width:6em"> ${esc(l.unit)} <button class="s d" data-brm="${l.id}" aria-label="Remove">✕</button></div>`:''}).join(''):'<p class="mut">Empty</p>'}</div>`:'';
+  $('#bpIn').innerHTML=b?`<div class="rline"><div class="hd"><b>${kindName(b.kind)} ${b.n}</b>${b.zone?`<span class="tag z-${b.zone}">${zIcon(b.zone)} ${zName(b.zone)}</span>`:''}<span class="end"><button class="s" id="bpNext">Next ${kindName(b.kind).toLowerCase()}</button></span></div>${boxItems(o,b).length?b.items.map((i,ix)=>{const l=o.lines.find(x=>x.id===i.lid);return l?`<div class="row" style="gap:6px;margin-top:6px"><div class="g"><b>${esc(l.no)}. ${esc(boxName(l,i))}</b></div><input type="number" class="bq" step="any" min="0" data-bq="${ix}" value="${i.qty}" style="width:6em"> ${esc(l.unit)} <button class="s d" data-brm="${ix}" aria-label="Remove">✕</button></div>`:''}).join(''):'<p class="mut">Empty</p>'}</div>`:'';
   const left=o.lines.map(l=>({l,rem:r3(l.qty-boxedQty(o,l))})).filter(x=>x.rem>0&&(!S.zone||zoneOf(x.l)===S.zone));
   $('#bpLeft').innerHTML=left.length?ZONES.map(z=>{const L=left.filter(x=>zoneOf(x.l)===z[0]);return L.length?`<div class="rline z-${z[0]}" style="border-left-color:var(--zc)"><b>${z[2]} ${z[1]} · ${L.length} left</b>${L.map(({l,rem})=>`<div class="row" data-q="${qText([l.no+'.',l.name])}" style="gap:6px;margin-top:6px"><div class="g">${esc(l.no)}. ${esc(l.name)}<br><span class="mut">${fq(rem)} ${esc(l.unit)} not boxed</span></div><input type="number" class="bq" step="any" min="0" value="${rem}" style="width:6em" data-lq="${l.id}"><button class="s p" data-ladd="${l.id}">Add</button><button class="s" data-lctn="${l.id}" title="Make one sticker for each ${kindName(ctnKind(z[0])).toLowerCase()}">🏷 Per ${kindName(ctnKind(z[0])).toLowerCase()}</button></div>`).join('')}</div>`:''}).join(''):'<p class="tag ok">✔ Every item is in a box</p>';
   $$('#bpLeft [data-q]').forEach(r=>r.hidden=!hit(r,$('#bpSearch').value));
-  $$('#bpIn [data-bq]').forEach(e=>e.onchange=()=>{const o=O(),bx=curBox(),i=bx.items.find(x=>x.lid===e.dataset.bq),q=r3(e.value);if(q>0)i.qty=q;else bx.items=bx.items.filter(x=>x!==i);save();render();paint()});
-  $$('#bpIn [data-brm]').forEach(e=>e.onclick=()=>{const bx=curBox();bx.items=bx.items.filter(x=>x.lid!==e.dataset.brm);save();render();paint()});
+  $$('#bpIn [data-bq]').forEach(e=>e.onchange=()=>{const bx=curBox(),i=bx.items[+e.dataset.bq],q=r3(e.value);if(!i)return;if(q>0)i.qty=q;else bx.items=bx.items.filter(x=>x!==i);save();render();paint()});
+  $$('#bpIn [data-brm]').forEach(e=>e.onclick=()=>{const bx=curBox(),i=bx.items[+e.dataset.brm];bx.items=bx.items.filter(x=>x!==i);save();render();paint()});
   $$('#bpLeft [data-ladd]').forEach(e=>e.onclick=async()=>{const l=O().lines.find(x=>x.id===e.dataset.ladd),q=r3($(`#bpLeft [data-lq="${l.id}"]`).value);if(!(q>0))return toast('Enter a quantity');await addTo(l,keyFor(l),q);paint()});
   $$('#bpLeft [data-lctn]').forEach(e=>e.onclick=()=>perCtn(O().lines.find(x=>x.id===e.dataset.lctn)));
   if($('#bpNext'))$('#bpNext').onclick=()=>{S.bid='';paint();$('#bpCode').focus()};
@@ -1030,7 +1031,8 @@ function boxPackDlg(o0,lite){
   if(r3(done+q)>l.qty&&!await ask(`${l.name}: the boxes would hold ${fq(done+q)} ${l.unit} but the order is ${fq(l.qty)} ${l.unit}. Add anyway?`))return false;
   if(!b){b={id:uid(),n:nextBoxNo(o),items:[],zone:z,kind:S.kind||'box',loaded:false,loadedBy:'',loadedAt:''};o.boxes.push(b);S.bid=b.id}
   if(!b.zone)b.zone=z;
-  const it=b.items.find(i=>i.lid===l.id);it?it.qty=r3(it.qty+q):b.items.push({lid:l.id,qty:q});
+  /* one row for each stock item of the line (a flavour is its own row), so a new scan never changes a row that is already there */
+  const it=b.items.find(i=>i.lid===l.id&&(i.k||k)===k);it?(it.qty=r3(it.qty+q),it.k=k):b.items.push({lid:l.id,qty:q,k});
   const need=r3(Math.min(lineTarget(l),boxedQty(o,l))-packedQty(l));let got=0;if(need>0)got=autoPick(o,l,k,need);
   save();render();
   const rem=r3(l.qty-boxedQty(o,l));
@@ -1045,7 +1047,7 @@ function boxPackDlg(o0,lite){
   const n=Math.floor(+$('#pcN').value),each=r3($('#pcQ').value);
   if(!(n>=1&&n<=200)||!(each>0))return say('Enter how many '+kn+'s (1 to 200) and the quantity in each.',true);
   const made=[];let left=rem;
-  for(let i=0;i<n&&left>1e-6;i++){const q=r3(Math.min(each,left));left=r3(left-q);const b={id:uid(),n:nextBoxNo(o),items:[{lid:l.id,qty:q}],zone:z,kind:kd,loaded:false,loadedBy:'',loadedAt:''};o.boxes.push(b);made.push(b)}
+  for(let i=0;i<n&&left>1e-6;i++){const q=r3(Math.min(each,left));left=r3(left-q);const b={id:uid(),n:nextBoxNo(o),items:[{lid:l.id,qty:q,k:keyFor(l)}],zone:z,kind:kd,loaded:false,loadedBy:'',loadedAt:''};o.boxes.push(b);made.push(b)}
   const need=r3(Math.min(lineTarget(l),boxedQty(o,l))-packedQty(l));let got=0;if(need>0)got=autoPick(o,l,keyFor(l),need);
   S.bid='';save();render();paint();
   say(`✔ ${made.length} ${kn}${made.length>1?'s':''} made for <b>${esc(l.no)}. ${esc(l.name)}</b> (${made.map(b=>b.n).join(', ')})${need>0&&got<need?`<br><b>Stock is short by ${fq(r3(need-got))} ${esc(l.unit)}.</b>`:''}<div class="row" style="margin-top:6px"><button class="s p" id="pcPrint">🖨 Print ${made.length} sticker${made.length>1?'s':''}</button></div>`,need>0&&got<need);
@@ -1053,8 +1055,8 @@ function boxPackDlg(o0,lite){
  const handle=async code=>{
   const o=O(),k=byBarcode(code);
   if(!k){const ls=o.lines.map(l=>({l,rem:r3(l.qty-boxedQty(o,l))})).sort((a,b)=>(b.rem>0)-(a.rem>0));
-   say(`Barcode <b>${esc(code)}</b> is not linked to an item yet. Which item is it?<div class="row" style="margin-top:6px"><select id="bpWho" style="flex:1">${ls.map(({l,rem})=>`<option value="${l.id}">${esc(l.no)}. ${esc(l.name)}${rem>0?'':' (all boxed)'}</option>`).join('')}</select><button class="s p" id="bpLink">Link and add</button></div>`,true);
-   $('#bpLink').onclick=async()=>{const l=O().lines.find(x=>x.id===$('#bpWho').value);if(l&&linkBarcode(keyFor(l),code)){say('');await handle(code);paint()}};return}
+   say(`Barcode <b>${esc(code)}</b> is not linked to an item yet. Which item is it?<div class="row" style="margin-top:6px"><select id="bpWho" style="flex:1"><option value="">— choose the item —</option>${ls.map(({l,rem})=>`<option value="${l.id}">${esc(l.no)}. ${esc(l.name)}${rem>0?'':' (all boxed)'}</option>`).join('')}</select><button class="s p" id="bpLink">Link and add</button></div>`,true);
+   $('#bpLink').onclick=async()=>{const l=O().lines.find(x=>x.id===$('#bpWho').value);if(!l)return toast('Choose the item first');if(linkBarcode(keyFor(l),code)){say('');await handle(code);paint()}};return}
   const cands=o.lines.filter(l=>partsOf(l).some(p=>p.k===k));
   if(!cands.length)return say(`<b>${esc(iname(k))}</b> is not on this packing list.`,true);
   const l=cands.find(x=>r3(x.qty-boxedQty(o,x))>0)||cands[0];
@@ -1070,6 +1072,7 @@ function boxPackDlg(o0,lite){
  lblSizeWire();$('#bpPrint').onclick=()=>{const b=curBox();if(!b||!b.items.length)return toast('Put at least one item in the box first');printLabels(O(),[b])};
  if(lite){$('#dlg').classList.add('bplite');$('#bpCam').classList.add('bplg')}else $('#dlg').classList.remove('bplite');
  $('#phFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f&&curBox())try{await phTake(oid,S.bid,f);paint()}catch(x){toast('Photo failed: '+x.message)}};
+ $('#bpPrint').insertAdjacentHTML('afterend',' <button class="s" id="phLst">📷 Photos</button>');$('#phLst').onclick=()=>photosDlg(O());
  if(!lite)$('#bpPrint').insertAdjacentHTML('afterend',' <button class="s" id="phArc">🖼 Photo archive</button>'),$('#phArc').onclick=photoArchiveDlg;
  paint();if(!lite)$('#bpCode').focus();
 }
@@ -1153,6 +1156,22 @@ function zipOf(files){const P=[],C=[];let off=0;const enc=new TextEncoder();
   C.push(c.buffer,n);off+=30+n.length+data.length}
  const cs=C.reduce((a,x)=>a+x.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
  return new Blob([...P,...C,e.buffer],{type:'application/zip'})}
+/* every photo of an order in one place: for each box the packed photo and the load photo (and photos of items loaded without a box). onlyLid = only the boxes of one packing list line */
+function photosDlg(o,onlyLid){
+ const L=onlyLid?o.lines.find(x=>x.id===onlyLid):null,K=b=>kindName(b.kind);
+ const boxes=(o.boxes||[]).filter(b=>b.items.length&&(!L||b.items.some(i=>i.lid===L.id))).sort((a,b)=>a.n-b.n);
+ const lnk=(on,id,txt)=>on?`<a href="#" class="s phl" data-ph="${o.id}|${id}" style="padding:8px 12px">📷 ${txt}</a>`:`<span class="tag warn">No ${txt.toLowerCase()}</span>`;
+ const card=b=>{const it=boxItems(o,b);return`<div class="rline ${b.loaded?'done':'wait'}" data-pb="${b.loadPhoto?'1':'0'}${b.photo?'1':'0'}"><div class="hd"><b>${K(b)} ${b.n}</b>${b.zone?`<span class="tag z-${b.zone}">${zIcon(b.zone)} ${zName(b.zone)}</span>`:''}<span class="tag ${b.loaded?'ok':'warn'} end">${b.loaded?'✔ Loaded':'Not loaded'}</span></div>
+  <div class="mut" style="white-space:normal">${it.map(x=>esc(x.name+' '+boxQty(x.qty)+' '+x.unit)).join(' · ')}</div>
+  ${b.loaded&&(b.tp||b.cn)?`<div class="mut">${b.tp?'Truck '+esc(b.tp):''}${b.tp&&b.cn?' · ':''}${b.cn?'Container '+esc(b.cn):''}${b.loadedBy?' · '+esc(b.loadedBy):''}</div>`:''}
+  <div class="row" style="gap:8px;margin-top:6px">${lnk(b.photo,b.id,'Packed photo')}${b.loaded||b.loadPhoto?lnk(b.loadPhoto,b.id+'|bl','Load photo'):''}</div></div>`};
+ const ip=o.lines.filter(l=>l.ldPhoto&&(!L||l===L));
+ modal(`<h2>📷 Photos</h2><p class="mut">${esc(o.no||'')} · ${esc(o.vessel||'')}${L?' · '+esc(L.name):''}</p>
+ <label for="phFilter">Show</label><select id="phFilter"><option value="">All boxes</option><option value="0">Boxes with no load photo</option><option value="x0">Boxes with no packed photo</option></select>
+ <div id="phCards">${boxes.map(card).join('')||'<p class="mut">No boxes yet.</p>'}</div>
+ ${ip.length?`<h3 style="margin:12px 0 4px">Items loaded without a box</h3>${ip.map(l=>`<div class="rline done"><b>${esc(l.no)}. ${esc(l.name)}</b><div class="row" style="margin-top:6px"><a href="#" class="s phl" data-ph="${o.id}|${l.id}|l" style="padding:8px 12px">📷 Load photo</a></div></div>`).join('')}`:''}
+ <p class="row"><button data-x>Close</button></p>`);
+ $('#phFilter').onchange=e=>{const v=e.target.value;$$('#phCards [data-pb]').forEach(c=>{const m=c.dataset.pb;c.hidden=v==='0'?m[0]==='1':v==='x0'?m[1]==='1':false})}}
 function photoArchiveDlg(){
  const by={},add=(ph,o,nm)=>{if(ph)(by[ph.repo]=by[ph.repo]||[]).push({o,ph,nm})};
  DB.orders.forEach(o=>{(o.boxes||[]).forEach(b=>{add(b.photo,o,`Box${b.n}_packed`);add(b.loadPhoto,o,`Box${b.n}_loaded`)});o.lines.forEach(l=>add(l.ldPhoto,o,`Item${String(l.no).replace(/[^\w]/g,'')}_${String(l.name).replace(/[^\w]+/g,'_').slice(0,30)}_loaded`))});
@@ -1193,14 +1212,15 @@ function vPack(){
    const moreB=()=>sec.length?` <details class="rm"><summary title="More actions" aria-label="More actions">⋯</summary><div class="rmp">${sec.join('')}<div class="rmpo">${poTags}</div></div></details>`:'';
    const pos=linePOs(o,l,P[l.id]),poTags=pos.map(x=>{const t=`🛒 ${esc(x.no)}`,c=`pochip ${x.over?'over':x.wait?'wait':''}`;return can('po.view')?`<button class="${c}" data-a="gopo" data-id="${x.id}">${t}</button>`:`<span class="${c}">${t}</span>`}).join(' ');
    const bxs=(o.boxes||[]).map(b=>({b,q:b.items.filter(i=>i.lid===l.id).reduce((t,i)=>t+i.qty,0)})).filter(x=>x.q>0),
-    boxTag=(bxs.length?`<div class="lot">📦 ${bxs.map(x=>`${x.b.photo?`<a href="#" class="phl" data-ph="${o.id}|${x.b.id}" title="View box photo">📷 Box ${x.b.n}</a>`:`Box ${x.b.n}`}: ${fq(x.q)} ${esc(l.unit)}${x.b.loaded?' ✔ loaded':''}${x.b.loadPhoto?` <a href="#" class="phl" data-ph="${o.id}|${x.b.id}|bl" title="View load photo">📷 loaded</a>`:''}`).join(' · ')}</div>`:'')+(l.ldPhoto?`<div class="lot"><a href="#" class="phl" data-ph="${o.id}|${l.id}|l">📷 Load photo</a></div>`:''),
+    nph=bxs.filter(x=>x.b.photo).length+bxs.filter(x=>x.b.loadPhoto).length+(l.ldPhoto?1:0),
+    boxTag=(nph?`<div class="lot"><button class="s" data-a="phs" data-id="${l.id}" title="Show the box and load photos of this item">📷 ${nph} photo${nph>1?'s':''}</button></div>`:'')+(bxs.length?`<div class="lot">📦 ${bxs.map(x=>`${x.b.photo?`<a href="#" class="phl" data-ph="${o.id}|${x.b.id}" title="View box photo">📷 Box ${x.b.n}</a>`:`Box ${x.b.n}`}: ${fq(x.q)} ${esc(l.unit)}${x.b.loaded?' ✔ loaded':''}${x.b.loadPhoto?` <a href="#" class="phl" data-ph="${o.id}|${x.b.id}|bl" title="View load photo">📷 loaded</a>`:''}`).join(' · ')}</div>`:'')+(l.ldPhoto?`<div class="lot"><a href="#" class="phl" data-ph="${o.id}|${l.id}|l">📷 Load photo</a></div>`:''),
     bcs=[...new Set(partsOf(l).flatMap(x=>DB.items[x.k]?.barcodes||[]))],
     bcTxt=`▮ ${bcs.length?esc(bcs[0])+(bcs.length>1?' +'+(bcs.length-1):''):'Add barcode'}`,
     bcChip=o.closed||!can('pack.pick')?(bcs.length?`<span class="pochip bc">${bcTxt}</span>`:''):`<button class="pochip bc" data-a="bc" data-id="${l.id}" title="Scan to link a barcode to this item">${bcTxt}</button>`;
    const det=[chosen,lots,boxTag.replace(/<\/?div[^>]*>/g,'')].filter(Boolean).join(' | ');
    rows+=`<tr data-no="${esc(String(l.no))}" data-n="${esc(nz([l.name,...(named?partsOf(l).map(x=>iname(x.k)):[])].join(' ')))}" data-b="${esc((DB.items[l.k]?.barcodes||[]).join(' ').toUpperCase())}" data-o="${esc(nz([l.cat,zName(zn),...pos.map(x=>x.no)].filter(Boolean).join(' ')))}" data-q="${qText([l.no+'.',l.name,l.cat,zName(zn),...pos.map(x=>x.no),...(named?partsOf(l).map(x=>iname(x.k)):[]),...(DB.items[l.k]?.barcodes||[])])}"><td class="c-no ${ld?'ldn':''}" ${can('pack.pick')?`data-a="ld" data-id="${l.id}" role="button" tabindex="0"`:''} title="${ld?'Loaded'+(l.ld&&l.ldBy?' by '+esc(l.ldBy):''):part?'Part loaded':'Not loaded yet. Tap to tick when loaded'}"><span class="lk">${ld?'✔':part?'◐':'☐'}</span> ${esc(l.no)}</td><td class="c-nm" title="${esc(l.name)}">${esc(l.name)}${lineLocs(l,p).length?`<small class="lcn">📍 ${esc(lineLocs(l,p).join(' · '))}</small>`:''}</td><td class="c-lc">${lineLocs(l,p).length?`<b>${esc(lineLocs(l,p).join(' · '))}</b>`:'<span class="mut">–</span>'}</td><td class="n c-or">${fq(l.qty)} ${esc(l.unit)}</td><td class="n c-st">${o.closed?'–':fq(p.avail)}</td><td class="n c-pk">${fq(pk)}</td><td class="c-po">${poTags||'<span class="mut">–</span>'}</td><td class="c-bc">${bcChip||'<span class="mut">–</span>'}</td><td class="c-sd">${st}</td><td class="c-ac">${btn}${moreB()}</td><td class="c-wt">${wZone(zn)?`<button class="s" data-a="wts" data-id="${l.id}" title="Weight of each ${kindName(ctnKind(zn)).toLowerCase()}">${l.wts?.length?'⚖ '+fq(r3(l.wts.reduce((t,x)=>t+x,0)))+' kg · '+l.wts.length:'⚖ Weight'}</button>`:'<span class="mut">–</span>'}</td><td class="c-dt" title="${det.replace(/<br>/g,' | ').replace(/"/g,'&quot;')}">${det.replace(/<br>/g,' | ')}</td></tr>`});
   h+=`<div class="card top pkh"><div class="hd" style="margin-bottom:4px"><button class="s" data-a="back">← All orders</button><b>${esc(o.no||'')}</b><b class="vs">🚢 ${esc(o.vessel)}</b><span>${esc(o.location)} · Order ${esc(o.po||'-')} · Deliver <b>${dmy(o.deliver)||'?'}</b> · ${esc(o.port)}</span>${o.closed?'<span class="tag end">Closed</span>':''}</div>
-  <div class="row fn" style="gap:6px;margin-bottom:6px">${o.closed?`<button class="s p" data-a="reopen">Reopen order</button>`:`<button class="s p" data-g="1" data-a="scan">📷 Scan item</button><button class="s p" data-g="1" data-a="packAll">✔ Pack all</button><button class="s p" data-g="1" data-a="mkpo">🛒 Order shortage</button><button class="s p" data-g="2" data-a="boxpack">📦 Pack into boxes</button><button class="s p" data-g="2" data-a="scanload">📷 Scan to load</button><button class="s p" data-g="3" data-a="mkdo">🚚 Create DO</button><button class="s" data-g="4" data-a="close">Close order</button>`}<button class="s" data-g="2" data-a="veh">🚛 TRUCK / CONTAINER${o.lv?': '+esc(o.lv.plate||o.lv.container):''}</button><button class="s" data-g="3" data-a="print">🖨 Print</button><button class="s" data-g="1" data-a="zones">🗂 Set types</button><button class="s" data-g="2" data-a="labels">${(()=>{const bx=o.boxes||[];return'🏷 Box labels'+(bx.length?` (${bx.filter(x=>x.loaded).length}/${bx.length} loaded)`:'')})()}</button><button class="s" data-g="3" data-a="csv">Export CSV</button><button class="s" data-g="4" data-a="edit">Edit order</button><button class="s d" data-g="4" data-a="del">Delete order</button></div>
+  <div class="row fn" style="gap:6px;margin-bottom:6px">${o.closed?`<button class="s p" data-a="reopen">Reopen order</button>`:`<button class="s p" data-g="1" data-a="scan">📷 Scan item</button><button class="s p" data-g="1" data-a="packAll">✔ Pack all</button><button class="s p" data-g="1" data-a="mkpo">🛒 Order shortage</button><button class="s p" data-g="2" data-a="boxpack">📦 Pack into boxes</button><button class="s p" data-g="2" data-a="scanload">📷 Scan to load</button><button class="s p" data-g="3" data-a="mkdo">🚚 Create DO</button><button class="s" data-g="4" data-a="close">Close order</button>`}<button class="s" data-g="2" data-a="phall">📷 Photos</button><button class="s" data-g="2" data-a="veh">🚛 TRUCK / CONTAINER${o.lv?': '+esc(o.lv.plate||o.lv.container):''}</button><button class="s" data-g="3" data-a="print">🖨 Print</button><button class="s" data-g="1" data-a="zones">🗂 Set types</button><button class="s" data-g="2" data-a="labels">${(()=>{const bx=o.boxes||[];return'🏷 Box labels'+(bx.length?` (${bx.filter(x=>x.loaded).length}/${bx.length} loaded)`:'')})()}</button><button class="s" data-g="3" data-a="csv">Export CSV</button><button class="s" data-g="4" data-a="edit">Edit order</button><button class="s d" data-g="4" data-a="del">Delete order</button></div>
   <div class="srow"><span class="ldprog ${n.tl?'':'full'}" title="Items loaded into the container">🚚 Loaded ${o.lines.length-n.tl}/${o.lines.length}</span>${o.closed?'':'<button class="s p ldscan" data-a="scanload">📷 Scan to load</button>'}<div class="chips mini">${[['all','All',''],['ready','Pick','ok'],['short','Short','bad'],['done','Packed','ok'],['tl','To load','']].map(([k,t,c])=>`<button class="${c} ${packF===k?'on':''}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div>${searchBox('Search item in this order',packLQ)}</div>${zoneBar}</div>
   <div class="card lst">${NOHIT}<table class="cards pk"><thead><tr><th>No</th><th>Item name</th><th>Location</th><th class="n">Order</th><th class="n">Stock</th><th class="n">Packed</th><th>PO number</th><th>Barcode</th><th>Status</th><th>Action</th><th>Weight</th><th>Picked / box</th></tr></thead><tbody>${rows}</tbody></table></div>`;
  }
@@ -1249,6 +1269,7 @@ function vPack(){
   reopen:()=>{o.closed=false;save();render()},
   print:()=>printPacking(o),
   veh:async()=>{if(await loadVeh(o,true))render()},
+  phall:()=>photosDlg(o),phs:id=>photosDlg(o,id),
   csv:()=>{const P=plan();download(`packing-${o.po.replace(/\W+/g,'-')}.csv`,csv([['No','Type','Category','Particular','Ordered','Unit','Packed','Loaded','Available','Short','Lots picked (qty@expiry)'],...o.lines.map(l=>[l.no,zName(zoneOf(l)),l.cat,l.name,l.qty,l.unit,packedQty(l),lineLoaded(o,l)?'Yes':'No',P[l.id]?.avail??'',P[l.id]?.short??'',l.picks.map(a=>`${isMatched(l)?iname(pickKey(l,a))+' ':''}${a.qty}@${a.expiry||'-'}`).join('; ')])]))},
   edit:()=>{draft=JSON.parse(JSON.stringify(o));draft.editing=o.id;draft.warn=[];render()},
   del:async()=>{if(!await ask('Delete this order? Picked stock will be returned.'))return;logA('Deleted packing list '+(o.no||''));if(!o.closed)o.lines.forEach(l=>unpick(o,l));else if(!await ask('This order is closed. Delete the record only (stock is NOT returned)?'))return;DB.orders=DB.orders.filter(x=>x!==o);curOrder=null;save();render()}
@@ -1291,12 +1312,14 @@ function linkDlg(o,id){
  /* every item with a balance in Stock Balance */
  const stock=Object.keys(DB.items).map(k=>{const lots=lotsOf(k),sum=a=>r3(a.reduce((s,x)=>s+x.qty,0));return{k,lots,total:sum(lots),valid:sum(lots.filter(x=>!x.expiry||x.expiry>=minDate))}}).filter(x=>x.total>0).sort((a,b)=>iname(a.k).localeCompare(iname(b.k)));
  modal(`<h2>Choose stock</h2><p><b>${esc(l.name)}</b> · order ${fq(l.qty)} ${esc(l.unit)}</p><div class="row"><button class="p" id="lOk">Save</button><button data-x>Cancel</button></div>
- <div id="lsel"></div><p id="lsum" role="status"></p><label id="lremL" class="rem" hidden><input type="checkbox" id="lrem"> Remember this name for future orders</label><label id="lsameL" class="rem" hidden><input type="checkbox" id="lsame"> Same product, only the name is different (the DO will not say “replaces”)</label><p id="lerr" class="tag bad" role="alert" style="white-space:normal" hidden></p>
+ <div id="lsel"></div><p id="lsum" role="status"></p><label id="lremL" class="rem" hidden><input type="checkbox" id="lrem"> Remember this name for future orders</label><label id="lsameL" class="rem" hidden><input type="checkbox" id="lsame"> Same item, only the flavour / variety / name is different. The DO keeps the ordered name and lists what was given below it (no “replaces”)</label><p id="lerr" class="tag bad" role="alert" style="white-space:normal" hidden></p>
  <label for="ls">Add stock (choose one or more)</label><input id="ls" type="search" placeholder="Type item name or barcode" autocomplete="off"><div id="lres" class="pickl"></div>`);
  const total=()=>r3(sel.reduce((s,x)=>s+(+x.qty||0),0));
  /* remembering needs exactly one stock item; the tick belongs to the item it was set for */
  let tick=null;
- const remember=()=>{const one=sel.length===1&&sel[0].k!==own;$('#lremL').hidden=!one;$('#lsameL').hidden=!one;if(!one)return;if(!remember.set){remember.set=1;$('#lsame').checked=!!(l.same||aliasOf(own)?.same)}
+ const remember=()=>{const one=sel.length===1&&sel[0].k!==own,any=sel.some(x=>x.k!==own);$('#lremL').hidden=!one;$('#lsameL').hidden=!any;
+  if(any&&!remember.set){remember.set=1;$('#lsame').checked=l.same!==undefined?!!l.same:(sel.length>1||!!(one&&aliasOf(own)?.same))}
+  if(!one)return;
   $('#lrem').checked=tick?.k===sel[0].k?tick.on:aliasOf(own)?.k===sel[0].k;$('#lrem').onchange=e=>tick={k:sel[0].k,on:e.target.checked}};
  const summary=()=>{const rest=r3(l.qty-total());$('#lsum').innerHTML=!sel.length?'':rest>0?`Chosen <b>${fq(total())}</b> · Remaining <b>${fq(rest)} ${esc(l.unit)}</b> stays as ${esc(l.name)}`:rest<0?`<span class="tag warn">Chosen ${fq(total())} is more than ordered</span>`:`<span class="tag ok">All ${fq(l.qty)} ${esc(l.unit)} chosen</span>`};
  const chosen=()=>{$('#lsel').innerHTML=sel.map((x,i)=>{const got=pickedIn(x.k),diff=iunit(x.k)!==l.unit;return`<div class="rline" data-i="${i}"><div class="hd"><b>${esc(iname(x.k))}</b>${got?`<span class="tag ok">Picked ${fq(got)} ${esc(iunit(x.k))}</span>`:`<button class="s d end" data-rm="${i}">✕ Remove</button>`}</div><div class="row"><div class="g"><label>Quantity (${esc(l.unit)})</label><input type="number" step="any" min="0" data-f="qty" value="${x.qty}"></div>${diff?`<div class="g"><label>1 ${esc(iunit(x.k))} = how many ${esc(l.unit)}?</label><input type="number" step="any" min="0" data-f="per" value="${x.per||''}" ${got?'disabled':''}></div>`:''}</div></div>`}).join('');
@@ -1317,7 +1340,7 @@ function linkDlg(o,id){
   if(over&&!await ask(`You chose ${fq(sumQ)} ${l.unit} but only ${fq(l.qty)} ${l.unit} was ordered. The packing list and the delivery order will use all ${fq(sumQ)} ${l.unit} (${fq(r3(sumQ-l.qty))} extra). Proceed?`))return;
   const one=!$('#lremL').hidden,on=$('#lrem').checked;
   l.picks.forEach(p=>{p.k=pickKey(l,p);p.per=p.per||1});
-  l.k=item(l.name,l.unit);if(parts.length)l.parts=parts;else delete l.parts;if(over)l.over=true;else delete l.over;if(one&&$('#lsame').checked)l.same=true;else delete l.same;
+  l.k=item(l.name,l.unit);if(parts.length)l.parts=parts;else delete l.parts;if(over)l.over=true;else delete l.over;if(!$('#lsameL').hidden&&$('#lsame').checked)l.same=true;else delete l.same;
   if(one){const x=parts[0];if(on)DB.items[own].alias={k:x.k,per:x.per,...($('#lsame').checked&&{same:true})};else if(DB.items[own].alias?.k===x.k)delete DB.items[own].alias}
   save();closeModal();render();if(!parts.length)await forgetName(own)};
  chosen();list();
@@ -1679,7 +1702,10 @@ function doQty(l){
 /* quantity of a packing-list line that earlier DOs of the same packing list already carry */
 const inDOs=(o,lid)=>r3(DB.dos.filter(d=>d.orderId===o.id).reduce((s,d)=>s+d.lines.filter(l=>l.lid===lid).reduce((t,l)=>t+(+l.qty||0),0),0));
 function doLinesFrom(o){
- return [...o.lines].filter(l=>packedQty(l)>0.0005&&lineLoaded(o,l)).sort((a,b)=>(parseFloat(a.no)||0)-(parseFloat(b.no)||0)||String(a.no).localeCompare(String(b.no),undefined,{numeric:true})).map(l=>{const sub=isMatched(l)&&!l.same?[...new Set(partsOf(l).map(x=>iname(x.k)).filter(n=>n!==cleanName(l.name)))].join(' + '):'';return{lid:l.id,name:sub||l.name,orig:sub?l.name:'',unit:l.unit,qty:r3(packedQty(l)-inDOs(o,l.id)),expiry:[...new Set(l.picks.map(a=>a.expiry).filter(Boolean))].sort().map(dmy).join(', '),remark:''}}).filter(l=>l.qty>0);
+ return [...o.lines].filter(l=>packedQty(l)>0.0005&&lineLoaded(o,l)).sort((a,b)=>(parseFloat(a.no)||0)-(parseFloat(b.no)||0)||String(a.no).localeCompare(String(b.no),undefined,{numeric:true})).map(l=>{const sub=isMatched(l)&&!l.same?[...new Set(partsOf(l).map(x=>iname(x.k)).filter(n=>n!==cleanName(l.name)))].join(' + '):'';
+  /* same item (flavour / variety): the DO keeps the packing list name, and the line below lists what was given */
+  const ps=isMatched(l)&&l.same?partsOf(l):[],flv=ps.length&&(ps.length>1||iname(ps[0].k)!==cleanName(l.name))?ps.map(x=>{const g=l.picks.filter(a=>pickKey(l,a)===x.k).reduce((t,a)=>t+pickQty(a),0)||x.qty;return `${iname(x.k)} ${fq(r3(g))} ${l.unit}`}).join(' + '):'';
+  return{lid:l.id,name:sub||l.name,orig:sub?l.name:'',...(flv&&{flv}),unit:l.unit,qty:r3(packedQty(l)-inDOs(o,l.id)),expiry:[...new Set(l.picks.map(a=>a.expiry).filter(Boolean))].sort().map(dmy).join(', '),remark:''}}).filter(l=>l.qty>0);
 }
 /* ---------- Customers (Delivery Order menu): who we deliver to, so a DO can be filled in from one pick ---------- */
 function customerDlg(id,after){
@@ -1722,7 +1748,7 @@ function vDO(){
  $('#main').innerHTML=`<div class="top"><div class="card pkh"><div class="row fn" style="gap:6px;margin-bottom:6px"><button class="s p" data-a="print">🖨 Print DO</button><button class="s" data-a="photo">📷 Signed copy${d.photo?' ✔':''}</button><button class="s p" data-a="${d.status==='delivered'?'undeliver':'deliver'}">${d.status==='delivered'?'↩ Back to “to deliver”':'✔ Mark delivered'}</button><button class="s" data-a="edit">✎ Edit</button><button class="s" data-a="exp">Export CSV</button><button class="s" data-a="expI" title="Sales invoice layout for QNE N3: one row per item">📤 Invoice CSV</button><button class="s d" data-a="del">Delete</button></div>
  <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button class="s" data-a="back">← All DO</button><b>${esc(d.no)}</b> ${d.status==='delivered'?`<span class="tag ok">✔ Delivered ${dmy(d.recvDate)}${d.recvBy?' · received by '+esc(d.recvBy):''}${d.lines.some(l=>l.ord)?' · '+d.lines.filter(l=>l.ord).length+' short':''}</span>`:'<span class="tag warn">To deliver</span>'}</div>
  <div class="doinfo">${info.map(([k,v])=>`<span><small>${k}</small><b>${esc(v)}</b></span>`).join('')}</div></div></div>
- <div class="card lst"><div class="gt" style="--c:50px 80px minmax(300px,2fr) 170px 90px 70px 150px;--mw:980px"><div class="gh"><span>No</span><span>Item code</span><span>Item name</span><span>Packaging</span><span class="n">Qty</span><span>Unit</span><span>Expiry</span></div>${d.lines.map((l,i)=>`<div class="gr"><span class="c-no"><b>${i+1}</b></span><span>${esc(codeOfName(l.name)||codeOfName(l.orig))}</span><span class="c-nm" style="white-space:normal;overflow:visible" title="${esc(l.name)}"><b>${esc(dispName(l))}</b>${l.orig?` <i class="mut">(replaces ${esc(l.orig)})</i>`:''}</span><span>${esc(doQty(l).pack)}</span><span class="n">${fq(doQty(l).qty)}</span><span>${esc(doQty(l).unit)}</span><span>${esc(l.expiry||'')}</span></div>`).join('')}</div></div>`;
+ <div class="card lst"><div class="gt" style="--c:50px 80px minmax(300px,2fr) 170px 90px 70px 150px;--mw:980px"><div class="gh"><span>No</span><span>Item code</span><span>Item name</span><span>Packaging</span><span class="n">Qty</span><span>Unit</span><span>Expiry</span></div>${d.lines.map((l,i)=>`<div class="gr"><span class="c-no"><b>${i+1}</b></span><span>${esc(codeOfName(l.name)||codeOfName(l.orig))}</span><span class="c-nm" style="white-space:normal;overflow:visible" title="${esc(l.name)}"><b>${esc(dispName(l))}</b>${l.orig?` <i class="mut">(replaces ${esc(l.orig)})</i>`:''}${l.flv?`<br><span class="mut">▸ ${esc(l.flv)}</span>`:''}</span><span>${esc(doQty(l).pack)}</span><span class="n">${fq(doQty(l).qty)}</span><span>${esc(doQty(l).unit)}</span><span>${esc(l.expiry||'')}</span></div>`).join('')}</div></div>`;
  bind({back:()=>{curDO=null;render()},expI:()=>doInvoiceCsv(d),print:()=>printDO(d),edit:()=>doDlg(d.id),exp:()=>download(`${d.no.replace(/\//g,'-')}.csv`,csv([['DO no',d.no],['Date',dmy(d.date)],['Vessel',d.vessel||d.deliverTo||''],['Packing list',d.plNo||''],['Order no',d.po||''],['Location',d.location||''],['Vehicle',d.vehicle||''],['Driver',d.driver||''],[],['No','Item code','IMPA','Item name','Packaging','Qty','Unit','Expiry'],...d.lines.map((l,i)=>{const q=doQty(l);return[i+1,codeOfName(l.name)||codeOfName(l.orig),impaOf(l.name)||impaOf(l.orig),l.name+(l.orig?` (replaces ${l.orig})`:''),q.pack,q.qty,q.unit,l.expiry||'']})])),
   photo:()=>doPhoto(d),deliver:()=>doDeliverDlg(d),undeliver:()=>{logA('Reopened '+d.no);d.lines.forEach(l=>{if(l.sa==='redo'){l.qty=l.ord;delete l.ord;delete l.sa}});d.status='open';delete d.recvBy;delete d.recvDate;save();render()},
   del:async()=>{if(!await ask(`Delete ${d.no}?`))return;logA('Deleted DO '+d.no);DB.dos=DB.dos.filter(x=>x.id!==d.id);curDO=null;save();render()}},
@@ -1792,7 +1818,7 @@ function doDlg(id,order,mode){
  $$('#dlt .dl').forEach(wire);renum();
  $('#dAdd').onclick=()=>{$('#dlt').insertAdjacentHTML('beforeend',row({name:'',unit:'',qty:'',expiry:'',remark:''}));const r=$$('#dlt .dl').at(-1);wire(r);renum();r.scrollIntoView({block:'center'});r.querySelector('.dn').focus()};
  $('#dSave').onclick=()=>{
-  const keep=r=>{const q=old&&r.dataset.lid&&old.lines.find(z=>z.lid===r.dataset.lid);return q?{...(q.ord!==undefined&&{ord:q.ord,sa:q.sa}),...(q.wts&&{wts:q.wts})}:{}};
+  const keep=r=>{const q=old&&r.dataset.lid&&old.lines.find(z=>z.lid===r.dataset.lid);return q?{...(q.ord!==undefined&&{ord:q.ord,sa:q.sa}),...(q.wts&&{wts:q.wts}),...(q.flv&&{flv:q.flv})}:{}};
   const lines=$$('#dlt .dl').map(r=>({name:r.querySelector('.dn').value.trim().toUpperCase(),unit:r.querySelector('.du').value.trim().toUpperCase(),qty:r3(r.querySelector('.dq').value||0),expiry:r.querySelector('.de').value.trim(),orig:r.dataset.orig||'',lid:r.dataset.lid||'',remark:'',...keep(r)})).filter(l=>l.name||l.qty);
   if(!$('#ddate').value)return formError('Choose the date');
   if(!lines.length)return formError('Add at least one item');
@@ -1823,9 +1849,9 @@ function unpickPart(o,l,t){
 /* Invoice export laid out like the QNE N3 Sales Invoice page: customer, billing address, date, term, Our DO #, Ref No., then one row per stock line. Header values repeat on every row. Unit price is added later in a separate Excel file. */
 function doInvoiceCsv(d){
  const cu=DB.customers.find(c=>c.id===d.custId),sl=v=>v?v.split('-').reverse().join('/'):'',done=d.status==='delivered',dd=sl(done&&d.recvDate?d.recvDate:d.date),n=d.lines.length;
- const rows=[['Customer (N3 code)','Customer name','Billing address','Phone','Attention','Term','Date','Our DO #','Ref No. (customer PO)','Description (vessel)','Line #','Stock (item code)','Item description','Customer description','Qty','UOM','Delivered qty','Accepted qty'],
+ const rows=[['Customer (N3 code)','Customer name','Billing address','Phone','Attention','Term','Date','Our DO #','Ref No. (customer PO)','Description (vessel)','Line #','Stock (item code)','Item description','Customer description','Flavour / given','Qty','UOM','Delivered qty','Accepted qty'],
  ...d.lines.map((l,i)=>{const dq=l.ord!=null?l.ord:l.qty,a=doQty({...l,qty:dq}),acc=done?doQty({...l,qty:l.qty}).qty:'',u=String(a.unit||'').toUpperCase(),it=itemByName(l.orig)||itemByName(l.name);
-  return[cu?.code||'',cu?.name||d.deliverTo||'',String(cu?.address||'').replace(/,?\s*\n\s*/g,', '),cu?.phone||'',cu?.contact||'',cu?.term||'',dd,d.no,d.po||'',d.vessel||d.deliverTo||'',i+1,it?.code||'',l.name,l.orig||l.name,done?acc:a.qty,u?u+'(S)':'',a.qty,acc]})];
+  return[cu?.code||'',cu?.name||d.deliverTo||'',String(cu?.address||'').replace(/,?\s*\n\s*/g,', '),cu?.phone||'',cu?.contact||'',cu?.term||'',dd,d.no,d.po||'',d.vessel||d.deliverTo||'',i+1,it?.code||'',l.name,l.orig||l.name,l.flv||'',done?acc:a.qty,u?u+'(S)':'',a.qty,acc]})];
  download(`${String(d.no).replace(/\//g,'-')}-invoice.csv`,csv(rows));
  logA('Exported invoice CSV for '+d.no);
  const miss=d.lines.filter(l=>{const it=itemByName(l.orig)||itemByName(l.name);return !it?.code}).length;
@@ -1848,7 +1874,7 @@ const dispName=l=>{const i=impaOf(l.name)||impaOf(l.orig);return(i?i+' ':'')+l.n
 function impaOf(n){if(!n)return'';const nm=cleanName(n),it=Object.values(DB.items).find(x=>x.name===nm&&x.impa);return it?it.impa:''}
 function printDO(d){
  const cu=DB.customers.find(c=>c.id===d.custId),imp=l=>impaOf(l.name)||impaOf(l.orig),hasI=d.lines.some(imp),wts=l=>{if(l.wts?.length)return l.wts;const o=DB.orders.find(x=>x.id===d.orderId),pl=o&&o.lines.find(x=>x.id===l.lid);return pl?.wts||[]},wtn=l=>{const o=DB.orders.find(x=>x.id===d.orderId),pl=o&&o.lines.find(x=>x.id===l.lid);return pl&&zoneOf(pl)==='chiller'?'bsk':'ctn'};
- doPrint(head('DELIVERY ORDER')+`<table style="margin-bottom:8px"><tr><td>Deliver to: <b>${esc(d.vessel||d.deliverTo||'')}</b><br>${cu?`${cu.name!==(d.vessel||d.deliverTo)?esc(cu.name)+'<br>':''}${cu.address?esc(cu.address).replace(/\n/g,'<br>')+'<br>':''}`:''}${esc(d.location||'')} ${esc(d.port||'')}<br>Order no: ${esc(d.po||'')}</td><td>DO no: <b>${esc(d.no)}</b><br>Date: ${dmy(d.date)}<br>Packing list: ${esc(d.plNo||'')}${d.vehicle||d.driver?`<br>Vehicle: ${esc(d.vehicle||'')} &nbsp; Driver: ${esc(d.driver||'')}`:''}</td></tr></table><table><thead><tr><th>No</th><th>Item code</th><th style="width:48%">Particular</th><th>Packaging</th><th>Qty</th><th>Unit</th><th>Expiry</th></tr></thead><tbody>${d.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(codeOfName(l.name)||codeOfName(l.orig))}</td><td>${esc((imp(l)?imp(l)+' ':'')+l.name)}${l.orig?` <i>(replaces ${esc(l.orig)})</i>`:''}${wts(l).length?`<br><small>${wts(l).map(x=>(+x).toFixed(2)).join(', ')} (${wts(l).length}${wtn(l)})</small>`:''}</td><td>${esc(doQty(l).pack)}</td><td class="n">${fq(doQty(l).qty)}</td><td>${esc(doQty(l).unit)}</td><td>${esc(l.expiry||'')}</td></tr>`).join('')}</tbody></table>${d.remarks?`<p>Remarks: ${esc(d.remarks)}</p>`:''}<p style="font-size:11px">Goods received in good order and condition.</p>`,['Prepared by','Delivered by (driver)','Received by (name, sign & company chop)']);
+ doPrint(head('DELIVERY ORDER')+`<table style="margin-bottom:8px"><tr><td>Deliver to: <b>${esc(d.vessel||d.deliverTo||'')}</b><br>${cu?`${cu.name!==(d.vessel||d.deliverTo)?esc(cu.name)+'<br>':''}${cu.address?esc(cu.address).replace(/\n/g,'<br>')+'<br>':''}`:''}${esc(d.location||'')} ${esc(d.port||'')}<br>Order no: ${esc(d.po||'')}</td><td>DO no: <b>${esc(d.no)}</b><br>Date: ${dmy(d.date)}<br>Packing list: ${esc(d.plNo||'')}${d.vehicle||d.driver?`<br>Vehicle: ${esc(d.vehicle||'')} &nbsp; Driver: ${esc(d.driver||'')}`:''}</td></tr></table><table><thead><tr><th>No</th><th>Item code</th><th style="width:48%">Particular</th><th>Packaging</th><th>Qty</th><th>Unit</th><th>Expiry</th></tr></thead><tbody>${d.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(codeOfName(l.name)||codeOfName(l.orig))}</td><td>${esc((imp(l)?imp(l)+' ':'')+l.name)}${l.orig?` <i>(replaces ${esc(l.orig)})</i>`:''}${l.flv?`<br><small>${esc(l.flv)}</small>`:''}${wts(l).length?`<br><small>${wts(l).map(x=>(+x).toFixed(2)).join(', ')} (${wts(l).length}${wtn(l)})</small>`:''}</td><td>${esc(doQty(l).pack)}</td><td class="n">${fq(doQty(l).qty)}</td><td>${esc(doQty(l).unit)}</td><td>${esc(l.expiry||'')}</td></tr>`).join('')}</tbody></table>${d.remarks?`<p>Remarks: ${esc(d.remarks)}</p>`:''}<p style="font-size:11px">Goods received in good order and condition.</p>`,['Prepared by','Delivered by (driver)','Received by (name, sign & company chop)']);
 }
 
 function vAccount(){
@@ -2466,7 +2492,7 @@ async function scan(cb,setup,vo){
  $('#scanDlg h2').textContent=setup?'Scan setup QR code':'Scan barcode';$('#scanText').placeholder=setup?'Or type / paste the setup key':'Barcode';$('#scanText').setAttribute('aria-label',$('#scanText').placeholder);$('#scanText').inputMode=setup?'text':'numeric';$('#scanText').previousElementSibling.textContent=setup?'Setup key':'Barcode';$('#scanText').value='';$('#scanMsg').textContent='Starting camera…';d.showModal();$('#scanText').focus();
  try{await script('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js');if(!d.open||scanner)return;
   const s=scanner=new Html5Qrcode('reader');
-  await s.start({facingMode:'environment'},{fps:10,qrbox:setup?{width:230,height:230}:{width:260,height:150}},code=>finishScan(code),()=>{});
+  await s.start({facingMode:'environment'},{fps:10,qrbox:setup?{width:230,height:230}:vo?{width:250,height:250}:{width:260,height:150}},code=>finishScan(code),()=>{});
   if(scanner!==s){await s.stop();s.clear();return}
   $('#scanMsg').textContent='';
  }catch(e){scanner=null;$('#scanMsg').textContent=setup?'Camera not available. Type or paste the setup key.':'Camera not available. Type the barcode.'}
@@ -2512,7 +2538,28 @@ function printBuild(html,sign){
 function doPrint(html,sign){const h=printBuild(html,sign);$('#print').innerHTML=h;window.print()}
 /* several documents in one print job, each on its own page(s): [[html,sign],...] */
 function doPrintMany(docs){const hs=docs.map(([h,g],i)=>{const x=printBuild(h,g);return i<docs.length-1?x.replace('<table class="pg">','<table class="pg" style="break-after:page">'):x});$('#print').innerHTML=hs.join('');window.print()}
-function packingDoc(o,zone){let cat=null,zc=null;const zcount={};o.lines.forEach(l=>{const z=zoneOf(l);zcount[z]=(zcount[z]||0)+1});return[head('PACKING LIST'+(zone?' · '+zName(zone).toUpperCase():''))+`<table style="margin-bottom:8px"><tr><td>Location: ${esc(o.location)}<br>Vessel: ${esc(o.vessel)}<br>Boat-run: ${esc(o.boat)}<br>Port: ${esc(o.port)}</td><td>Packing no: <b>${esc(o.no||'')}</b><br>Order no: ${esc(o.po)}<br>POB: ${esc(o.pob)}<br>Date order: ${dmy(o.dateOrder)}<br>Date deliver: ${dmy(o.deliver)}</td></tr></table><table><thead><tr><th>No</th><th>Particular</th><th>Location</th><th>Ordered</th><th>Unit</th><th>Packed</th><th>Expiry</th><th>Check</th></tr></thead><tbody>${zoneSorted(o).filter(l=>!zone||zoneOf(l)===zone).map(l=>{let h='';const z=zoneOf(l);if(z!==zc){zc=z;cat=null;h+=`<tr><th colspan="8" style="background:#c9d6dc">${zName(z).toUpperCase()} · ${zcount[z]} item${zcount[z]>1?'s':''}</th></tr>`}if(l.cat!==cat){cat=l.cat;if(cat)h+=`<tr><th colspan="8">${esc(cat)}</th></tr>`}return h+`<tr><td>${esc(l.no)}</td><td>${esc(l.name)}${isMatched(l)?partsOf(l).map(x=>`<br>- ${esc(iname(x.k))}: ${fq(x.qty)} ${esc(l.unit)}`).join(''):''}${linePOs(o,l,null).filter(x=>x.over).map(x=>`<br><i>${esc(x.no)}: ${esc(x.text)}</i>`).join('')}</td><td>${esc(lineLocs(l,null).join(' · '))}</td><td class="n">${fq(l.qty)}</td><td>${esc(l.unit)}</td><td class="n">${l.picks.length?fq(packedQty(l)):''}</td><td>${l.picks.map(a=>a.expiry?(isMatched(l)?esc(iname(pickKey(l,a)))+' ':'')+dmy(a.expiry)+' ('+(DB.items[pickKey(l,a)]?.packs?.length?fmtQ(pickKey(l,a),a.qty):fq(a.qty))+')':'').filter(Boolean).join('<br>')}</td><td></td></tr>`}).join('')}</tbody></table>`,['Packed by','Checked by','Received by']]}
+/* ---------- printed barcodes (vector bars, black on white): EAN-13 / EAN-8 when the number is a valid EAN, otherwise Code 128 ---------- */
+const BC128=["212222","222122","222221","121223","121322","131222","122213","122312","132212","221213","221312","231212","112232","122132","122231","113222","123122","123221","223211","221132","221231","213212","223112","312131","311222","321122","321221","312212","322112","322211","212123","212321","232121","111323","131123","131321","112313","132113","132311","211313","231113","231311","112133","112331","132131","113123","113321","133121","313121","211331","231131","213113","213311","213131","311123","311321","331121","312113","312311","332111","314111","221411","431111","111224","111422","121124","121421","141122","141221","112214","112412","122114","122411","142112","142211","241211","221114","413111","241112","134111","111242","121142","121241","114212","124112","124211","411212","421112","421211","212141","214121","412121","111143","111341","131141","114113","114311","411113","411311","113141","114131","311141","411131","211412","211214","211232"];
+const EAN_L=["0001101","0011001","0010011","0111101","0100011","0110001","0101111","0111011","0110111","0001011"],EAN_R=EAN_L.map(c=>[...c].map(b=>b==='0'?'1':'0').join('')),EAN_G=EAN_R.map(c=>[...c].reverse().join('')),EAN_P=["LLLLLL","LLGLGG","LLGGLG","LLGGGL","LGLLGG","LGGLLG","LGGGLL","LGLGLG","LGLGGL","LGGLGL"];
+function barBits(code){
+ code=String(code).trim();
+ const eanOk=d=>{const n=d.length-1;let t=0;for(let i=0;i<n;i++)t+=(+d[i])*(((n-i)%2)?3:1);return(10-t%10)%10===+d[n]};
+ if(/^\d{13}$/.test(code)&&eanOk(code)){const f=+code[0],pr=EAN_P[f];let b='101';for(let i=1;i<7;i++)b+=(pr[i-1]==='L'?EAN_L:EAN_G)[+code[i]];b+='01010';for(let i=7;i<13;i++)b+=EAN_R[+code[i]];return b+'101'}
+ if(/^\d{8}$/.test(code)&&eanOk(code)){let b='101';for(let i=0;i<4;i++)b+=EAN_L[+code[i]];b+='01010';for(let i=4;i<8;i++)b+=EAN_R[+code[i]];return b+'101'}
+ let seq;
+ if(/^\d{4,}$/.test(code)){/* digits only: Code 128 set C (two digits per bar group, about half as wide); an odd last digit switches to set B */
+  const n=code.length-code.length%2,v=[];for(let i=0;i<n;i+=2)v.push(+code.slice(i,i+2));if(code.length%2)v.push(100,code.charCodeAt(code.length-1)-32);
+  seq=[105,...v];let sum=105;seq.slice(1).forEach((x,i)=>sum+=x*(i+1));seq.push(sum%103)}
+ else{const vals=[...code].map(c=>c.charCodeAt(0)-32);if(!vals.length||vals.some(v=>v<0||v>94))return'';
+  let sum=104;vals.forEach((v,i)=>sum+=v*(i+1));seq=[104,...vals,sum%103]}
+ let b='';const run=w=>{[...w].forEach((n,i)=>b+=(i%2?'0':'1').repeat(+n))};seq.forEach(v=>run(BC128[v]));run('2331112');return b}
+/* mod = width of one bar in mm, h = bar height in mm; the number is printed under the bars */
+function barcodeHtml(code,mod=0.3,h=7){
+ const bits=barBits(code);if(!bits)return'';
+ let d='',x=0;while(x<bits.length){if(bits[x]==='1'){let e=x;while(bits[e]==='1')e++;d+=`M${x} 0h${e-x}v1h-${e-x}z`;x=e}else x++}
+ return`<span class="bcw" style="display:inline-block;text-align:center;line-height:1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${bits.length} 1" preserveAspectRatio="none" shape-rendering="crispEdges" style="display:block;width:${(bits.length*mod).toFixed(2)}mm;height:${h}mm"><path d="${d}" fill="#000"/></svg><span style="font:7px/9px Arial,sans-serif">${esc(code)}</span></span>`}
+const lineBarcodes=l=>{const ks=isMatched(l)?partsOf(l).map(x=>x.k):[l.k];return[...new Set(ks)].map(k=>DB.items[k]?.barcodes?.[0]).filter(Boolean)};
+function packingDoc(o,zone){let cat=null,zc=null;const zcount={};o.lines.forEach(l=>{const z=zoneOf(l);zcount[z]=(zcount[z]||0)+1});return[head('PACKING LIST'+(zone?' · '+zName(zone).toUpperCase():''))+`<table style="margin-bottom:8px"><tr><td>Location: ${esc(o.location)}<br>Vessel: ${esc(o.vessel)}<br>Boat-run: ${esc(o.boat)}<br>Port: ${esc(o.port)}</td><td>Packing no: <b>${esc(o.no||'')}</b><br>Order no: ${esc(o.po)}<br>POB: ${esc(o.pob)}<br>Date order: ${dmy(o.dateOrder)}<br>Date deliver: ${dmy(o.deliver)}</td></tr></table><table><thead><tr><th>No</th><th>Particular</th><th>Barcode</th><th>Location</th><th>Ordered</th><th>Unit</th><th>Packed</th><th>Expiry</th><th>Check</th></tr></thead><tbody>${zoneSorted(o).filter(l=>!zone||zoneOf(l)===zone).map(l=>{let h='';const z=zoneOf(l);if(z!==zc){zc=z;cat=null;h+=`<tr><th colspan="9" style="background:#c9d6dc">${zName(z).toUpperCase()} · ${zcount[z]} item${zcount[z]>1?'s':''}</th></tr>`}if(l.cat!==cat){cat=l.cat;if(cat)h+=`<tr><th colspan="9">${esc(cat)}</th></tr>`}return h+`<tr><td>${esc(l.no)}</td><td>${esc(l.name)}${isMatched(l)?partsOf(l).map(x=>`<br>- ${esc(iname(x.k))}: ${fq(x.qty)} ${esc(l.unit)}`).join(''):''}${linePOs(o,l,null).filter(x=>x.over).map(x=>`<br><i>${esc(x.no)}: ${esc(x.text)}</i>`).join('')}</td><td>${lineBarcodes(l).map(c=>barcodeHtml(c)).join('<br>')}</td><td>${esc(lineLocs(l,null).join(' · '))}</td><td class="n">${fq(l.qty)}</td><td>${esc(l.unit)}</td><td class="n">${l.picks.length?fq(packedQty(l)):''}</td><td>${l.picks.map(a=>a.expiry?(isMatched(l)?esc(iname(pickKey(l,a)))+' ':'')+dmy(a.expiry)+' ('+(DB.items[pickKey(l,a)]?.packs?.length?fmtQ(pickKey(l,a),a.qty):fq(a.qty))+')':'').filter(Boolean).join('<br>')}</td><td></td></tr>`}).join('')}</tbody></table>`,['Packed by','Checked by','Received by']]}
 /* choose which department to print: one department, or all of them, each department printed as its own packing list */
 function printPacking(o){
  const cnt={};o.lines.forEach(l=>{const z=zoneOf(l);cnt[z]=(cnt[z]||0)+1});
@@ -2562,7 +2609,9 @@ function qrModules(text){
 }
 
 const boxQty=n=>String(r3(n));
-const boxItems=(o,b)=>b.items.map(i=>{const l=o.lines.find(x=>x.id===i.lid);return l?{no:l.no,name:l.name,unit:l.unit,qty:i.qty}:null}).filter(Boolean);
+/* the name printed on the sticker and shown in the box is the STOCK name of what was really packed (not the packing list wording) */
+const boxName=(l,i)=>{const k=i.k||(l.parts?.length===1?l.parts[0].k:'');return k&&DB.items[k]?iname(k):l.name};
+const boxItems=(o,b)=>b.items.map(i=>{const l=o.lines.find(x=>x.id===i.lid);return l?{no:l.no,name:boxName(l,i),unit:l.unit,qty:i.qty}:null}).filter(Boolean);
 const boxWhen=b=>b.loadedAt?dtS(b.loadedAt,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
 const boxLink=(o,b)=>location.origin+location.pathname+'#box='+o.id+'.'+b.id;
 const boxFrom=t=>{const m=String(t||'').match(/box=([\w-]+)\.([\w-]+)/);return m?{o:m[1],b:m[2]}:null};
@@ -2600,7 +2649,9 @@ function boxEdit(o,id){
  $('#bxBack').onclick=()=>labelDlg(o);
  $('#bxq').oninput=e=>{const w=e.target.value.toUpperCase().split(/\s+/).filter(Boolean);$$('#bxLines label').forEach(x=>x.hidden=!w.every(k=>x.dataset.q.includes(esc(k))))};
  $('#bxSave').onclick=async()=>{
-  const items=[...$$('#bxLines label')].filter(x=>x.querySelector('[data-bi]').checked).map(x=>({lid:x.querySelector('[data-bi]').dataset.bi,qty:r3(x.querySelector('.bq').value)}));
+  const items=[...$$('#bxLines label')].filter(x=>x.querySelector('[data-bi]').checked).flatMap(x=>{const lid=x.querySelector('[data-bi]').dataset.bi,qty=r3(x.querySelector('.bq').value),old=(b?.items||[]).filter(i=>i.lid===lid);
+   /* keep the stock item (flavour) rows when the total did not change */
+   if(old.length>1&&r3(old.reduce((t,i)=>t+i.qty,0))===qty)return old.map(i=>({...i}));return[{...(old[0]||{}),lid,qty}]});
   if(!items.length)return await tell('Tick at least one item for this box.');
   if(items.some(i=>!(i.qty>0)))return await tell('Each ticked item needs a quantity above 0.');
   const kd=$('#bxKind').value;if(b){b.items=items;b.kind=kd}else{o.boxes=o.boxes||[];o.boxes.push({id:uid(),n:nextBoxNo(o),items,kind:kd,loaded:false,loadedBy:'',loadedAt:''})}
@@ -3190,6 +3241,8 @@ const JK=[
 ['return supplier returns spoilage note','Lot ☰ Actions → “↩ Return to supplier” prints a return note. See all in “↩ Supplier returns”.'],
 ['pending approval purchase key in approve reject receipt','Account → Pending Approval: key in a purchase (or scan the receipt), then a person with approve permission uses “✔ Approve” or “✖ Reject”. “↩ Back to pending” undoes it.'],
 ['petty cash cash in cash out summary report','Account → Petty Cash: “✍ Key in cash in/out”, scan a receipt, and make a summary with “➕ New summary”. “📄 Report (PDF)” prints it.'],
+['check photos box load photo packed photo find see view back','Press “📷 Photos” at the top of the packing list (PC) or in the loading list (Lite). It lists every box with its packed photo and load photo, the items inside, and the truck and container. Use “Show” to find boxes with no load photo. Each item row with photos also has a “📷 n photos” button.'],
+['flavour flavor name delivery order below packing list name replacement same item','In Match stock, tick “Same item, only the flavour / variety / name is different”. The DO then shows the packing list name, and the line below lists the stock item and quantity given. Leave it unticked for a real replacement: the DO shows the new item and “replaces …”.'],
 ['truck container number plate loading details before load boxes change vehicle','When you press “📷 Scan to load” (before the camera opens), a window asks for the CONTAINER NO and the TRUCK NUMBER PLATE. Key at least one. It is saved on the order and put on every box loaded after it. To change it (for example a second truck), press “🚛 Switch container / truck” on the camera screen, or “🚛 TRUCK / CONTAINER” in the packing list. The new truck number is also filled into the DO.'],
 ['print packing list department dry chiller freezer chemical special request all separate','Open the packing list and press 🖨 Print. A window asks which department: Dry, Chiller, Freezer, Chemical or Special request (only departments that have items are shown), “All departments” (each department printed as its own packing list, one after another in the same print job) or “One list with every department”.'],
 ['invoice csv export excel do customer code accepted quantity delivered quantity uom','Open the DO and press “📤 Invoice CSV”. It follows the QNE N3 Sales Invoice page: customer code and name, billing address, phone, attention, term, date, Our DO #, Ref No. (customer PO), then one row per item with Stock code, description, Qty, UOM, Delivered qty and Accepted qty. Set the Customer code once in Delivery Orders → 👥 Customers → edit, and give each item its QNE N3 stock code as the item Code (Stock → the item → Code). Qty is the accepted quantity after “✔ Mark delivered”.'],
