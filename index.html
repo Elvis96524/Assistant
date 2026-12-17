@@ -1158,8 +1158,57 @@ function photosDlg(o,onlyLid){
  <label for="phFilter">Show</label><select id="phFilter"><option value="">All boxes</option><option value="0">Boxes with no load photo</option><option value="x0">Boxes with no packed photo</option></select>
  <div id="phCards">${boxes.map(card).join('')||'<p class="mut">No boxes yet.</p>'}</div>
  ${ip.length?`<h3 style="margin:12px 0 4px">Items loaded without a box</h3>${ip.map(l=>`<div class="rline done"><b>${esc(l.no)}. ${esc(l.name)}</b><div class="row" style="margin-top:6px"><a href="#" class="s phl" data-ph="${o.id}|${l.id}|l" style="padding:8px 12px">📷 Load photo</a></div></div>`).join('')}`:''}
- <p class="row"><button data-x>Close</button></p>`);
+ <p class="row"><button data-x>Close</button>${!L&&can('pack.edit')?'<button class="s" id="phXf">📤 Send photos to Container Records</button>':''}</p>`);
+ if($('#phXf'))$('#phXf').onclick=()=>xferDlg(o);
  $('#phFilter').onchange=e=>{const v=e.target.value;$$('#phCards [data-pb]').forEach(c=>{const m=c.dataset.pb;c.hidden=v==='0'?m[0]==='1':v==='x0'?m[1]==='1':false})}}
+/* Send this packing list's photos to the Container Records app: one encrypted file per packing list (t/<id>.json) and an encrypted list (index.json)
+   in a transfer repository. The Container Records app opens them with the same transfer password. */
+const XFK='fsStore.xfer';
+const xfCfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem(XFK)||'{}')||{}}catch(e){}if(!c.repo)c.repo=(session?.owner||'Elvis96524')+'/Assistant-photos-transfer';return c};
+const xfSave=c=>{try{localStorage.setItem(XFK,JSON.stringify(c))}catch(e){}};
+function xfPhotos(o,withPacked){const R=[],lv=o.lv||{};
+ (o.boxes||[]).filter(b=>b.items.length).sort((a,b)=>a.n-b.n).forEach(b=>{
+  if(b.loadPhoto)R.push({kind:'loaded',box:b.n,cn:b.cn||'',tk:b.tp||'',item:'',ref:b.loadPhoto});
+  if(withPacked&&b.photo)R.push({kind:'packed',box:b.n,cn:b.cn||'',tk:b.tp||'',item:'',ref:b.photo})});
+ o.lines.forEach(l=>{if(l.ldPhoto)R.push({kind:'item',box:0,cn:lv.container||'',tk:lv.plate||'',item:l.no+'. '+l.name,ref:l.ldPhoto})});
+ return R}
+async function xfGetFile(repo,path){try{return await gh(`/repos/${repo}/contents/${path}`,session.token)}catch(e){if(e.status===404)return null;throw e}}
+async function xfPut(repo,path,obj,msg){const old=await xfGetFile(repo,path);
+ await gh(`/repos/${repo}/contents/${path}`,session.token,{method:'PUT',body:{message:msg,content:enc64(JSON.stringify(obj)),...(old?.sha?{sha:old.sha}:{})}})}
+function xferDlg(o){
+ const c=xfCfg(),n=w=>xfPhotos(o,w).length;
+ modal(`<h2>📤 Send photos to Container Records</h2><p class="mut">${esc(o.no||'')} · ${esc(o.vessel||'')}</p>
+ <p>The photos of this packing list are locked with the transfer password and sent to the transfer repository. In Container Records, press “Check for new photos”, then “Attach to containers”.</p>
+ <p><b id="xfN"></b></p>
+ <label class="row" style="gap:8px"><input type="checkbox" id="xfPk" checked> Also send the box photos taken when packing</label>
+ <label for="xfRepo">Transfer repository (owner/name)</label><input id="xfRepo" class="nocap" autocapitalize="none" value="${esc(c.repo)}">
+ <label for="xfPw">Transfer password (same as in Container Records)</label><input id="xfPw" type="password" autocomplete="off" value="${esc(c.pw||'')}">
+ <p class="mut" id="xfMsg" role="status"></p>
+ <p class="row"><button class="p" id="xfGo">📤 Send now</button><button data-x>Close</button></p>`);
+ const cnt=()=>{const t=n(true),l=n(false);$('#xfN').textContent=$('#xfPk').checked?`${t} photo(s) to send`:`${l} photo(s) to send`};cnt();$('#xfPk').onchange=cnt;
+ const say=t=>$('#xfMsg').textContent=t;
+ $('#xfGo').onclick=async()=>{const repo=$('#xfRepo').value.trim(),pw=$('#xfPw').value,wp=$('#xfPk').checked;
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo))return say('Write the repository as owner/name');
+  if(pw.length<8)return say('The password needs at least 8 characters');
+  const L=xfPhotos(o,wp);if(!L.length)return say('This packing list has no photos to send yet');
+  $('#xfGo').disabled=true;xfSave({repo,pw});
+  try{const P=[];let kb=0;
+   for(let i=0;i<L.length;i++){say(`Reading photo ${i+1} of ${L.length}…`);const r=L[i],by=await phBytes(r.ref);kb+=by.length/1024;
+    P.push({kind:r.kind,box:r.box,cn:r.cn,tk:r.tk,item:r.item,ts:r.ref.ts,by:r.ref.by||'',data:b64(by)})}
+   if(kb>60000)throw new Error('Too many photos for one send ('+Math.round(kb/1024)+' MB). Send the packing list without the packed-box photos.');
+   const sent=new Date().toISOString(),pack={id:o.id,pl:o.no||'',order:o.po||'',vessel:o.vessel||'',sent,photos:P};
+   say('Locking the photos…');const f={...await seal(JSON.stringify(pack),pw),iterations:ITER};
+   say(`Uploading ${P.length} photo(s) (${Math.round(kb)} KB)…`);
+   const idxOld=await xfGetFile(repo,'index.json');let list=[];
+   if(idxOld?.content){try{list=JSON.parse(await open_({...JSON.parse(dec64(idxOld.content))},pw)).list||[]}catch(e){throw new Error('The transfer password does not match the one already used in this repository.')}}
+   await xfPut(repo,'t/'+encodeURIComponent(o.id)+'.json',f,'Photos '+(o.no||''));
+   const cns=[...new Set(P.map(p=>p.cn).filter(Boolean))];
+   list=list.filter(x=>x.id!==o.id);list.push({id:o.id,pl:o.no||'',order:o.po||'',vessel:o.vessel||'',sent,by:me(),count:P.length,kb:Math.round(kb),cns});
+   const fi={...await seal(JSON.stringify({list}),pw),iterations:ITER};await xfPut(repo,'index.json',fi,'Index');
+   logA('Sent '+P.length+' photo(s) of '+(o.no||'')+' to '+repo);
+   say(`✔ Sent ${P.length} photo(s). Open Container Records and press “Check for new photos”.`);
+  }catch(e){say('⚠ '+(e.status===404?'Cannot reach '+repo+'. Check the name, and that your GitHub key can write to this repository.':e.status===403||e.status===401?'GitHub refused (the key has no write access to '+repo+').':e.message))}
+  $('#xfGo').disabled=false}}
 function photoArchiveDlg(){
  const by={},add=(ph,o,nm)=>{if(ph)(by[ph.repo]=by[ph.repo]||[]).push({o,ph,nm})};
  DB.orders.forEach(o=>{(o.boxes||[]).forEach(b=>{add(b.photo,o,`Box${b.n}_packed`);add(b.loadPhoto,o,`Box${b.n}_loaded`)});o.lines.forEach(l=>add(l.ldPhoto,o,`Item${String(l.no).replace(/[^\w]/g,'')}_${String(l.name).replace(/[^\w]+/g,'_').slice(0,30)}_loaded`))});
@@ -1208,7 +1257,7 @@ function vPack(){
    const det=[chosen,lots,boxTag.replace(/<\/?div[^>]*>/g,'')].filter(Boolean).join(' | ');
    rows+=`<tr data-no="${esc(String(l.no))}" data-n="${esc(nz([l.name,...(named?partsOf(l).map(x=>iname(x.k)):[])].join(' ')))}" data-b="${esc((DB.items[l.k]?.barcodes||[]).join(' ').toUpperCase())}" data-o="${esc(nz([l.cat,zName(zn),...pos.map(x=>x.no)].filter(Boolean).join(' ')))}" data-q="${qText([l.no+'.',l.name,l.cat,zName(zn),...pos.map(x=>x.no),...(named?partsOf(l).map(x=>iname(x.k)):[]),...(DB.items[l.k]?.barcodes||[])])}"><td class="c-no ${ld?'ldn':''}" ${can('pack.pick')?`data-a="ld" data-id="${l.id}" role="button" tabindex="0"`:''} title="${ld?'Loaded'+(l.ld&&l.ldBy?' by '+esc(l.ldBy):''):part?'Part loaded':'Not loaded yet. Tap to tick when loaded'}"><span class="lk">${ld?'✔':part?'◐':'☐'}</span> ${esc(l.no)}</td><td class="c-nm" title="${esc(l.name)}">${esc(l.name)}${lineLocs(l,p).length?`<small class="lcn">📍 ${esc(lineLocs(l,p).join(' · '))}</small>`:''}</td><td class="c-lc">${lineLocs(l,p).length?`<b>${esc(lineLocs(l,p).join(' · '))}</b>`:'<span class="mut">–</span>'}</td><td class="n c-or">${fq(l.qty)} ${esc(l.unit)}</td><td class="n c-st">${o.closed?'–':fq(p.avail)}</td><td class="n c-pk">${fq(pk)}</td><td class="c-po">${poTags||'<span class="mut">–</span>'}</td><td class="c-bc">${bcChip||'<span class="mut">–</span>'}</td><td class="c-sd">${st}</td><td class="c-ac">${btn}${moreB()}</td><td class="c-wt">${wZone(zn)?`<button class="s" data-a="wts" data-id="${l.id}" title="Weight of each ${kindName(ctnKind(zn)).toLowerCase()}">${l.wts?.length?'⚖ '+fq(r3(l.wts.reduce((t,x)=>t+x,0)))+' kg · '+l.wts.length:'⚖ Weight'}</button>`:'<span class="mut">–</span>'}</td><td class="c-dt" title="${det.replace(/<br>/g,' | ').replace(/"/g,'&quot;')}">${det.replace(/<br>/g,' | ')}</td></tr>`});
   h+=`<div class="card top pkh"><div class="hd" style="margin-bottom:4px"><button class="s" data-a="back">← All orders</button><b>${esc(o.no||'')}</b><b class="vs">🚢 ${esc(o.vessel)}</b><span>${esc(o.location)} · Order ${esc(o.po||'-')} · Deliver <b>${dmy(o.deliver)||'?'}</b> · ${esc(o.port)}</span>${o.closed?'<span class="tag end">Closed</span>':''}</div>
-  <div class="row fn" style="gap:6px;margin-bottom:6px">${o.closed?`<button class="s p" data-a="reopen">Reopen order</button>`:`<button class="s p" data-g="1" data-a="scan">📷 Scan item</button><button class="s p" data-g="1" data-a="packAll">✔ Pack all</button><button class="s p" data-g="1" data-a="mkpo">🛒 Order shortage</button><button class="s p" data-g="2" data-a="boxpack">📦 Pack into boxes</button><button class="s p" data-g="2" data-a="scanload">📷 Scan to load</button><button class="s p" data-g="3" data-a="mkdo">🚚 Create DO</button><button class="s" data-g="4" data-a="close">Close order</button>`}<button class="s" data-g="2" data-a="phall">📷 Photos</button><button class="s" data-g="2" data-a="veh">🚛 TRUCK / CONTAINER${o.lv?': '+esc(o.lv.plate||o.lv.container):''}</button><button class="s" data-g="3" data-a="print">🖨 Print</button><button class="s" data-g="1" data-a="zones">🗂 Set types</button><button class="s" data-g="2" data-a="labels">${(()=>{const bx=o.boxes||[];return'🏷 Box labels'+(bx.length?` (${bx.filter(x=>x.loaded).length}/${bx.length} loaded)`:'')})()}</button><button class="s" data-g="3" data-a="csv">Export CSV</button><button class="s" data-g="4" data-a="edit">Edit order</button><button class="s d" data-g="4" data-a="del">Delete order</button></div>
+  <div class="row fn" style="gap:6px;margin-bottom:6px">${o.closed?`<button class="s p" data-a="reopen">Reopen order</button>`:`<button class="s p" data-g="1" data-a="scan">📷 Scan item</button><button class="s p" data-g="1" data-a="packAll">✔ Pack all</button><button class="s p" data-g="1" data-a="mkpo">🛒 Order shortage</button><button class="s p" data-g="2" data-a="boxpack">📦 Pack into boxes</button><button class="s p" data-g="2" data-a="scanload">📷 Scan to load</button><button class="s p" data-g="3" data-a="mkdo">🚚 Create DO</button><button class="s" data-g="4" data-a="close">Close order</button>`}<button class="s" data-g="2" data-a="phall">📷 Photos</button>${can('pack.edit')?'<button class="s" data-g="2" data-a="xfer">📤 Send photos</button>':''}<button class="s" data-g="2" data-a="veh">🚛 TRUCK / CONTAINER${o.lv?': '+esc(o.lv.plate||o.lv.container):''}</button><button class="s" data-g="3" data-a="print">🖨 Print</button><button class="s" data-g="1" data-a="zones">🗂 Set types</button><button class="s" data-g="2" data-a="labels">${(()=>{const bx=o.boxes||[];return'🏷 Box labels'+(bx.length?` (${bx.filter(x=>x.loaded).length}/${bx.length} loaded)`:'')})()}</button><button class="s" data-g="3" data-a="csv">Export CSV</button><button class="s" data-g="4" data-a="edit">Edit order</button><button class="s d" data-g="4" data-a="del">Delete order</button></div>
   <div class="srow"><span class="ldprog ${n.tl?'':'full'}" title="Items loaded into the container">🚚 Loaded ${o.lines.length-n.tl}/${o.lines.length}</span>${o.closed?'':'<button class="s p ldscan" data-a="scanload">📷 Scan to load</button>'}<div class="chips mini">${[['all','All',''],['ready','Pick','ok'],['short','Short','bad'],['done','Packed','ok'],['tl','To load','']].map(([k,t,c])=>`<button class="${c} ${packF===k?'on':''}" data-a="filter" data-id="${k}"><b>${n[k]}</b>${t}</button>`).join('')}</div>${searchBox('Search item in this order',packLQ)}</div>${zoneBar}</div>
   <div class="card lst">${NOHIT}<table class="cards pk"><thead><tr><th>No</th><th>Item name</th><th>Location</th><th class="n">Order</th><th class="n">Stock</th><th class="n">Packed</th><th>PO number</th><th>Barcode</th><th>Status</th><th>Action</th><th>Weight</th><th>Picked / box</th></tr></thead><tbody>${rows}</tbody></table></div>`;
  }
@@ -1257,7 +1306,7 @@ function vPack(){
   reopen:()=>{o.closed=false;save();render()},
   print:()=>printPacking(o),
   veh:async()=>{if(await loadVeh(o,true))render()},
-  phall:()=>photosDlg(o),phs:id=>photosDlg(o,id),
+  phall:()=>photosDlg(o),xfer:()=>xferDlg(o),phs:id=>photosDlg(o,id),
   csv:()=>{const P=plan();download(`packing-${o.po.replace(/\W+/g,'-')}.csv`,csv([['No','Type','Category','Particular','Ordered','Unit','Packed','Loaded','Available','Short','Lots picked (qty@expiry)'],...o.lines.map(l=>[l.no,zName(zoneOf(l)),l.cat,l.name,l.qty,l.unit,packedQty(l),lineLoaded(o,l)?'Yes':'No',P[l.id]?.avail??'',P[l.id]?.short??'',l.picks.map(a=>`${isMatched(l)?iname(pickKey(l,a))+' ':''}${a.qty}@${a.expiry||'-'}`).join('; ')])]))},
   edit:()=>{draft=JSON.parse(JSON.stringify(o));draft.editing=o.id;draft.warn=[];render()},
   del:async()=>{if(!await ask('Delete this order? Picked stock will be returned.'))return;logA('Deleted packing list '+(o.no||''));if(!o.closed)o.lines.forEach(l=>unpick(o,l));else if(!await ask('This order is closed. Delete the record only (stock is NOT returned)?'))return;DB.orders=DB.orders.filter(x=>x!==o);curOrder=null;save();render()}
