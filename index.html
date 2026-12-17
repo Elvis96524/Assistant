@@ -308,60 +308,46 @@ button.ol b{font-size:14px}
 #print .sh{width:100%;height:126.5mm;height:calc(100vh - .6mm);display:block;break-after:page;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#000}
 #print .sh:last-child{break-after:auto}
 #print .sh,#print .sh *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
+/* sticker is pure black on white (no colour, no grey): the printer driver can send a 1-bit picture of about 80 KB. Every size is a multiple of --u so the same drawing fits the roll (76 x 130) and the A4 sheet (105 x 148) */
+#print .sh{--u:1mm}
 #print .lb{width:100%;height:100%;padding:1.2mm;min-height:0}
-#print .fr{width:100%;height:100%;padding:0;background:#fff;position:relative}
-/* sticker is pure black on white (no colour, no grey, no stripes): the printer driver can then send a 1-bit picture, about 80 KB at 203 dpi, instead of a 24-bit colour one of several MB */
-#print .st{display:none}
-#print .in{position:relative;width:100%;height:100%;background:#fff;border:1mm solid #000;display:flex;flex-direction:column;padding:1.2mm 1.4mm}
-#print .hh{display:flex;gap:1.2mm;height:15mm;flex:none}
-#print .logo{width:13mm;border:.5mm solid #000;font:700 5.5mm Arial,Helvetica,sans-serif;color:#000;display:flex;align-items:center;justify-content:center}
-#print .hr{flex:1;display:flex;flex-direction:column;min-width:0}
-#print .bar{background:#000;color:#fff;font:700 3.9mm/5.4mm Arial,sans-serif;text-align:center;height:5.4mm;white-space:nowrap;overflow:hidden}
-#print .cg{display:flex;gap:.8mm;margin-top:.8mm;flex:1;min-height:0}
-#print .cg b{font:700 2.6mm Arial,sans-serif;align-self:center}
-#print .cg div{flex:1;border:.3mm solid #000;padding:.3mm .8mm;overflow:hidden;font:700 2.7mm/3mm Arial,sans-serif}
-#print .cg small{display:block;font:400 2.1mm/2.4mm Arial,sans-serif}
-#print .rw{flex:1;display:grid;grid-template-rows:repeat(10,1fr);min-height:0;margin-top:.8mm}
-#print .r{display:flex;align-items:flex-end;gap:1.4mm;border-bottom:.3mm solid #000;padding-bottom:.4mm;min-height:0}
-#print .cb{width:4.6mm;height:4.6mm;border:.4mm solid #000;flex:none;margin-bottom:.2mm;display:flex;align-items:center;justify-content:center;font:700 2.5mm/1 Arial,sans-serif;overflow:hidden}
-#print .cb.n3{font-size:1.9mm}
-#print .tx{font:2.8mm/3mm Arial,sans-serif;overflow:hidden;max-height:6.6mm;min-width:0}
-#print .tx.t2{font:2.4mm/2.6mm Arial,sans-serif;max-height:6.2mm}
-#print .tx.t3{font:2.1mm/2.3mm Arial,sans-serif;max-height:6.8mm}
-#print .ft{display:flex;gap:1.2mm;height:37mm;flex:none;border-top:.5mm solid #000;padding-top:.8mm}
-#print .fl{flex:1;font:2.5mm/5.2mm Arial,sans-serif;min-width:0}
-#print .fl .bn{font-weight:700;font-size:3.2mm}
-#print .fl span{display:block;border-bottom:.3mm solid #000;white-space:nowrap;overflow:hidden}
-#print .qr{border:0;border-radius:0;margin:0;display:block;width:34mm;flex:none;text-align:center;font:2mm/2.2mm Arial,sans-serif}
-#print .qr svg{width:33.5mm;height:33.5mm;display:block;margin:0 auto}
-/* sticker on an A4 / Letter sheet (page wider than 190 mm): the previous 4-per-sheet layout */
+#print .sk{width:100%;height:100%;border:calc(var(--u)*1) solid #000;display:flex;flex-direction:column;padding:calc(var(--u)*2) calc(var(--u)*2.4);background:#fff}
+#print .sk .skh{display:flex;align-items:center;gap:calc(var(--u)*2);height:calc(var(--u)*10);flex:none;border-bottom:calc(var(--u)*0.5) solid #000;padding-bottom:calc(var(--u)*1.2)}
+#print .sk .skl{width:calc(var(--u)*9);height:calc(var(--u)*9);background:#000;color:#fff;font:700 calc(var(--u)*3.6) Arial,sans-serif;display:flex;align-items:center;justify-content:center;flex:none}
+#print .sk .skco{flex:1;text-align:center;font:700 calc(var(--u)*3.7)/1.1 Arial,sans-serif;min-width:0;overflow:hidden;max-height:calc(var(--u)*9)}
+#print .sk .skco small{display:block;font:400 calc(var(--u)*2.2)/1.3 Arial,sans-serif;letter-spacing:.2mm;margin-top:calc(var(--u)*0.6)}
+#print .sk .skm{display:flex;gap:calc(var(--u)*2);height:calc(var(--u)*21);flex:none;margin-top:calc(var(--u)*1.6)}
+#print .sk .skv{flex:1;min-width:0;overflow:hidden;font:400 calc(var(--u)*2.4)/1.35 Arial,sans-serif}
+#print .sk .skv b{display:block;font:700 calc(var(--u)*3.6)/1.12 Arial,sans-serif;max-height:calc(var(--u)*8.2);overflow:hidden;margin:calc(var(--u)*0.3) 0 calc(var(--u)*0.6)}
+#print .sk .skb{width:calc(var(--u)*24);flex:none;border:calc(var(--u)*0.7) solid #000;text-align:center;font:400 calc(var(--u)*2.2)/1 Arial,sans-serif;padding-top:calc(var(--u)*1.2)}
+#print .sk .skb b{display:block;font:700 calc(var(--u)*9)/1.15 Arial,sans-serif}
+#print .sk .skb small{font:700 calc(var(--u)*2.2)/1 Arial,sans-serif}
+#print .sk .bar{background:#000;color:#fff;text-align:center;height:calc(var(--u)*6.4);line-height:calc(var(--u)*6.4);margin-top:calc(var(--u)*1.2);flex:none;font:700 calc(var(--u)*3.7)/calc(var(--u)*6.4) Arial,sans-serif;white-space:nowrap;overflow:hidden}
+#print .sk .skc{display:flex;justify-content:space-between;font:700 calc(var(--u)*2.6)/1 Arial,sans-serif;margin-top:calc(var(--u)*1.4);padding-bottom:calc(var(--u)*0.6);border-bottom:calc(var(--u)*0.4) solid #000;flex:none}
+#print .sk .rw{flex:1;display:grid;grid-template-rows:repeat(6,1fr);min-height:0}
+#print .sk .r{display:flex;align-items:center;gap:calc(var(--u)*1.8);border-bottom:calc(var(--u)*0.25) solid #000;min-height:0;overflow:hidden}
+#print .sk .no{width:calc(var(--u)*6.4);height:calc(var(--u)*5.2);border:calc(var(--u)*0.5) solid #000;flex:none;display:flex;align-items:center;justify-content:center;font:700 calc(var(--u)*3.2)/1 Arial,sans-serif}
+#print .sk .no.n3{font-size:calc(var(--u)*2.5)}
+#print .sk .nm{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font:700 calc(var(--u)*3.2)/1.1 Arial,sans-serif;max-height:calc(var(--u)*6.4)}
+#print .sk .nm.t2{font-size:calc(var(--u)*2.7)}
+#print .sk .nm.t3{font-size:calc(var(--u)*2.4)}
+#print .sk .qy{flex:none;text-align:right;font:700 calc(var(--u)*3.7)/1 Arial,sans-serif;white-space:nowrap;padding-right:calc(var(--u)*0.6)}
+#print .sk .ft{display:flex;gap:calc(var(--u)*2);height:calc(var(--u)*35);flex:none;border-top:calc(var(--u)*0.6) solid #000;margin-top:calc(var(--u)*0.6);padding-top:calc(var(--u)*1.2)}
+#print .sk .fl{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;font:400 calc(var(--u)*2.3)/1.2 Arial,sans-serif}
+#print .sk .fl b{display:block;font:700 calc(var(--u)*3.8)/1.15 Arial,sans-serif;margin-bottom:calc(var(--u)*1);white-space:nowrap;overflow:hidden}
+#print .sk .fl u{display:block;border-bottom:calc(var(--u)*0.3) solid #000;height:calc(var(--u)*6);text-decoration:none}
+#print .sk .qr{border:0;border-radius:0;margin:0;display:block;width:calc(var(--u)*32);flex:none;text-align:center;font:700 calc(var(--u)*2.1)/1.2 Arial,sans-serif}
+#print .sk .qr svg{width:calc(var(--u)*31);height:calc(var(--u)*31);display:block;margin:0 auto}
+#print .sk .ski{display:flex;justify-content:space-between;align-items:center;height:calc(var(--u)*7);flex:none;border-top:calc(var(--u)*0.4) solid #000;margin-top:calc(var(--u)*0.8);padding-top:calc(var(--u)*0.8);font:700 calc(var(--u)*2.1)/1 Arial,sans-serif}
+#print .sk .ski span{display:flex;align-items:center;gap:calc(var(--u)*1);white-space:nowrap}
+#print .sk .ski svg{width:calc(var(--u)*5.4);height:calc(var(--u)*5.4);flex:none}
+/* sticker on an A4 / Letter sheet (page wider than 190 mm): 4 per sheet */
 @media print and (min-width:190mm){
 #print.lblAuto{display:grid!important;grid-template-columns:105mm 105mm;grid-auto-rows:148.2mm;width:210mm}
-#print.lblAuto .sh{width:105mm;height:148.2mm;break-after:auto}
+#print.lblAuto .sh{--u:1.05mm;width:105mm;height:148.2mm;break-after:auto}
 #print.lblAuto .sh:nth-child(4n){break-after:page}
 #print.lblAuto .sh:last-child{break-after:auto}
 #print.lblAuto .lb{padding:3mm}
-#print.lblAuto .fr{padding:3.2mm}
-#print.lblAuto .in{border-width:1.2mm;padding:1.5mm 2mm}
-#print.lblAuto .hh{gap:1.5mm;height:19mm}
-#print.lblAuto .logo{width:17mm;border-width:.5mm;font-size:7mm}
-#print.lblAuto .bar{font-size:5mm;line-height:7mm;height:7mm}
-#print.lblAuto .cg{gap:1mm;margin-top:1.2mm}
-#print.lblAuto .cg b{font-size:3.4mm}
-#print.lblAuto .cg div{border-width:.3mm;padding:.4mm 1mm;font:700 3.3mm/3.6mm Arial,sans-serif}
-#print.lblAuto .cg small{font:400 2.6mm/3mm Arial,sans-serif}
-#print.lblAuto .rw{margin-top:1mm}
-#print.lblAuto .r{gap:2mm;padding-bottom:.6mm}
-#print.lblAuto .cb{width:5.5mm;height:5.5mm;margin-bottom:.3mm;font-size:3mm}
-#print.lblAuto .cb.n3{font-size:2.3mm}
-#print.lblAuto .tx{font:3.1mm/3.3mm Arial,sans-serif;max-height:6.8mm}
-#print.lblAuto .tx.t2{font:2.7mm/2.9mm Arial,sans-serif;max-height:5.9mm}
-#print.lblAuto .tx.t3{font:2.4mm/2.65mm Arial,sans-serif;max-height:8mm}
-#print.lblAuto .ft{gap:2mm;height:44mm;padding-top:1mm}
-#print.lblAuto .fl{font:3mm/5.2mm Arial,sans-serif}
-#print.lblAuto .qr{width:40mm;margin:0;font:2.4mm/2.6mm Arial,sans-serif}
-#print.lblAuto .qr svg{width:39mm;height:39mm}
-#print.lblAuto .fl .bn{font-size:4mm}
 }
 @media print{#print .sh.ph{display:none}}
 @media print and (min-width:190mm){#print.lblAuto .sh.ph{display:block}}
@@ -586,6 +572,8 @@ const iname=k=>DB.items[k]?.name||k.split('|')[0], iunit=k=>DB.items[k]?.unit||k
 const byBarcode=c=>Object.keys(DB.items).find(k=>DB.items[k].barcodes.includes(c));
 const toastEl=$('#toast');
 function toast(m){const t=toastEl;const top=['#ask','#scanDlg','#dlg'].map(s=>$(s)).find(d=>d.open);(top||document.body).appendChild(t);t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3500)}
+/* wrong item scanned: two low beeps and a long buzz so the picker notices at once */
+function wrongBeep(){try{navigator.vibrate&&navigator.vibrate([300,100,300])}catch(e){}try{const c=new (window.AudioContext||window.webkitAudioContext)(),t=c.currentTime;[0,.28].forEach(d=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=220;o.type='square';g.gain.value=.15;o.connect(g);g.connect(c.destination);o.start(t+d);o.stop(t+d+.2)});setTimeout(()=>c.close(),900)}catch(e){}}
 let dlgBack=null;const dlgStack=[];
 function popModal(){const d=$('#dlg'),t=dlgStack.pop();if(!t)return d.close();d.className=t.cls;d.replaceChildren(...t.nodes);const f=d.querySelector('input:not([type=hidden]),select');if(f&&!/^(date|file)$/.test(f.type))try{f.focus({preventScroll:true})}catch(e){}}
 function modal(html){const d=$('#dlg');const was=d.open?[...d.childNodes]:null,wasT=was?.length?d.querySelector('h2')?.textContent:null,wasC=d.className;if(!d.open)dlgStack.length=0;d.innerHTML=html;
@@ -795,7 +783,7 @@ function vLite(){
    lph:()=>photosDlg(O),
    lscan:async()=>{if(!await loadVeh(O,'start'))return;const cam=()=>scan(code=>{const r=boxFrom(code);if(r)return openBox(r,{again:cam});const k=byBarcode(code);
      const c=k&&O.lines.filter(l=>packedQty(l)>0.0005&&partsOf(l).some(x=>x.k===k)),l=c&&(c.find(x=>!lineLoaded(O,x))||c[0]);
-     if(!l)return toast(k?`${iname(k)} is not packed on this list`:'This barcode is not linked to an item');
+     if(!l){wrongBeep();return toast(k?`⛔ WRONG ITEM: ${iname(k)} is not packed on this list`:'This barcode is not linked to an item')}
      if(lineLoaded(O,l)){toast(`${l.name} is already loaded`);return setTimeout(cam,600)}
      if(l.wts?.length>1||(ldPlan(l)&&!(l.qty>0&&loadedBoxQty(O,l)>=l.qty-1e-6||boxLoadedAll(O,l))))return liteTog(O,l);
      l.ld=true;l.ldBy=me();l.ldAt=new Date().toISOString();save();renderKeep(l.id);evFrame(O.id,l.id);toast(`✔ ${l.name} loaded`);setTimeout(cam,600)},false,O);cam()}},{lscan:'pack.pick'});
@@ -984,7 +972,7 @@ function autoPick(o,l,k,q){
  const free=r3(lotsOf(k).filter(a=>!a.expiry||a.expiry>=minDate).reduce((s,a)=>s+(a.res===o.id?a.qty:Math.max(0,a.qty-(H.get(a.id)?.qty||0))),0));
  const want=x.per===1?q:Math.ceil(q/x.per-1e-6),take=Math.min(want,free);
  if(!(take>0))return 0;
- const got=takeFEFO(k,take,minDate,'PACK',o.po,o.id,H);got.forEach(a=>l.picks.push({...a,k,per:x.per}));
+ const got=takeFEFO(k,take,minDate,'PACK',o.po,o.id,H);got.forEach(a=>l.picks.push({...a,k,per:x.per,by:me()}));
  return r3(got.reduce((t,a)=>t+a.qty,0)*x.per);
 }
 /* ---------- Pack into boxes: scan an item, it finds the line, goes in the box, then print the box sticker ---------- */
@@ -994,10 +982,10 @@ function boxPackDlg(o0,lite){
  if(!bpState||bpState.oid!==oid)bpState={oid,bid:'',kind:'box'};
  const S=bpState;{const o=O();o.boxes=(o.boxes||[]).filter(b=>b.items.length||b.loaded)}
  /* on a phone the packer first chooses the department (dry, chiller, freezer, chemical) */
- if((lite||onPhone())&&!S.zone){const o=O(),cnt=z=>o.lines.filter(l=>zoneOf(l)===z&&r3(l.qty-boxedQty(o,l))>0).length;
-  modal(`<h2>📦 Pack into boxes</h2><p class="mut">${esc(o0.no||'')} · ${esc(o0.vessel||'')}</p><p><b>Which department are you packing?</b></p><div class="sact">${ZONES.map(z=>`<button class="s ${cnt(z[0])?'p':''}" data-zp="${z[0]}" style="min-height:64px;font-size:16px">${z[2]} ${z[1]}<br><span style="font-weight:400;font-size:12px">${cnt(z[0])?cnt(z[0])+' item(s) left':'nothing left'}</span></button>`).join('')}</div><p class="row"><button data-x>Close</button></p>`);
-  $$('#dlg [data-zp]').forEach(x=>x.onclick=()=>{S.zone=x.dataset.zp;S.bid='';boxPackDlg(O(),lite)});return}
- modal(`<h2>📦 Pack into boxes</h2><p class="mut">${esc(o0.no||'')} · ${esc(o0.vessel||'')}</p>${S.zone?`<p class="row"><b>${zIcon(S.zone)} ${zName(S.zone)}</b><button class="s" id="bpZone">Change department</button></p>`:''}
+ if(!S.zone&&!S.all){const o=O(),cnt=z=>o.lines.filter(l=>zoneOf(l)===z&&r3(l.qty-boxedQty(o,l))>0).length;
+  modal(`<h2>📦 Pack into boxes</h2><p><b>Which department are you packing?</b></p><div class="sact">${ZONES.map(z=>`<button class="s ${cnt(z[0])?'p':''}" data-zp="${z[0]}" style="min-height:64px;font-size:16px">${z[2]} ${z[1]}<br><span style="font-weight:400;font-size:12px">${cnt(z[0])?cnt(z[0])+' item(s) left':'nothing left'}</span></button>`).join('')}<button class="s" data-zp="all" style="min-height:64px;font-size:16px">📋 All departments<br><span style="font-weight:400;font-size:12px">${o.lines.filter(l=>r3(l.qty-boxedQty(o,l))>0).length} item(s) left</span></button></div><p class="row"><button data-x>Close</button></p>`);
+  $$('#dlg [data-zp]').forEach(x=>x.onclick=()=>{if(x.dataset.zp==='all'){S.zone='';S.all=true}else{S.zone=x.dataset.zp;S.all=false}S.bid='';boxPackDlg(O(),lite)});return}
+ modal(`<h2>📦 Pack into boxes</h2><p class="row"><b>${S.zone?zIcon(S.zone)+' '+zName(S.zone):'📋 All departments'}</b><button class="s" id="bpZone">Change department</button></p>
  <p class="row"><button data-x>Close</button><button class="p" id="bpPrint">🖨 Print this box's sticker</button></p>
  <label for="bpKind">Pack into</label><select id="bpKind"></select><label for="bpBox">Open ones</label><select id="bpBox"></select>${lblSizeHtml()}
  <div class="row bpadv"><div class="g"><label for="bpCode">Scan or type the barcode, then Enter</label><input id="bpCode" autocomplete="off" inputmode="numeric" placeholder="Barcode"></div><div class="g" style="max-width:8em"><label for="bpQty">Qty per scan</label><input id="bpQty" type="number" step="any" min="0" value="1"></div></div>
@@ -1008,13 +996,13 @@ function boxPackDlg(o0,lite){
  const curBox=()=>O().boxes.find(b=>b.id===S.bid),say=(t,bad)=>{const m=$('#bpMsg');m.hidden=!t;m.className='rline '+(bad?'wait':'done');m.innerHTML=t};
  const paint=()=>{const o=O();if(!o)return closeModal();
   const zk=S.zone?[ctnKind(S.zone),'box']:['box','carton','basket'];if(!zk.includes(S.kind))S.kind='box';
-  $('#bpKind').innerHTML=zk.map(k=>`<option value="${k}" ${k===S.kind?'selected':''}>${kindName(k)}${k==='box'?' (mixed items)':' (one sticker each)'}</option>`).join('');
+  $('#bpKind').innerHTML=zk.map(k=>`<option value="${k}" ${k===S.kind?'selected':''}>${kindName(k)}</option>`).join('');
   const open=o.boxes.filter(b=>!b.loaded&&(!S.zone||!b.zone||b.zone===S.zone));if(S.bid&&!open.some(b=>b.id===S.bid))S.bid='';
-  $('#bpBox').innerHTML=`<option value="">➕ New ${kindName(S.kind).toLowerCase()} (starts with the next item)</option>`+open.map(b=>`<option value="${b.id}" ${b.id===S.bid?'selected':''}>${kindName(b.kind)} ${b.n}${b.zone?' · '+zName(b.zone):''} · ${b.items.length} item(s)</option>`).join('');
+  $('#bpBox').innerHTML=`<option value="">➕ New ${kindName(S.kind).toLowerCase()}</option>`+open.map(b=>`<option value="${b.id}" ${b.id===S.bid?'selected':''}>${kindName(b.kind)} ${b.n}${b.zone?' · '+zName(b.zone):''} · ${b.items.length} item(s)</option>`).join('');
   const b=curBox();phPaint();$('#bpPrint').textContent=`🖨 Print this ${kindName(b?b.kind:S.kind).toLowerCase()}'s sticker`;
   $('#bpIn').innerHTML=b?`<div class="rline"><div class="hd"><b>${kindName(b.kind)} ${b.n}</b>${b.zone?`<span class="tag z-${b.zone}">${zIcon(b.zone)} ${zName(b.zone)}</span>`:''}<span class="end"><button class="s" id="bpNext">Next ${kindName(b.kind).toLowerCase()}</button></span></div>${boxItems(o,b).length?b.items.map((i,ix)=>{const l=o.lines.find(x=>x.id===i.lid);return l?`<div class="row" style="gap:6px;margin-top:6px"><div class="g"><b>${esc(l.no)}. ${esc(boxName(l,i))}</b></div><input type="number" class="bq" step="any" min="0" data-bq="${ix}" value="${i.qty}" style="width:6em"> ${esc(l.unit)} <button class="s d" data-brm="${ix}" aria-label="Remove">✕</button></div>`:''}).join(''):'<p class="mut">Empty</p>'}</div>`:'';
   const left=o.lines.map(l=>({l,rem:r3(l.qty-boxedQty(o,l))})).filter(x=>x.rem>0&&(!S.zone||zoneOf(x.l)===S.zone));
-  $('#bpLeft').innerHTML=left.length?ZONES.map(z=>{const L=left.filter(x=>zoneOf(x.l)===z[0]);return L.length?`<div class="rline z-${z[0]}" style="border-left-color:var(--zc)"><b>${z[2]} ${z[1]} · ${L.length} left</b>${L.map(({l,rem})=>`<div class="row" data-q="${qText([l.no+'.',l.name])}" style="gap:6px;margin-top:6px"><div class="g">${esc(l.no)}. ${esc(l.name)}<br><span class="mut">${fq(rem)} ${esc(l.unit)} not boxed</span></div><input type="number" class="bq" step="any" min="0" value="${rem}" style="width:6em" data-lq="${l.id}"><button class="s p" data-ladd="${l.id}">Add</button><button class="s" data-lctn="${l.id}" title="Make one sticker for each ${kindName(ctnKind(z[0])).toLowerCase()}">🏷 Per ${kindName(ctnKind(z[0])).toLowerCase()}</button></div>`).join('')}</div>`:''}).join(''):'<p class="tag ok">✔ Every item is in a box</p>';
+  $('#bpLeft').innerHTML=left.length?ZONES.map(z=>{const L=left.filter(x=>zoneOf(x.l)===z[0]);return L.length?`<div class="rline z-${z[0]}" style="border-left-color:var(--zc)"><b>${z[2]} ${z[1]} · ${L.length} left</b>${L.map(({l,rem})=>`<div class="row" data-q="${qText([l.no+'.',l.name])}" style="gap:6px;margin-top:6px"><div class="g">${esc(l.no)}. ${esc(l.name)}<br><span class="mut">${fq(rem)} ${esc(l.unit)} not boxed</span></div><input type="number" class="bq" step="any" min="0" value="${rem}" style="width:6em" data-lq="${l.id}"><button class="s p" data-ladd="${l.id}">Add</button><button class="s" data-lctn="${l.id}" >🏷 Per ${kindName(ctnKind(z[0])).toLowerCase()}</button></div>`).join('')}</div>`:''}).join(''):'<p class="tag ok">✔ Every item is in a box</p>';
   $$('#bpLeft [data-q]').forEach(r=>r.hidden=!hit(r,$('#bpSearch').value));
   $$('#bpIn [data-bq]').forEach(e=>e.onchange=()=>{const bx=curBox(),i=bx.items[+e.dataset.bq],q=r3(e.value);if(!i)return;if(q>0)i.qty=q;else bx.items=bx.items.filter(x=>x!==i);save();render();paint()});
   $$('#bpIn [data-brm]').forEach(e=>e.onclick=()=>{const bx=curBox(),i=bx.items[+e.dataset.brm];bx.items=bx.items.filter(x=>x!==i);save();render();paint()});
@@ -1030,9 +1018,9 @@ function boxPackDlg(o0,lite){
   const done=boxedQty(o,l);
   if(r3(done+q)>l.qty&&!await ask(`${l.name}: the boxes would hold ${fq(done+q)} ${l.unit} but the order is ${fq(l.qty)} ${l.unit}. Add anyway?`))return false;
   if(!b){b={id:uid(),n:nextBoxNo(o),items:[],zone:z,kind:S.kind||'box',loaded:false,loadedBy:'',loadedAt:''};o.boxes.push(b);S.bid=b.id}
-  if(!b.zone)b.zone=z;
+  if(!b.zone)b.zone=z;if(!b.pb)b.pb=me();
   /* one row for each stock item of the line (a flavour is its own row), so a new scan never changes a row that is already there */
-  const it=b.items.find(i=>i.lid===l.id&&(i.k||k)===k);it?(it.qty=r3(it.qty+q),it.k=k):b.items.push({lid:l.id,qty:q,k});
+  const it=b.items.find(i=>i.lid===l.id&&(i.k||keyFor(l))===k);it?(it.qty=r3(it.qty+q),it.k=k):b.items.push({lid:l.id,qty:q,k});
   const need=r3(Math.min(lineTarget(l),boxedQty(o,l))-packedQty(l));let got=0;if(need>0)got=autoPick(o,l,k,need);
   save();render();
   const rem=r3(l.qty-boxedQty(o,l));
@@ -1047,7 +1035,7 @@ function boxPackDlg(o0,lite){
   const n=Math.floor(+$('#pcN').value),each=r3($('#pcQ').value);
   if(!(n>=1&&n<=200)||!(each>0))return say('Enter how many '+kn+'s (1 to 200) and the quantity in each.',true);
   const made=[];let left=rem;
-  for(let i=0;i<n&&left>1e-6;i++){const q=r3(Math.min(each,left));left=r3(left-q);const b={id:uid(),n:nextBoxNo(o),items:[{lid:l.id,qty:q,k:keyFor(l)}],zone:z,kind:kd,loaded:false,loadedBy:'',loadedAt:''};o.boxes.push(b);made.push(b)}
+  for(let i=0;i<n&&left>1e-6;i++){const q=r3(Math.min(each,left));left=r3(left-q);const b={id:uid(),n:nextBoxNo(o),items:[{lid:l.id,qty:q,k:keyFor(l)}],zone:z,kind:kd,pb:me(),loaded:false,loadedBy:'',loadedAt:''};o.boxes.push(b);made.push(b)}
   const need=r3(Math.min(lineTarget(l),boxedQty(o,l))-packedQty(l));let got=0;if(need>0)got=autoPick(o,l,keyFor(l),need);
   S.bid='';save();render();paint();
   say(`✔ ${made.length} ${kn}${made.length>1?'s':''} made for <b>${esc(l.no)}. ${esc(l.name)}</b> (${made.map(b=>b.n).join(', ')})${need>0&&got<need?`<br><b>Stock is short by ${fq(r3(need-got))} ${esc(l.unit)}.</b>`:''}<div class="row" style="margin-top:6px"><button class="s p" id="pcPrint">🖨 Print ${made.length} sticker${made.length>1?'s':''}</button></div>`,need>0&&got<need);
@@ -1058,11 +1046,11 @@ function boxPackDlg(o0,lite){
    say(`Barcode <b>${esc(code)}</b> is not linked to an item yet. Which item is it?<div class="row" style="margin-top:6px"><select id="bpWho" style="flex:1"><option value="">— choose the item —</option>${ls.map(({l,rem})=>`<option value="${l.id}">${esc(l.no)}. ${esc(l.name)}${rem>0?'':' (all boxed)'}</option>`).join('')}</select><button class="s p" id="bpLink">Link and add</button></div>`,true);
    $('#bpLink').onclick=async()=>{const l=O().lines.find(x=>x.id===$('#bpWho').value);if(!l)return toast('Choose the item first');if(linkBarcode(keyFor(l),code)){say('');await handle(code);paint()}};return}
   const cands=o.lines.filter(l=>partsOf(l).some(p=>p.k===k));
-  if(!cands.length)return say(`<b>${esc(iname(k))}</b> is not on this packing list.`,true);
+  if(!cands.length){wrongBeep();return say(`⛔ WRONG ITEM: <b>${esc(iname(k))}</b> is not on this packing list. Put it back.`,true)}
   const l=cands.find(x=>r3(x.qty-boxedQty(o,x))>0)||cands[0];
   await addTo(l,k,r3($('#bpQty').value||1))};
 
- if($('#bpZone'))$('#bpZone').onclick=()=>{S.zone='';S.bid='';boxPackDlg(O(),lite)};
+ if($('#bpZone'))$('#bpZone').onclick=()=>{S.zone='';S.all=false;S.bid='';boxPackDlg(O(),lite)};
  $('#bpBox').onchange=e=>{S.bid=e.target.value;paint();$('#bpCode').focus()};
  $('#bpKind').onchange=e=>{S.kind=e.target.value;S.bid='';paint();$('#bpCode').focus()};
  $('#bpSearch').oninput=()=>$$('#bpLeft [data-q]').forEach(r=>r.hidden=!hit(r,$('#bpSearch').value));
@@ -1260,8 +1248,8 @@ function vPack(){
   unmatch:async id=>{const l=o.lines.find(x=>x.id===id),other=l.picks.some(p=>pickKey(l,p)!==ownKey(l));
    if(!await ask(other?`Remove the match for ${l.name}? Stock already picked for this line will be returned.`:`Remove the match for ${l.name}?`))return;
    if(other)unpick(o,l);l.picks.forEach(p=>{p.k=ownKey(l);p.per=1});delete l.parts;delete l.same;l.k=item(l.name,l.unit);save();render();await forgetName(l.k)},
-  scan:()=>scan(c=>{const k=byBarcode(c);if(!k)return toast('Barcode not linked to any item. Link it in Stock Balance or when receiving.');const P=plan(),l=o.lines.find(x=>P[x.id]?.parts.some(p=>p.k===k&&p.need>0));if(!l)return toast(`${iname(k)} is not outstanding on this order`);pickDlg(o,l.id)}),
-  packAll:async()=>{if(!await ask('Deduct all available stock (earliest expiry first) for this order?'))return;const P=plan();let n=0;o.lines.forEach(l=>{const p=P[l.id];if(!p)return;p.alloc.forEach(a=>{const lot=DB.lots.find(x=>x.id===a.lotId);lot.qty=r3(lot.qty-a.qty);l.picks.push({...a});move('PACK',a.k,-a.qty,lot,o.po)});if(p.alloc.length)n++});save();render();toast(`${n} items picked`)},
+  scan:()=>scan(c=>{const k=byBarcode(c);if(!k)return toast('Barcode not linked to any item. Link it in Stock Balance or when receiving.');const P=plan(),l=o.lines.find(x=>P[x.id]?.parts.some(p=>p.k===k&&p.need>0));if(!l){wrongBeep();return toast(`⛔ WRONG ITEM: ${iname(k)} is not outstanding on this order`)}pickDlg(o,l.id)}),
+  packAll:async()=>{if(!await ask('Deduct all available stock (earliest expiry first) for this order?'))return;const P=plan();let n=0;o.lines.forEach(l=>{const p=P[l.id];if(!p)return;p.alloc.forEach(a=>{const lot=DB.lots.find(x=>x.id===a.lotId);lot.qty=r3(lot.qty-a.qty);l.picks.push({...a,by:me()});move('PACK',a.k,-a.qty,lot,o.po)});if(p.alloc.length)n++});save();render();toast(`${n} items picked`)},
   mkpo:()=>poDlg(o),
   mkdo:()=>{if(!doLinesFrom(o).length)return toast('Nothing for a DO yet: items must be packed and ticked as loaded'+(DB.dos.some(x=>x.orderId===o.id)?' (or they are already in a DO).':'.'));doDlg('',o)},
   labels:()=>labelDlg(o),
@@ -1295,7 +1283,7 @@ function pickDlg(o,id){
   const heldBy=parts.map(x=>[...new Set(lotsOf(x.k).flatMap(a=>Object.keys(H.get(a.id)?.by||{})))]).flat();
   if(parts.some((x,i)=>q[i]>free(x))&&!await ask(`This uses stock held for ${heldBy.join(', ')||'another packing list'}. Continue?`))return;
   if(parts.some((x,i)=>q[i]>x.take)&&!parts.some((x,i)=>q[i]>free(x))&&!await ask('This is more than the quantity needed. Continue?'))return;
-  parts.forEach((x,i)=>{if(q[i]>0)l.picks.push(...takeFEFO(x.k,q[i],minDate,'PACK',o.po,o.id,holds(plan(),o.id)).map(a=>({...a,k:x.k,per:x.per})))});
+  parts.forEach((x,i)=>{if(q[i]>0)l.picks.push(...takeFEFO(x.k,q[i],minDate,'PACK',o.po,o.id,holds(plan(),o.id)).map(a=>({...a,k:x.k,per:x.per,by:me()})))});
   save();closeModal();render()};
 }
 /* after a match is removed, offer to stop applying it to new orders */
@@ -2613,8 +2601,8 @@ const boxQty=n=>String(r3(n));
 const boxName=(l,i)=>{const k=i.k||(l.parts?.length===1?l.parts[0].k:'');return k&&DB.items[k]?iname(k):l.name};
 const boxItems=(o,b)=>b.items.map(i=>{const l=o.lines.find(x=>x.id===i.lid);return l?{no:l.no,name:boxName(l,i),unit:l.unit,qty:i.qty}:null}).filter(Boolean);
 const boxWhen=b=>b.loadedAt?dtS(b.loadedAt,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
-const boxLink=(o,b)=>location.origin+location.pathname+'#box='+o.id+'.'+b.id;
-const boxFrom=t=>{const m=String(t||'').match(/box=([\w-]+)\.([\w-]+)/);return m?{o:m[1],b:m[2]}:null};
+const boxLink=(o,b)=>'FSBOX:'+o.id+'.'+b.id;
+const boxFrom=t=>{const m=String(t||'').match(/(?:box=|FSBOX:)([\w-]+)\.([\w-]+)/);return m?{o:m[1],b:m[2]}:null};
 let pendingBox=boxFrom(location.hash);
 function labelQr(text){const Q=qrModules(text),n=Q.length,m=4;let d='';
  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(Q[r][c])d+=`M${c+m} ${r+m}h1v1h-1z`;
@@ -2657,25 +2645,32 @@ function boxEdit(o,id){
   const kd=$('#bxKind').value;if(b){b.items=items;b.kind=kd}else{o.boxes=o.boxes||[];o.boxes.push({id:uid(),n:nextBoxNo(o),items,kind:kd,loaded:false,loadedBy:'',loadedAt:''})}
   save();render();labelDlg(o)};
 }
-const lblSizeHtml=()=>`<label for="lbSz">Sticker size</label><select id="lbSz" aria-label="Sticker size"><option value="auto"${store.get('lblSize')==='fixed'?'':' selected'}>Follow the printer paper (choose the paper in the print window)</option><option value="fixed"${store.get('lblSize')==='fixed'?' selected':''}>Fixed 76 x 130 mm (sticker roll)</option></select><label for="lbPos">Start at sticker (only when printing on an A4 sheet, to reuse a part-used sheet)</label><select id="lbPos" aria-label="Start at sticker"><option value="1">1 · top left</option><option value="2">2 · top right</option><option value="3">3 · bottom left</option><option value="4">4 · bottom right</option></select>`;
+const lblSizeHtml=()=>`<label for="lbSz">Sticker size</label><select id="lbSz" aria-label="Sticker size"><option value="auto"${store.get('lblSize')==='fixed'?'':' selected'}>Follow the printer paper</option><option value="fixed"${store.get('lblSize')==='fixed'?' selected':''}>Fixed 76 x 130 mm (sticker roll)</option></select><label for="lbPos">Start at sticker (A4 sheet)</label><select id="lbPos" aria-label="Start at sticker"><option value="1">1 · top left</option><option value="2">2 · top right</option><option value="3">3 · bottom left</option><option value="4">4 · bottom right</option></select>`;
 const lblSizeWire=()=>{const e=$('#lbSz');if(e)e.onchange=()=>store.set('lblSize',e.value)};
 async function printLabels(o,boxes){const start=+($('#lbPos')?.value||1);
  try{await printLabels2(o,boxes,start)}catch(e){tell('Could not print the labels: '+(e&&e.message||e))}
 }
 async function printLabels2(o,boxes,start){
  const N=o.boxes.length,cells=Array(Math.max(0,(start||1)-1)).fill(null);
- boxes.forEach(b=>{const it=boxItems(o,b),pages=Math.max(1,Math.ceil(it.length/10)),qr=labelQr(boxLink(o,b));
-  for(let p=0;p<pages;p++)cells.push({b,qr,items:it.slice(p*10,p*10+10),part:pages>1?` (${p+1}/${pages})`:''})});
+ boxes.forEach(b=>{const it=boxItems(o,b),pages=Math.max(1,Math.ceil(it.length/6)),qr=labelQr(boxLink(o,b));
+  for(let p=0;p<pages;p++)cells.push({b,qr,pick:[...new Set(b.items.flatMap(i=>(o.lines.find(x=>x.id===i.lid)?.picks||[]).map(p=>p.by).filter(Boolean)))].join(', '),items:it.slice(p*6,p*6+6),part:pages>1?` (${p+1}/${pages})`:''})});
  /* roll sticker (76 mm) and A4-sheet sticker (105 mm): two stripe drawings, the page width decides which one shows */
  const stripe=(w,h,per,cls)=>{const pp=per*Math.SQRT2,e=6,r2=n=>Math.round(n*100)/100;let d='';for(let c=pp/4;c<w+h+pp;c+=pp)d+=`M${r2(c+e)} ${-e}L${r2(c-h-e)} ${h+e}`;
   return`<svg class="st ${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="#1d3fbf" stroke-width="${per/2}"/></svg>`},
   STRIPES='';
  const label=c=>{if(!c)return'<div class="lb"></div>';
-  const rows=Array.from({length:10},(_,i)=>{const x=c.items[i];const full=x?`${boxQty(x.qty)} ${x.unit} ${x.name}`:'',nm=x&&full.length>160?x.name.slice(0,Math.max(10,x.name.length-(full.length-155)))+'…':x?.name;/* long names: smaller text, up to 3 lines, then cut with … */
-  return`<div class="r"><span class="cb${String(x?.no??'').length>2?' n3':''}">${x?esc(x.no):''}</span><span class="tx${full.length>90?' t3':full.length>50?' t2':''}">${x?`${esc(nm)} <b>${esc(boxQty(x.qty))} ${esc(x.unit)}</b>`:''}</span></div>`}).join('');
-  return`<div class="lb"><div class="fr">${STRIPES}<div class="in"><div class="hh"><div class="logo">FSe</div><div class="hr"><div class="bar"${c.b.zone?' style="font-size:4.3mm"':''}>Packing Slip${c.b.zone?' · '+esc({dry:'DRY',chiller:'CHILLER',freezer:'FREEZER',chem:'CHEMICAL',special:'SPECIAL'}[c.b.zone]||''):''}</div><div class="cg"><b>Consignee:</b><div>${esc(o.vessel||'')}<small>${esc([o.location,o.port].filter(Boolean).join(' · '))}</small></div></div></div></div>
+  const rows=Array.from({length:6},(_,i)=>{const x=c.items[i];if(!x)return'<div class="r"></div>';
+   const full=x.name.length,nm=full>56?x.name.slice(0,54).trim()+'…':x.name;
+   return`<div class="r"><span class="no${String(x.no).length>2?' n3':''}">${esc(x.no)}</span><span class="nm${full>36?' t3':full>24?' t2':''}">${esc(nm)}</span><span class="qy">${esc(boxQty(x.qty))} ${esc(x.unit)}</span></div>`}).join('');
+  const ico={f:'<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M6 2h12c0 7-2 10-6 10S6 9 6 2z"/><path d="M12 12v8M8 22h8"/></svg>',u:'<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 22V5M2.5 10 7 4l4.5 6M17 22V5M12.5 10 17 4l4.5 6"/></svg>',d:'<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 12a10 10 0 0 1 20 0z"/><path d="M12 12v6a2.2 2.2 0 0 1-4.4 0"/><path d="M12 2v1.5"/></svg>'};
+  const zn={dry:'DRY',chiller:'CHILLER',freezer:'FREEZER',chem:'CHEMICAL',special:'SPECIAL'}[c.b.zone]||'';
+  return`<div class="lb"><div class="sk"><div class="skh"><div class="skl">FSe</div><div class="skco">${esc(DB.company?.name||'')}<small>PACKING LABEL</small></div></div>
+   <div class="skm"><div class="skv">CONSIGNEE / VESSEL<b>${esc(o.vessel||'')}</b>PO: ${esc(o.po||o.no||'')}<br>PACKING LIST: ${esc(o.no||'')}</div><div class="skb">${esc(kindName(c.b.kind).toUpperCase())} NO.<b>${c.b.n}</b><small>${esc(c.part.replace(/[()]/g,''))}</small></div></div>
+   <div class="bar">${esc(zn)}${zn?' · ':''}${esc(kindName(c.b.kind).toUpperCase())}</div>
+   <div class="skc"><span>CONTENTS</span><span>QTY</span></div>
    <div class="rw">${rows}</div>
-   <div class="ft"><div class="fl"><span>Pack &amp; Chk by:</span><span>Date: ${dmy(today())}</span><span>Ref #: ${esc(o.no||o.po||'')}</span><span class="bn">${esc(kindName(c.b.kind).toUpperCase())} ${c.b.n}${esc(c.part)}</span><span>Notes: ${esc(o.po||'')}</span></div><div class="qr">${c.qr}Scan = loaded</div></div></div></div></div>`};
+   <div class="ft"><div class="fl"><div>PICKED: <b>${esc(c.pick)}</b>PACKED: <b>${esc(c.b.pb||'')}</b>DATE: <b>${dmy(today())}</b></div><div>CHECKED BY:<u></u></div></div><div class="qr">${c.qr}</div></div>
+   <div class="ski"><span>${ico.u}THIS WAY UP</span><span>${ico.d}KEEP DRY</span><span>${ico.f}HANDLE WITH CARE</span></div></div></div>`};
  let h=cells.map(c=>`<div class="sh${c?'':' ph'}">${label(c)}</div>`).join('');
  boxes.forEach(b=>{b.lp=1});save();
  closeModal();$('#print').innerHTML=h;
