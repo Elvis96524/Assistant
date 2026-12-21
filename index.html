@@ -1030,15 +1030,21 @@ function boxPackDlg(o0,lite){
  const perCtn=async l=>{
   const o=O(),z=zoneOf(l),kd=S.kind&&S.kind!=='box'?S.kind:ctnKind(z),kn=kindName(kd).toLowerCase(),rem=r3(l.qty-boxedQty(o,l));
   if(!(rem>0))return say(`<b>${esc(l.name)}</b> is already fully boxed.`,true);
-  setTimeout(()=>{const n=$('#pcN'),q=$('#pcQ');if(n&&q)n.oninput=()=>{const c=Math.floor(+n.value);if(c>0)q.value=r3(rem/c)}},60);
-  if(!await ask(`${l.name}: ${fq(rem)} ${l.unit} not boxed yet.\nOne sticker for each ${kn}.`,'Cancel',`<label for="pcN">How many ${kn}s?</label><input id="pcN" type="number" min="1" step="1" inputmode="numeric" value="1"><label for="pcQ">Qty in each ${kn} (${esc(l.unit)})</label><input id="pcQ" type="number" min="0" step="any" inputmode="decimal" value="${rem}"><p class="mut">The last ${kn} gets whatever is left.</p>`))return;
-  const n=Math.floor(+$('#pcN').value),each=r3($('#pcQ').value);
-  if(!(n>=1&&n<=200)||!(each>0))return say('Enter how many '+kn+'s (1 to 200) and the quantity in each.',true);
-  const made=[];let left=rem;
-  for(let i=0;i<n&&left>1e-6;i++){const q=r3(Math.min(each,left));left=r3(left-q);const b={id:uid(),n:nextBoxNo(o),items:[{lid:l.id,qty:q,k:keyFor(l)}],zone:z,kind:kd,pb:me(),loaded:false,loadedBy:'',loadedAt:''};o.boxes.push(b);made.push(b)}
-  const need=r3(Math.min(lineTarget(l),boxedQty(o,l))-packedQty(l));let got=0;if(need>0)got=autoPick(o,l,keyFor(l),need);
+  const wz=wZone(z)&&/^kg/i.test(l.unit||''),nm=wz?'weight':'quantity',split=n=>{const e=r3(rem/n),v=Array(n).fill(e);v[n-1]=r3(rem-e*(n-1));return v};
+  setTimeout(()=>{const n=$('#pcN'),L=$('#pcL'),T=$('#pcT');if(!n||!L)return;
+   const tot=()=>{const v=[...L.querySelectorAll('.pcw')].map(x=>+x.value||0);T.textContent=`Total ${fq(r3(v.reduce((t,x)=>t+x,0)))} ${l.unit} of ${fq(rem)} ${l.unit} still to box`};
+   const draw=()=>{const c=Math.max(1,Math.min(200,Math.floor(+n.value)||1)),v=split(c);L.innerHTML=v.map((x,i)=>`<div class="wrow"><span class="wn">${i+1}</span><input class="pcw wi" type="number" min="0" step="any" inputmode="decimal" value="${x}" aria-label="${kn} ${i+1}"><span class="mut">${esc(l.unit)}</span></div>`).join('');
+    L.querySelectorAll('.pcw').forEach((x,i,all)=>{x.oninput=tot;x.onkeydown=e=>{if(e.key==='Enter'&&all[i+1]){e.preventDefault();all[i+1].focus();all[i+1].select()}}});tot()};
+   n.oninput=draw;draw()},60);
+  if(!await ask(`${l.name}: ${fq(rem)} ${l.unit} not boxed yet.\nOne sticker for each ${kn}. Type the real ${nm} of every ${kn}.`,'Cancel',`<label for="pcN">How many ${kn}s?</label><input id="pcN" type="number" min="1" max="200" step="1" inputmode="numeric" value="1"><div id="pcL"></div><p class="mut" id="pcT"></p>`))return;
+  const qs=[...$$('#pcL .pcw')].map(x=>r3(x.value));
+  if(!qs.length||qs.length>200||qs.some(q=>!(q>0)))return say('Type the '+nm+' of every '+kn+' (more than 0).',true);
+  const made=[],base=(l.wts||[]).length;
+  if(wz){l.wts=[...(l.wts||[]),...qs];if(l.wl)l.wl=[...l.wl,...qs.map(()=>false)]}
+  qs.forEach((q,j)=>{const b={id:uid(),n:nextBoxNo(o),items:[{lid:l.id,qty:q,k:keyFor(l),...(wz?{wi:base+j}:{})}],zone:z,kind:kd,pb:me(),loaded:false,loadedBy:'',loadedAt:''};o.boxes.push(b);made.push(b)});
+  let need=0,got=0,fit='';if(wz)fit=fitActual(o,l);else{need=r3(Math.min(lineTarget(l),boxedQty(o,l))-packedQty(l));if(need>0)got=autoPick(o,l,keyFor(l),need)}
   S.bid='';save();render();paint();
-  say(`✔ ${made.length} ${kn}${made.length>1?'s':''} made for <b>${esc(l.no)}. ${esc(l.name)}</b> (${made.map(b=>b.n).join(', ')})${need>0&&got<need?`<br><b>Stock is short by ${fq(r3(need-got))} ${esc(l.unit)}.</b>`:''}<div class="row" style="margin-top:6px"><button class="s p" id="pcPrint">🖨 Print ${made.length} sticker${made.length>1?'s':''}</button></div>`,need>0&&got<need);
+  say(`✔ ${made.length} ${kn}${made.length>1?'s':''} made for <b>${esc(l.no)}. ${esc(l.name)}</b> (${made.map(b=>b.n).join(', ')})${need>0&&got<need?`<br><b>Stock is short by ${fq(r3(need-got))} ${esc(l.unit)}.</b>`:''}${fit?`<br>${esc(fit)}`:''}<div class="row" style="margin-top:6px"><button class="s p" id="pcPrint">🖨 Print ${made.length} sticker${made.length>1?'s':''}</button></div>`,(need>0&&got<need)||/short by|already on a delivery/.test(fit));
   $('#pcPrint').onclick=()=>printLabels(O(),made)};
  const handle=async code=>{
   const o=O(),k=byBarcode(code);
@@ -1878,6 +1884,13 @@ function doPhoto(d){
  if(d.photo)$('#phDel').onclick=async()=>{if(await ask('Remove the signed copy?')){delete d.photo;logA('Removed signed copy from '+d.no);save();closeModal();render()}};
 }
 /* take back part of what was packed on an order line (used when the customer accepts less than the DO) */
+/* Weighed items (kg): the picked quantity follows the real total of the carton weights. More than picked: take the difference from stock. Less: return it to stock (unless it is already on a DO). Returns a note. */
+function fitActual(o,l){
+ const T=r3((l.wts||[]).reduce((t,x)=>t+(+x||0),0)),P=packedQty(l),d=r3(T-P);if(!(T>0)||Math.abs(d)<=0.0005)return'';
+ if(d>0){const g=autoPick(o,l,keyFor(l),d);return g<d-0.0005?`Actual ${fq(T)} ${l.unit} but stock has only ${fq(r3(P+g))} ${l.unit}: short by ${fq(r3(d-g))} ${l.unit}.`:`Picked quantity is now the actual ${fq(T)} ${l.unit} (ordered ${fq(l.qty)}).`}
+ const free=r3(P-inDOs(o,l.id)),back=Math.min(-d,free);
+ if(back>0.0005)unpickPart(o,l,back);
+ return back<-d-0.0005?`Actual ${fq(T)} ${l.unit} is below the picked ${fq(P)}, but part is already on a delivery order. Change it there.`:`Picked quantity is now the actual ${fq(T)} ${l.unit} (ordered ${fq(l.qty)}); ${fq(r3(-d))} ${l.unit} returned to stock.`}
 function unpickPart(o,l,t){
  for(let i=l.picks.length-1;i>=0&&t>0.0005;i--){const p=l.picks[i],tot=pickQty(p),f=Math.min(1,t/tot),ret=r3(p.qty*f);
   let lot=DB.lots.find(x=>x.id===p.lotId);if(!lot){lot=addLot(pickKey(l,p),0,p.expiry,'Returned');lot.id=p.lotId}
@@ -2387,12 +2400,15 @@ function wtsDlg(o,id){
   l.wts=v;if(wl.some(Boolean)||l.ld)l.wl=wl;else delete l.wl;
   o.boxes=o.boxes||[];let made=0;
   v.forEach((q,j)=>{if(o.boxes.some(b=>b.items.some(i=>i.lid===l.id&&i.wi===j)))return;o.boxes.push({id:uid(),n:nextBoxNo(o),items:[{lid:l.id,qty:q,wi:j}],zone:zz,kind:ctnKind(zz),loaded:!!wl[j],loadedBy:wl[j]?me():'',loadedAt:wl[j]?new Date().toISOString():''});made++});
-  save();closeModal();render();toast(made?made+' '+nl+' sticker(s) made':'Every '+nl+' already has its sticker');labelDlg(o)};
+  const fit=/^kg/i.test(l.unit||'')?fitActual(o,l):'';save();closeModal();render();toast((made?made+' '+nl+' sticker(s) made':'Every '+nl+' already has its sticker')+(fit?'. '+fit:''));labelDlg(o)};
  $('#wOk').onclick=()=>{const ix=w.map((x,i)=>i).filter(i=>r3(w[i])>0),v=ix.map(i=>r3(w[i])),wl=ix.map(i=>!!k[i]);
   if(v.length){l.wts=v;if(wl.some(Boolean)||l.ld)l.wl=wl;else delete l.wl}else{delete l.wts;delete l.wl}
   let newly=false;if(v.length&&wl.every(Boolean)){if(!l.ld){l.ld=true;l.ldBy=me();l.ldAt=new Date().toISOString();newly=true}}
   else if(v.length&&l.ld){delete l.ld;delete l.ldBy;delete l.ldAt;delete l.ldPhoto}
-  save();closeModal();render();if(newly)evAsk(o.id,l.id)};
+  /* weights changed after the cartons were boxed (for example by the office): the box quantities and the picked quantity follow the actual weights */
+  let fit='';if(v.length&&/^kg/i.test(l.unit||'')){let all=true;(o.boxes||[]).forEach(b=>b.items.forEach(i=>{if(i.lid===l.id&&i.wi!=null){if(l.wts[i.wi]>0)i.qty=l.wts[i.wi];else all=false}}));
+   if(l.wts.every((_,j)=>(o.boxes||[]).some(b=>b.items.some(i=>i.lid===l.id&&i.wi===j))))fit=fitActual(o,l)}
+  save();closeModal();render();if(fit)toast(fit);if(newly)evAsk(o.id,l.id)};
  draw(0)}
 /* Loading check for items of one carton or more: a window with one tick per carton (and one for the loose part) */
 function ldPlan(l){const q=doQty(l);if(!q.bk)return null;const b=DB.items[q.bk],big=[...b.packs].sort((x,y)=>y.per-x.per)[0],n=Math.floor(q.qty/big.per+1e-9);
