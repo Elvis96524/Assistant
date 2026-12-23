@@ -2424,6 +2424,16 @@ function renameDlg(k){
  if(!can('stock.edit'))return toast('You cannot change stock');
  modal(`<h2>✎ Change product name</h2><p class="mut">Stock, history and documents for this item will show the new name.</p>${ERRP}<label for="rnv">Product name</label><input id="rnv" value="${esc(iname(k))}" autocomplete="off"><p class="row"><button class="p" id="rnOk">Save</button><button data-x>Cancel</button></p>`);
  $('#rnOk').onclick=()=>{const v=$('#rnv').value,err=renameItem(k,v);if(err)return formError(err);if(stockQ)stockQ=cleanName(v).replace(/\|/g,'/');save();closeModal();render();toast('Product name changed')}}
+/* stock code from category and name, e.g. OFF-A4BROWN-001 */
+const CODE_PRE={'MEAT & POULTRY':'MEA','FISH & SEAFOOD':'SEA','FROZEN & PREPARED':'FRZ','DESSERTS & ICE CREAM':'DSR','BAKING SUPPLIES':'BAK','SNACKS & BISCUITS':'SNK','VEGETABLES & HERBS':'VEG','FRUIT':'FRT','DAIRY & EGGS':'DAI','TOFU & SOYA':'SOY','RICE, GRAINS & PULSES':'GRN','NOODLES & PASTA':'NDL','CANNED & PRESERVED':'CAN','SAUCES & CONDIMENTS':'SAU','BREAD & PASTRY':'BRD','DRY INGREDIENTS':'DRY','SPICES & SEASONING':'SPC','OILS & FATS':'OIL','CEREAL & OATS':'CER','SPREADS & SYRUPS':'SPR','DRINKS & WATER':'BEV','COFFEE, TEA & MALT':'HOT','TOBACCO':'TOB','CLEANING & LAUNDRY':'CLN','HYGIENE & HEALTH':'HYG','GALLEY & TABLEWARE':'KIT','PACKAGING & PAPER':'PKG','LINEN & TOWELS':'LIN','PROTECTIVE WEAR':'PPE','OFFICE & STATIONERY':'OFF','GENERAL SUPPLIES':'GEN'};
+const catOptions=c=>'<option value="">Choose category</option>'+Object.keys(CODE_PRE).map(x=>`<option value="${esc(x)}" ${x===c?'selected':''}>${esc(x)}</option>`).join('');
+function stockCode(name,cat){
+ const pre=CODE_PRE[cat],w=cleanName(name).split(/[\s,\/(]+/).map(x=>x.replace(/[^A-Z0-9]/g,'')).filter(Boolean);
+ if(!pre||!w.length)return'';
+ const codes=Object.values(DB.items).map(i=>String(i.code||'').toUpperCase()),two=w.slice(0,2).join('').slice(0,12);
+ const mid=[two,w[0]].find(m=>codes.some(c=>c.startsWith(pre+'-'+m+'-')))||two;
+ const n=Math.max(0,...codes.filter(c=>c.startsWith(pre+'-'+mid+'-')).map(c=>+c.split('-').pop()||0));
+ return`${pre}-${mid}-${String(n+1).padStart(3,'0')}`}
 function stockList(){
  const H=holds(plan());
  const q=stockQ.trim(),open=new Set($$('#slist details[open]').map(d=>d.dataset.k));
@@ -2442,7 +2452,7 @@ function stockList(){
   if(a==='add')return addStockDlg(id);
   if(a==='uom')return uomDlg(id);
   if(a==='uomall')return uomAllDlg();
-  if(a==='code'){const it=DB.items[id];modal(`<h2>Item code: ${esc(iname(id))}</h2><p class="mut">Every item has its own code. It must not be used by another item.</p>${ERRP}<input id="icv" value="${esc(it.code||'')}" autocomplete="off" aria-label="Item code"><p class="row"><button class="p" id="icOk">Save</button><button data-x>Cancel</button></p>`);$('#icOk').onclick=()=>{const v=$('#icv').value.trim().toUpperCase();if(!v)return formError('Enter a code');const o=Object.keys(DB.items).find(x=>x!==id&&(DB.items[x].code||'').toUpperCase()===v);if(o)return formError(`${v} is already used by ${iname(o)}`);it.code=v;logA(`Item code ${iname(id)}: ${v}`);save();closeModal();render()};return}
+  if(a==='code'){const it=DB.items[id];modal(`<h2>Item code: ${esc(iname(id))}</h2><p class="mut">Every item has its own code. It must not be used by another item.</p>${ERRP}<label for="iccat">Category (choose to suggest a code)</label><select id="iccat">${catOptions(it.cat)}</select><input id="icv" value="${esc(it.code||'')}" autocomplete="off" aria-label="Item code"><p class="row"><button class="p" id="icOk">Save</button><button data-x>Cancel</button></p>`);const sug=()=>{const c=stockCode(it.name,$('#iccat').value);if(c)$('#icv').value=c};$('#iccat').onchange=sug;if(!it.code)sug();$('#icOk').onclick=()=>{const v=$('#icv').value.trim().toUpperCase();if(!v)return formError('Enter a code');const o=Object.keys(DB.items).find(x=>x!==id&&(DB.items[x].code||'').toUpperCase()===v);if(o)return formError(`${v} is already used by ${iname(o)}`);it.code=v;if($('#iccat').value)it.cat=$('#iccat').value;logA(`Item code ${iname(id)}: ${v}`);save();closeModal();render()};return}
   if(a==='impa'){const it=DB.items[id];modal(`<h2>IMPA code: ${esc(iname(id))}</h2><p class="mut">Shows on the delivery order only.</p><input id="imv" value="${esc(it.impa||'')}" autocomplete="off" aria-label="IMPA code"><p class="row"><button class="p" id="imOk">Save</button><button data-x>Cancel</button></p>`);$('#imOk').onclick=()=>{const v=$('#imv').value.trim();if(v)it.impa=v;else delete it.impa;save();closeModal();render()};return}
   if(a==='cbc')return cartonBcDlg(id);
   if(a==='bc')return scan(c=>{linkBarcode(id,c);render()});
@@ -2604,14 +2614,16 @@ function addStockDlg(k='',code=''){
  if(!can('stock.edit'))return toast(code?'This barcode is not linked to any item':'You cannot change stock');
  const keys=Object.keys(DB.items).sort();
  modal(`<h2>Add stock</h2>${code?`<p>New barcode <b>${esc(code)}</b> will be linked to the item you choose.</p>`:''}<label>Item</label><select id="ni"><option value="">+ New item</option>${keys.map(x=>`<option value="${esc(x)}" ${x===k?'selected':''}>${esc(iname(x))} (${esc(iunit(x))})</option>`).join('')}</select>
- <div id="nw" class="row"><div class="g"><label>New item name</label><input id="nn"></div><div class="g"><label>Unit</label><input id="nu" value="KG"></div></div>
+ <div id="nw" class="row"><div class="g"><label>New item name</label><input id="nn"></div><div class="g"><label>Unit</label><input id="nu" value="KG"></div><div class="g"><label for="ncat">Category</label><select id="ncat">${catOptions()}</select></div><div class="g"><label for="ncode">Stock code (automatic)</label><input id="ncode" autocomplete="off"></div></div>
  <div class="g"><label for="nimpa">IMPA code (shows on the delivery order only)</label><input id="nimpa" autocomplete="off" placeholder="e.g. 450101"></div><div id="nup" class="g" hidden><label for="nuq">Quantity is in</label><select id="nuq"></select></div>${lotRow()}<label>Reference</label><input id="nr" value="Opening stock"><p class="row"><button class="p" id="nOk">Add</button><button data-x>Cancel</button></p>
  <details class="card" style="margin-top:8px"><summary>📄 Import item list from Excel (name + barcode)</summary><p class="mut">First row = headings: <b>Name</b>, <b>Barcode</b>, optional <b>Unit</b> (default KG). Items are created without stock. Each new item gets its own new code, in A–Z order of the name. Existing codes are not changed.</p><input type="file" id="xlList" accept=".xlsx,.xls,.xlsm,.csv"><div id="xlMsg" class="mut" role="status"></div></details>`);
  $('#xlList').onchange=async e=>{const f=e.target.files[0];if(f)try{await importItemList(f,false)}catch(x){$('#xlMsg').textContent='Failed: '+x.message}};
- const t=()=>{$('#nw').hidden=!!$('#ni').value;const it=DB.items[$('#ni').value],pk=it?.packs||[];$('#nup').hidden=!pk.length;$('#nimpa').value=it?.impa||'';$('#nuq').innerHTML=pk.length?`<option value="1">${esc(it.unit)}</option>`+pk.map(q=>`<option value="${q.per}">${esc(q.unit)} (1 = ${q.per} ${esc(it.unit)})</option>`).join(''):''};$('#ni').onchange=t;t();
+ const t=()=>{$('#nw').hidden=!!$('#ni').value;const it=DB.items[$('#ni').value],pk=it?.packs||[];$('#nup').hidden=!pk.length;$('#nimpa').value=it?.impa||'';$('#nuq').innerHTML=pk.length?`<option value="1">${esc(it.unit)}</option>`+pk.map(q=>`<option value="${q.per}">${esc(q.unit)} (1 = ${q.per} ${esc(it.unit)})</option>`).join(''):''};$('#ni').onchange=t;t();$('#nn').oninput=$('#ncat').onchange=()=>{$('#ncode').value=stockCode($('#nn').value,$('#ncat').value)};
  $('#nOk').onclick=()=>{const q=r3($('#dlg .q').value*($('#nup').hidden?1:+$('#nuq').value||1)),e=$('#dlg .e').value,ne=$('#dlg .ne').checked;let key=$('#ni').value;
   if(!(q>0))return toast('Enter a quantity');if(!e&&!ne)return toast('Enter expiry date or tick “No expiry”');
-  if(!key){if(!cleanName($('#nn').value)||!$('#nu').value.trim())return toast('Enter item name and unit');key=item($('#nn').value,$('#nu').value)}
+  if(!key){if(!cleanName($('#nn').value)||!$('#nu').value.trim())return toast('Enter item name and unit');const cat=$('#ncat').value,code2=$('#ncode').value.trim().toUpperCase();
+    if(!DB.items[keyOf($('#nn').value,$('#nu').value)]){if(!cat||!code2)return toast('Choose a category');if(Object.values(DB.items).some(i=>(i.code||'').toUpperCase()===code2))return toast(code2+' is already used')}
+    key=item($('#nn').value,$('#nu').value);const it=DB.items[key];if(!it.code&&code2){it.code=code2;it.cat=cat}}
   if(code&&!linkBarcode(key,code))return;
   {const im=$('#nimpa').value.trim();if(im)DB.items[key].impa=im;else if($('#ni').value&&DB.items[key].impa)delete DB.items[key].impa}
   const ref=$('#nr').value.trim(),lot=addLot(key,q,ne?'':e,ref,$('#dlg .b').value.trim()),lc=$('#dlg .lc').value.trim();if(lc){lot.loc=lc;if(!DB.items[lot.k].loc)DB.items[lot.k].loc=lc}{const wr=$('#dlg .lr,#dlg .lrow');if(wr?.dataset.wts)lot.wts=JSON.parse(wr.dataset.wts)}move('STOCK-IN',key,q,lot,ref);save();closeModal();render()};
