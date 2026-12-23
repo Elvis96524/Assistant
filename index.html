@@ -518,7 +518,7 @@ body #jason svg{pointer-events:none}
 .phl{color:var(--p,#0b63ce);text-decoration:underline;font-weight:600}
 /* all wording in the app is shown in capital letters (what is typed stays as typed; sign-in, token, password, e-mail and web address fields are left alone because they are case-sensitive) */
 #lvErr[hidden]{display:none}
-html,body,body *,dialog,dialog *{text-transform:uppercase}
+html,body,body *,dialog,dialog *{text-transform:uppercase}#print .lh,#print .lh *{text-transform:none!important}
 input[type=password],input[type=email],input[type=url],input[autocapitalize=none],input[autocapitalize=none]::placeholder,.nocap,.nocap *,code,pre,pre *{text-transform:none}</style>
 </head>
 <body>
@@ -2661,7 +2661,7 @@ $('#scanSw').onclick=async()=>{if(scanVO&&await loadVeh(scanVO,true))$('#scanVT'
 $('#scanDlg').addEventListener('close',()=>{if($('#scanDlg').open)return;scanCb=null;stopScan()});
 
 /* ---------- Printing ---------- */
-const head=title=>`<div class="c" style="font-family:'Times New Roman',Times,serif;line-height:1.25;margin-bottom:6px"><div style="font-size:24px;font-weight:700">FU SHENG ENTERPRISE</div><div style="font-size:11px;font-weight:700">Reg No.: LA0005711-P / 200503030203 &nbsp; | &nbsp; TIN: D12089461000</div><div style="font-size:13px">PN2403, Lot 205312269, Kg Lajau, Off Jalan Kg Bukit Kuda, P.O Box 81699, 87026 W.P Labuan</div><div style="font-size:13px">Tel: +6010-2328226 / +6011-51336228 / +6087-425966 &nbsp; | &nbsp; Fax: +6087-416822</div><div style="font-size:13px">Email: fusheng-ent@hotmail.com</div></div><h3 class="c" style="margin:8px 0">${title}</h3>`;
+const head=title=>`<div class="c lh" style="font-family:'Times New Roman',Times,serif;line-height:1.25;margin-bottom:6px"><div style="font-size:24px;font-weight:700">FU SHENG ENTERPRISE</div><div style="font-size:11px;font-weight:700">Reg No.: LA0005711-P / 200503030203 &nbsp; | &nbsp; TIN: D12089461000</div><div style="font-size:13px">PN2403, Lot 205312269, Kg Lajau, Off Jalan Kg Bukit Kuda, P.O Box 81699, 87026 W.P Labuan</div><div style="font-size:13px">Tel: +6010-2328226 / +6011-51336228 / +6087-425966 &nbsp; | &nbsp; Fax: +6087-416822</div><div style="font-size:13px">Email: fusheng-ent@hotmail.com</div></div><h3 class="c" style="margin:8px 0">${title}</h3>`;
 /* The page has no margin so the browser adds no header or footer; these repeating spacers give the margin instead. */
 /* The signature block always sits at the bottom of the last page. The page is laid out on screen first
    (rows are never split, repeated table headings count) to work out how much blank space fills the last page. */
