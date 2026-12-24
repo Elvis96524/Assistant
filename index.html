@@ -610,10 +610,12 @@ const tell=msg=>ask(msg,'');
 function loadVeh(o,force){
  if(o.lv&&!force)return Promise.resolve(true);
  const run=()=>new Promise(done=>{const d=$('#ask');let ok=false,v=o.lv||{};
-  d.innerHTML=`<h2>LOADING DETAILS</h2><p class="msg">${force===true?'KEY THE NEW CONTAINER NUMBER AND/OR TRUCK NUMBER PLATE. BOXES SCANNED FROM NOW ON USE THEM.':'KEY THE CONTAINER NUMBER (FOR CONTAINER LOADING) AND THE TRUCK NUMBER PLATE BEFORE YOU START LOADING THE BOXES.'}</p><label for="lvCn">CONTAINER NO</label><input id="lvCn" value="${esc(v.container||'')}" autocomplete="off" autocapitalize="characters" spellcheck="false"><label for="lvTp">TRUCK NUMBER PLATE</label><input id="lvTp" value="${esc(v.plate||'')}" autocomplete="off" autocapitalize="characters" spellcheck="false"><p id="lvErr" class="err" hidden></p><div class="row"><button class="p" id="askOk">${force===true?'SAVE':'START LOADING'}</button><button id="askNo">CANCEL</button></div>`;
+  d.innerHTML=`<h2>LOADING DETAILS</h2><p class="msg">${force===true?'KEY THE NEW CONTAINER NUMBER AND/OR TRUCK NUMBER PLATE. BOXES SCANNED FROM NOW ON USE THEM.':'KEY THE CONTAINER NUMBER (FOR CONTAINER LOADING) AND THE TRUCK NUMBER PLATE BEFORE YOU START LOADING THE BOXES.'}</p><label for="lvCn">CONTAINER NO</label><input id="lvCn" value="${esc(v.container||'')}" autocomplete="off" autocapitalize="characters" spellcheck="false"><label for="lvSl">SEAL NUMBER</label><input id="lvSl" value="${esc(o.seals?.[v.container||v.plate]||'')}" autocomplete="off" autocapitalize="characters" spellcheck="false"><label for="lvTp">TRUCK NUMBER PLATE</label><input id="lvTp" value="${esc(v.plate||'')}" autocomplete="off" autocapitalize="characters" spellcheck="false"><p id="lvErr" class="err" hidden></p><div class="row"><button class="p" id="askOk">${force===true?'SAVE':'START LOADING'}</button><button id="askNo">CANCEL</button></div>`;
   const go=()=>{const c=$('#lvCn').value.trim().toUpperCase(),t=$('#lvTp').value.trim().toUpperCase();
    if(!c&&!t){const e=$('#lvErr');e.hidden=false;e.textContent='KEY THE CONTAINER NUMBER OR THE TRUCK NUMBER PLATE';return}
+   const sl=$('#lvSl').value.trim().toUpperCase();const sk=c||t;o.seals={...o.seals};if(sl)o.seals[sk]=sl;else delete o.seals[sk];
    o.lv={container:c,plate:t,by:me(),at:new Date().toISOString()};logA(`Loading details for ${o.no||o.po||''}: container ${c||'-'}, truck ${t||'-'}`);save();ok=true;d.close()};
+  $('#lvCn').oninput=$('#lvTp').oninput=()=>{$('#lvSl').value=o.seals?.[($('#lvCn').value.trim()||$('#lvTp').value.trim()).toUpperCase()]||''};
   d.querySelector('#askOk').onclick=go;d.querySelector('#askNo').onclick=()=>d.close();
   d.querySelectorAll('input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')go()});
   d.onclose=()=>done(ok);d.showModal();setTimeout(()=>$('#lvCn').focus(),50)});
@@ -948,7 +950,9 @@ function zoneGuess(l){const t=((l.cat||'')+' '+l.name).toUpperCase();
 const zoneAuto=l=>zValid(DB.items[ownKey(l)]?.zone)?DB.items[ownKey(l)].zone:zoneGuess(l);
 const zoneOf=l=>zValid(l.zone)?l.zone:zoneAuto(l);
 /* container types: freezer, dry, chemical and special use cartons, chiller uses baskets, and every department can use a mixed box */
-const kindName=k=>({carton:'Carton',basket:'Basket'}[k]||'Box');
+const kindName=k=>({carton:'Carton',basket:'Basket',basketL:'Large basket',basketM:'Medium basket',basketS:'Small basket',bag:'Bag',bundle:'Egg bundle',tray:'Loose tray'}[k]||'Box');
+const CHILL_KINDS=['basketL','basketM','basketS','bag','bundle','tray'],ALL_KINDS=['box','carton',...CHILL_KINDS];
+const zoneKinds=z=>z==='chiller'?[...CHILL_KINDS,'box','carton']:z==='dry'?['carton','box','bag']:['carton','box'];
 const ctnKind=z=>z==='chiller'?'basket':'carton';
 const wZone=z=>z==='freezer'||z==='chiller'; /* departments that key a weight for each carton / basket */
 const zoneSorted=o=>[...o.lines].sort((a,b)=>ZONES.findIndex(z=>z[0]===zoneOf(a))-ZONES.findIndex(z=>z[0]===zoneOf(b)));
@@ -1002,7 +1006,7 @@ function boxPackDlg(o0,lite){
  <h3 style="margin:14px 0 4px">Still to put in a box</h3><input id="bpSearch" type="search" placeholder="Search item" autocomplete="off"><div id="bpLeft"></div>`);
  const curBox=()=>O().boxes.find(b=>b.id===S.bid),say=(t,bad)=>{const m=$('#bpMsg');m.hidden=!t;m.className='rline '+(bad?'wait':'done');m.innerHTML=t};
  const paint=()=>{const o=O();if(!o)return closeModal();
-  const zk=S.zone?[ctnKind(S.zone),'box']:['box','carton','basket'];if(!zk.includes(S.kind))S.kind='box';
+  const zk=S.zone?zoneKinds(S.zone):ALL_KINDS;if(!zk.includes(S.kind))S.kind='box';
   $('#bpKind').innerHTML=zk.map(k=>`<option value="${k}" ${k===S.kind?'selected':''}>${kindName(k)}</option>`).join('');
   const open=o.boxes.filter(b=>!b.loaded&&(!S.zone||!b.zone||b.zone===S.zone));if(S.bid&&!open.some(b=>b.id===S.bid))S.bid='';
   $('#bpBox').innerHTML=`<option value="">➕ New ${kindName(S.kind).toLowerCase()}</option>`+open.map(b=>`<option value="${b.id}" ${b.id===S.bid?'selected':''}>${kindName(b.kind)} ${b.n}${b.zone?' · '+zName(b.zone):''} · ${b.items.length} item(s)</option>`).join('');
@@ -1940,9 +1944,34 @@ function doDeliverDlg(d){
 }
 const dispName=l=>{const i=impaOf(l.name)||impaOf(l.orig);return(i?i+' ':'')+l.name};
 function impaOf(n){if(!n)return'';const nm=cleanName(n),it=Object.values(DB.items).find(x=>x.name===nm&&x.impa);return it?it.impa:''}
+/* DO shows only what differs between the names given, e.g. ROSE 4 + APPLE 6 */
+function flvShort(t){
+ const P=String(t).split(' + ').map(x=>x.match(/^(.*) ([\d.,]+) \S+$/));
+ if(P.length<2||P.some(m=>!m))return t;
+ const W=P.map(m=>m[1].split(/[\s,]+/).filter(Boolean)),S=W.map(w=>w.filter(x=>!W.every(o=>o.includes(x))).join(' '));
+ return S.every(Boolean)?S.map((n,i)=>n+' '+P[i][2].replace(/\.0+$/,'')).join(' + '):t}
+/* DO Packaging: boxes really packed with their numbers, when they hold exactly this DO quantity */
+const PACK_KIND={carton:'CTN',box:'BOX',basket:'BSK',basketL:'BSK-L',basketM:'BSK-M',basketS:'BSK-S',bag:'BAG',bundle:'BDL',tray:'TRAY'};
+function lineBoxes(d,l){
+ const o=DB.orders.find(x=>x.id===d.orderId),B=(o?.boxes||[]).filter(b=>b.items.some(i=>i.lid===l.lid&&i.qty>0));
+ const q=B.reduce((t,b)=>t+b.items.filter(i=>i.lid===l.lid).reduce((u,i)=>u+i.qty,0),0);
+ return B.length&&Math.abs(q-l.qty)<0.001?B:[]}
+const numRange=a=>a.sort((x,y)=>x-y).reduce((r,n)=>{const t=r[r.length-1];t&&n===t[1]+1?t[1]=n:r.push([n,n]);return r},[]).map(([x,y])=>x===y?x:x+'–'+y).join(', ');
+function boxCount(B){const g={};B.forEach(b=>(g[PACK_KIND[b.kind]||'BOX']??=[]).push(b.n));return g}
+const boxPack=(d,l)=>Object.entries(boxCount(lineBoxes(d,l))).map(([k,n])=>n.length+' '+k+' (#'+numRange(n)+')').join(' + ');
+/* each box counted once, even when several lines share it */
+const boxTotal=d=>Object.entries(boxCount([...new Set(d.lines.flatMap(l=>lineBoxes(d,l)))])).map(([k,n])=>n.length+' '+k).join(' + ');
+/* how many of each package type went into each container, from the loading scans; each box counted once */
+function contSummary(d){
+ const B=[...new Set(d.lines.flatMap(l=>lineBoxes(d,l)))];if(!B.some(b=>b.cn||b.tp))return'';
+ const truck=!B.some(b=>b.cn),key=b=>b.cn||(b.tp?(truck?b.tp:'Truck '+b.tp):'Not recorded');
+ const K=Object.keys(PACK_KIND).filter(k=>k!=='basket'||B.some(b=>b.kind===k)),C=[...new Set(B.map(key))];
+ const seals=DB.orders.find(x=>x.id===d.orderId)?.seals||{};
+ const row=(name,L)=>`<tr><td style="width:24%;overflow-wrap:anywhere">${esc(name)}${seals[name.replace(/^Truck /,'')]?' ('+esc(seals[name.replace(/^Truck /,'')])+')':''}</td>${K.map(k=>`<td class="n">${L.filter(b=>(PACK_KIND[b.kind]?b.kind:'box')===k).length||'–'}</td>`).join('')}<td class="n"><b>${L.length}</b></td></tr>`;
+ return`<p><b>${truck?'Truck':'Container'} summary</b></p><table style="table-layout:fixed;width:100%;font-size:11px"><thead><tr><th style="width:28%">${truck?'Truck':'Container'} no.</th>${K.map(k=>`<th style="width:${72/(K.length+1)}%;white-space:normal">${PACK_KIND[k]}</th>`).join('')}<th style="width:${72/(K.length+1)}%">Total</th></tr></thead><tbody>${C.map(c=>row(c,B.filter(b=>key(b)===c))).join('')}${row('Total',B)}</tbody></table>`}
 function printDO(d){
  const cu=DB.customers.find(c=>c.id===d.custId),imp=l=>impaOf(l.name)||impaOf(l.orig),hasI=d.lines.some(imp),wts=l=>{if(l.wts?.length)return l.wts;const o=DB.orders.find(x=>x.id===d.orderId),pl=o&&o.lines.find(x=>x.id===l.lid);return pl?.wts||[]},wtn=l=>{const o=DB.orders.find(x=>x.id===d.orderId),pl=o&&o.lines.find(x=>x.id===l.lid);return pl&&zoneOf(pl)==='chiller'?'bsk':'ctn'};
- doPrint(head('DELIVERY ORDER')+`<table style="margin-bottom:8px"><tr><td>Deliver to: <b>${esc(d.vessel||d.deliverTo||'')}</b><br>${cu?`${cu.name!==(d.vessel||d.deliverTo)?esc(cu.name)+'<br>':''}${cu.address?esc(cu.address).replace(/\n/g,'<br>')+'<br>':''}`:''}${esc(d.location||'')} ${esc(d.port||'')}<br>Order no: ${esc(d.po||'')}</td><td>DO no: <b>${esc(d.no)}</b><br>Date: ${dmy(d.date)}<br>Packing list: ${esc(d.plNo||'')}${d.vehicle||d.driver?`<br>Vehicle: ${esc(d.vehicle||'')} &nbsp; Driver: ${esc(d.driver||'')}`:''}</td></tr></table><table><thead><tr><th>No</th><th>Item code</th><th style="width:48%">Particular</th><th>Packaging</th><th>Qty</th><th>Unit</th><th>Expiry</th></tr></thead><tbody>${d.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(codeOfName(l.name)||codeOfName(l.orig))}</td><td>${esc((imp(l)?imp(l)+' ':'')+l.name)}${l.orig?` <i>(replaces ${esc(l.orig)})</i>`:''}${l.flv?`<br><small>${esc(l.flv)}</small>`:''}${wts(l).length?`<br><small>${wts(l).map(x=>(+x).toFixed(2)).join(', ')} (${wts(l).length}${wtn(l)})</small>`:''}</td><td>${esc(doQty(l).pack)}</td><td class="n">${fq(doQty(l).qty)}</td><td>${esc(doQty(l).unit)}</td><td>${esc(l.expiry||'')}</td></tr>`).join('')}</tbody></table>${d.remarks?`<p>Remarks: ${esc(d.remarks)}</p>`:''}<p style="font-size:11px">Goods received in good order and condition.</p>`,['Prepared by','Delivered by (driver)','Received by (name, sign & company chop)']);
+ doPrint(head('DELIVERY ORDER')+`<table style="margin-bottom:8px"><tr><td>Deliver to: <b>${esc(d.vessel||d.deliverTo||'')}</b><br>${cu?`${cu.name!==(d.vessel||d.deliverTo)?esc(cu.name)+'<br>':''}${cu.address?esc(cu.address).replace(/\n/g,'<br>')+'<br>':''}`:''}${esc(d.location||'')} ${esc(d.port||'')}<br>Order no: ${esc(d.po||'')}</td><td>DO no: <b>${esc(d.no)}</b><br>Date: ${dmy(d.date)}<br>Packing list: ${esc(d.plNo||'')}${d.vehicle||d.driver?`<br>Vehicle: ${esc(d.vehicle||'')} &nbsp; Driver: ${esc(d.driver||'')}`:''}</td></tr></table><table style="table-layout:fixed;width:100%"><thead><tr><th style="width:5%">No</th><th style="width:42%">Particular</th><th style="width:24%">Packaging</th><th style="width:9%">Qty</th><th style="width:7%">Unit</th><th style="width:13%">Expiry</th></tr></thead><tbody>${d.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc((imp(l)?imp(l)+' ':'')+l.name)}${l.orig?` <i>(replaces ${esc(l.orig)})</i>`:''}${l.flv?`<br><small>${esc(flvShort(l.flv))}</small>`:''}${wts(l).length?`<br><small>${wts(l).map(x=>(+x).toFixed(2)).join(', ')} (${wts(l).length}${wtn(l)})</small>`:''}</td><td>${esc(boxPack(d,l)||doQty(l).pack)}</td><td class="n">${fq(doQty(l).qty)}</td><td>${esc(doQty(l).unit)}</td><td>${esc(l.expiry||'')}</td></tr>`).join('')}</tbody></table>${d.remarks?`<p>Remarks: ${esc(d.remarks)}</p>`:''}`,['Prepared by','Delivered by (driver)','Received by (name, sign & company chop)'],contSummary(d)+'<p style="font-size:11px">Goods received in good order and condition.</p>');
 }
 
 function vAccount(){
@@ -2665,9 +2694,9 @@ const head=title=>`<div class="c lh" style="font-family:'Times New Roman',Times,
 /* The page has no margin so the browser adds no header or footer; these repeating spacers give the margin instead. */
 /* The signature block always sits at the bottom of the last page. The page is laid out on screen first
    (rows are never split, repeated table headings count) to work out how much blank space fills the last page. */
-function printBuild(html,sign){
+function printBuild(html,sign,tail=''){
  const gap='<tr><td><div class="gap"></div></td></tr>',box=$('#print'),mm=96/25.4;
- const make=fill=>`<table class="pg"><thead>${gap}</thead><tbody><tr><td>${html}<div class="fill" style="height:${fill}px"></div><div class="signw"><div class="sign">${sign.map(x=>`<div>${x}</div>`).join('')}</div></div></td></tr></tbody><tfoot>${gap}</tfoot></table>`;
+ const make=fill=>`<table class="pg"><thead>${gap}</thead><tbody><tr><td>${html}<div class="fill" style="height:${fill}px"></div><div class="signw" ${tail?'style="padding-top:6mm"':''}>${tail}<div class="sign" ${tail?'style="margin-top:20mm"':''}>${sign.map(x=>`<div>${x}</div>`).join('')}</div></div></td></tr></tbody><tfoot>${gap}</tfoot></table>`;
  box.innerHTML=make(0);box.classList.add('pm');
  let fill=0;
  try{
@@ -2688,7 +2717,7 @@ function printBuild(html,sign){
   fill=Math.max(0,Math.round(fill));
  }catch(e){fill=0}
  box.classList.remove('pm');return make(fill)}
-function doPrint(html,sign){const h=printBuild(html,sign);$('#print').innerHTML=h;window.print()}
+function doPrint(html,sign,tail){const h=printBuild(html,sign,tail);$('#print').innerHTML=h;window.print()}
 /* several documents in one print job, each on its own page(s): [[html,sign],...] */
 function doPrintMany(docs){const hs=docs.map(([h,g],i)=>{const x=printBuild(h,g);return i<docs.length-1?x.replace('<table class="pg">','<table class="pg" style="break-after:page">'):x});$('#print').innerHTML=hs.join('');window.print()}
 /* ---------- printed barcodes (vector bars, black on white): EAN-13 / EAN-8 when the number is a valid EAN, otherwise Code 128 ---------- */
@@ -2795,7 +2824,7 @@ function boxEdit(o,id){
  const b=(o.boxes||[]).find(x=>x.id===id),inBoxes=l=>r3((o.boxes||[]).filter(x=>x.id!==id).reduce((t,x)=>t+x.items.filter(i=>i.lid===l.id).reduce((a,i)=>a+i.qty,0),0)),
   mine=l=>b?.items.find(i=>i.lid===l.id),total=l=>packedQty(l)||l.qty;
  modal(`<h2>${b?'Edit '+kindName(b.kind)+' '+b.n:'New box / carton / basket'}</h2><p class="mut">Tick the items that go in it and check the quantity.</p>
- <label for="bxKind">Type</label><select id="bxKind">${['box','carton','basket'].map(k=>`<option value="${k}" ${(b?.kind||'box')===k?'selected':''}>${kindName(k)}</option>`).join('')}</select>
+ <label for="bxKind">Type</label><select id="bxKind">${[...(b?.kind==='basket'?['basket']:[]),...ALL_KINDS].map(k=>`<option value="${k}" ${(b?.kind||'box')===k?'selected':''}>${kindName(k)}</option>`).join('')}</select>
  <input id="bxq" type="search" placeholder="Search item" autocomplete="off" aria-label="Search item">
  <div id="bxLines">${o.lines.map(l=>{const m=mine(l),od=inBoxes(l);return`<label class="rline ck" data-q="${qText([l.no+'.',l.name])}"><input type="checkbox" data-bi="${l.id}" ${m?'checked':''}><span><b>${esc(l.no)}. ${esc(l.name)}</b><br>Qty <input type="number" class="bq" step="any" min="0" style="width:6em" value="${m?m.qty:Math.max(0,r3(total(l)-od))}"> ${esc(l.unit)} <span class="mut">of ${fq(total(l))}${od?' · '+fq(od)+' already in other boxes':''}</span></span></label>`}).join('')}</div>
  <p class="row"><button class="p" id="bxSave">Save box</button><button id="bxBack">Back</button></p>`);
