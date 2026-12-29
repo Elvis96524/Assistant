@@ -1107,12 +1107,29 @@ async function phPump(){
     await phDel(r.id);PH.pend.delete(r.id);PH.err=''}
    catch(e){PH.err=e.message;if(e.status===401||e.status===403||e.status===404)break}}}
  catch(e){PH.err=e.message}
+ try{await phPurge()}catch(e){PH.err=e.message}
  PH.busy=false;if($('#phSt'))phPaint()}
 async function phLoad(){try{PH.pend=new Set((await phAll()).map(r=>r.id))}catch(e){}phPump()}
 setInterval(phPump,30000);
 document.addEventListener('click',e=>{const a=e.target.closest?.('[data-ph]');if(!a)return;e.preventDefault();const [oid,id,kind]=a.dataset.ph.split('|'),o=DB.orders.find(x=>x.id===oid);if(!o)return;
  if(kind==='l'){const l=o.lines.find(x=>x.id===id);if(l?.ldPhoto)phView({photo:l.ldPhoto},`${o.no||''} · ${l.name} loaded`,()=>{delete l.ldPhoto});return}
  const bx=o.boxes?.find(x=>x.id===id);if(!bx)return;if(kind==='bl'){if(bx.loadPhoto)phView({photo:bx.loadPhoto},`${o.no||''} · Box ${bx.n} loaded`,()=>{delete bx.loadPhoto})}else if(bx.photo)phView(bx,`${o.no||''} · Box ${bx.n}`,()=>{delete bx.photo})});addEventListener('online',phPump);
+/* removed or replaced photos: queued here (kept if offline), then deleted from GitHub once the change is saved */
+const PHG='fsStore.phGone';
+const phGoneList=()=>{try{return JSON.parse(localStorage.getItem(PHG)||'[]')}catch(e){return []}};
+const phGoneSet=l=>{try{localStorage.setItem(PHG,JSON.stringify(l))}catch(e){}};
+async function phGone(p){if(!p?.id||!p.repo||!p.path)return;
+ try{await phDel(p.id)}catch(e){}PH.pend.delete(p.id);
+ phGoneSet([...phGoneList(),{id:p.id,repo:p.repo,path:p.path,owner:session.owner}]);setTimeout(phPump,4000)}
+async function phPurge(){
+ for(const r of phGoneList()){
+  if(pending||pushing)return;
+  if(r.owner!==session.owner)continue;
+  if(!JSON.stringify(DB).includes(r.id)){ /* never delete a photo that a record still uses */
+   const url=`/repos/${r.owner}/${r.repo}/contents/${r.path}`;
+   try{const f=await gh(url,session.token);await gh(url,session.token,{method:'DELETE',body:{message:'Remove photo',...WHO,sha:f.sha}})}
+   catch(e){if(e.status!==404){PH.err=e.message;continue}}}
+  phGoneSet(phGoneList().filter(x=>x.id!==r.id))}}
 async function phStore(src){
  const ym=today().slice(0,7),repo=phRepoName(ym),id=uid(),path=`p/${id}.bin`;
  const bytes=await phLock(src instanceof ArrayBuffer?src:await phSmall(src));
@@ -1120,7 +1137,7 @@ async function phStore(src){
  return{id,repo,path,ts:new Date().toISOString(),by:me()}}
 async function phTake(oid,bid,file){
  const o=DB.orders.find(x=>x.id===oid),b=o?.boxes?.find(x=>x.id===bid);if(!b)return;
- b.photo=await phStore(file);save();toast('Photo kept')}
+ const old=b.photo;b.photo=await phStore(file);save();await phGone(old);toast('Photo kept')}
 /* load evidence: the camera opens when an item or box is marked loaded; one photo each */
 let evT=null;
 let evLate=null;
@@ -1135,7 +1152,8 @@ function evAsk(oid,lid,bid,after){
  /* browsers with no cancel event: when the page is back and no photo came, carry on */
  if(after)addEventListener('focus',()=>setTimeout(()=>{if(evT===me0){evT=null;evLate=me0;evDone(me0)}},1800),{once:true})}
 function evApply(t,ref){const o=DB.orders.find(x=>x.id===t.oid);if(!o)return;
- if(t.bid){const b=(o.boxes||[]).find(x=>x.id===t.bid);if(!b)return;b.loadPhoto=ref}else{const l=o.lines.find(x=>x.id===t.lid);if(!l||!l.ld)return;l.ldPhoto=ref}
+ let old;if(t.bid){const b=(o.boxes||[]).find(x=>x.id===t.bid);if(!b)return;old=b.loadPhoto;b.loadPhoto=ref}else{const l=o.lines.find(x=>x.id===t.lid);if(!l||!l.ld)return;old=l.ldPhoto;l.ldPhoto=ref}
+ phGone(old);
  save();render();toast('📷 Load photo kept')}
 async function evFrame(oid,lid){try{const buf=await scanFrame;if(buf)evApply({oid,lid},await phStore(buf))}catch(e){}}
 async function phBytes(p){
@@ -1144,7 +1162,7 @@ async function phBytes(p){
  if(!r.ok)throw new Error('Cannot read the photo ('+r.status+')');return phUnlock(new Uint8Array(await r.arrayBuffer()))}
 async function phView(b,title,rm){
  modal(`<h2>📷 ${esc(title)}</h2><div id="phImg" class="mut">Loading…</div><p class="row"><button data-x>Close</button>${rm&&can('pack.pick')?'<button class="d" id="phRm">🗑 Remove photo</button>':''}</p>`);
- if(rm&&$('#phRm'))$('#phRm').onclick=async()=>{if(!await ask('Remove this photo? It cannot be brought back. You can take a new one afterwards.'))return;const id=b.photo?.id;rm();if(id){try{await phDel(id)}catch(e){}PH.pend.delete(id)}logA('Removed photo: '+title);save();closeModal();render();toast('Photo removed')};
+ if(rm&&$('#phRm'))$('#phRm').onclick=async()=>{if(!await ask('Remove this photo? It cannot be brought back. You can take a new one afterwards.'))return;const old=b.photo;rm();logA('Removed photo: '+title);save();await phGone(old);closeModal();render();toast('Photo removed')};
  try{const u=URL.createObjectURL(new Blob([await phBytes(b.photo)],{type:'image/jpeg'}));$('#phImg').innerHTML=`<img src="${u}" alt="Box photo" style="max-width:100%;border-radius:8px"><p class="mut">${esc(dtS(b.photo.ts))} · ${esc(b.photo.by||'')}</p>`}
  catch(e){$('#phImg').textContent=e.message}}
 function phPaint(){const e=$('#phSt');if(!e)return;const o=DB.orders.find(x=>x.id===bpState?.oid),b=o?.boxes?.find(x=>x.id===bpState?.bid);if(!b){e.innerHTML='';return}
