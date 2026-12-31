@@ -2471,6 +2471,47 @@ function renameDlg(k){
  if(!can('stock.edit'))return toast('You cannot change stock');
  modal(`<h2>✎ Change product name</h2><p class="mut">Stock, history and documents for this item will show the new name.</p>${ERRP}<label for="rnv">Product name</label><input id="rnv" value="${esc(iname(k))}" autocomplete="off"><p class="row"><button class="p" id="rnOk">Save</button><button data-x>Cancel</button></p>`);
  $('#rnOk').onclick=()=>{const v=$('#rnv').value,err=renameItem(k,v);if(err)return formError(err);if(stockQ)stockQ=cleanName(v).replace(/\|/g,'/');save();closeModal();render();toast('Product name changed')}}
+/* correct a wrongly typed unit: the numbers stay the same, only the unit name changes everywhere */
+function editUnit(k,value){
+  const it=DB.items[k],old=it.unit,unit=String(value).trim().toUpperCase().replace(/\|/g,'/');
+  if(!unit)return'Enter a unit';
+  if(unit===old)return'';
+  if(it.packs?.length||it.packOf||Object.values(DB.items).some(x=>x.packOf?.k===k))return'This item has a carton setting. Delete it under Units first, then change the unit.';
+  const to=keyOf(it.name,unit);
+  if(DB.items[to])return`${it.name} (${unit}) already exists. Delete the wrong one instead.`;
+  DB.items[to]=it;it.unit=unit;delete DB.items[k];
+  const walk=v=>{if(!v||typeof v!=='object')return;
+    if(v.k===k)v.k=to;if(v.bk===k)v.bk=to;
+    if(v.name===it.name&&v.unit===old)v.unit=unit;
+    Object.values(v).forEach(walk)};
+  for(const c of Object.keys(DB))if(c!=='log')walk(DB[c]);
+  logA(`Item unit changed: ${it.name} ${old} → ${unit}`);return''}
+function editUnitDlg(k){
+  if(!can('stock.edit'))return toast('You cannot change stock');
+  modal(`<h2>✎ Edit unit (UOM)</h2><p><b>${esc(iname(k))}</b></p><p class="mut">Use this for a wrongly typed unit. Quantities are NOT converted: 10 ${esc(iunit(k))} becomes 10 of the new unit, in stock and in documents.</p>${ERRP}<label for="euv">Unit</label><input id="euv" value="${esc(iunit(k))}" autocomplete="off"><p class="row"><button class="p" id="euOk">Save</button><button data-x>Cancel</button></p>`);
+  $('#euOk').onclick=()=>{const err=editUnit(k,$('#euv').value);if(err)return formError(err);save();closeModal();render();toast('Unit changed')}}
+/* remove a wrongly entered item with everything recorded about it */
+async function deleteItem(k){
+  if(session?.role!=='admin')return toast('Only an administrator can delete an item');
+  const name=iname(k),unit=iunit(k),D=new Set([k,...Object.keys(DB.items).filter(x=>DB.items[x].packOf?.k===k)]);
+  const hit=l=>D.has(l.k)||D.has(keyOf(l.name,l.unit));
+  const n={lots:DB.lots.filter(l=>D.has(l.k)).length,pl:DB.orders.reduce((t,o)=>t+o.lines.filter(l=>D.has(ownKey(l))).length,0),po:DB.pos.reduce((t,d)=>t+d.lines.filter(hit).length,0),dos:DB.dos.reduce((t,d)=>t+d.lines.filter(hit).length,0),ret:DB.returns.filter(r=>D.has(r.k)).length};
+  if(!await ask(`DELETE ${name} (${unit}) and all its information?\n\nStock lots: ${n.lots}\nPacking list lines: ${n.pl}\nPO lines: ${n.po}\nDO lines: ${n.dos}\nSupplier returns: ${n.ret}\nStock movement history and barcodes are removed too.\n\nThis cannot be undone. Take a backup first.`))return;
+  const gone=new Set();
+  DB.orders.forEach(o=>{
+    o.lines=o.lines.filter(l=>{if(D.has(ownKey(l))){gone.add(l.id);return false}
+      if(l.picks.some(p=>D.has(p.k||l.k)))l.picks=l.picks.filter(p=>!D.has(p.k||l.k));
+      const part=l.parts?.some(q=>D.has(q.k));
+      if(part){delete l.parts;delete l.same}
+      if(part||D.has(l.k))l.k=item(l.name,l.unit);
+      return true});
+    (o.boxes||[]).forEach(b=>b.items=b.items.filter(i=>!gone.has(i.lid)&&!D.has(i.k)))});
+  DB.dos.forEach(d=>d.lines=d.lines.filter(l=>!gone.has(l.lid)&&!hit(l)));
+  DB.pos.forEach(d=>d.lines=d.lines.filter(l=>!hit(l)));
+  for(const c of ['lots','moves','returns','approvals'])DB[c]=DB[c].filter(v=>!D.has(v.k));
+  D.forEach(x=>delete DB.items[x]);
+  Object.values(DB.items).forEach(x=>{if(x.alias&&D.has(x.alias.k))delete x.alias});
+  logA(`Item deleted: ${name} (${unit})`);save();render();toast('Item deleted')}
 /* stock code from category and name, e.g. OFF-A4BROWN-001 */
 const CODE_PRE={'MEAT & POULTRY':'MEA','FISH & SEAFOOD':'SEA','FROZEN & PREPARED':'FRZ','DESSERTS & ICE CREAM':'DSR','BAKING SUPPLIES':'BAK','SNACKS & BISCUITS':'SNK','VEGETABLES & HERBS':'VEG','FRUIT':'FRT','DAIRY & EGGS':'DAI','TOFU & SOYA':'SOY','RICE, GRAINS & PULSES':'GRN','NOODLES & PASTA':'NDL','CANNED & PRESERVED':'CAN','SAUCES & CONDIMENTS':'SAU','BREAD & PASTRY':'BRD','DRY INGREDIENTS':'DRY','SPICES & SEASONING':'SPC','OILS & FATS':'OIL','CEREAL & OATS':'CER','SPREADS & SYRUPS':'SPR','DRINKS & WATER':'BEV','COFFEE, TEA & MALT':'HOT','TOBACCO':'TOB','CLEANING & LAUNDRY':'CLN','HYGIENE & HEALTH':'HYG','GALLEY & TABLEWARE':'KIT','PACKAGING & PAPER':'PKG','LINEN & TOWELS':'LIN','PROTECTIVE WEAR':'PPE','OFFICE & STATIONERY':'OFF','GENERAL SUPPLIES':'GEN'};
 const catOptions=c=>'<option value="">Choose category</option>'+Object.keys(CODE_PRE).map(x=>`<option value="${esc(x)}" ${x===c?'selected':''}>${esc(x)}</option>`).join('');
@@ -2489,13 +2530,15 @@ function stockList(){
  $('#slist').innerHTML=(list.length?'<div class="gt" style="--c:150px 150px minmax(240px,1fr) 56px 90px 110px 130px 150px 60px 90px 140px;--mw:1480px"><div class="gh sh"><span>Stock code</span><span>Category</span><span>Item name</span><span>UOM</span><span>Location</span><span class="n">Total</span><span>Barcode</span><span>Carton barcode</span><span>IMPA</span><span>Expired</span><span>Next expiry</span></div>':'')+list.slice(0,stockMax).map(({k,lots})=>{const tot=lots.reduce((s,l)=>s+l.qty,0),ex=lots.filter(l=>l.expiry&&l.expiry<today()).reduce((s,l)=>s+l.qty,0),next=lots.find(l=>l.expiry&&l.expiry>=today());
   return`<details data-k="${esc(k)}" ${open.has(k)||list.length===1?'open':''}><summary><span>${esc(DB.items[k].code||'')}</span><span>${esc(DB.items[k].cat||'–')}</span><span><b>${esc(iname(k))}</b>${(()=>{const g=stockSigns(k,lots);return(g.low?` <span class="tag bad" title="Usable ${fq(g.use)} is at or below the minimum ${fq(DB.items[k].min)}">🔻 Low</span>`:'')+(g.near?` <span class="tag warn" title="Expires ${dmy(g.nx.expiry)}">⏳ Near expiry</span>`:'')})()}</span><span>${esc(DB.items[k].unit||'–')}</span><span>${esc(DB.items[k].loc||'–')}</span><span class="n"><b>${esc(DB.items[k].packs?.length?fmtQ(k,tot):fq(tot))}</b></span><span>${DB.items[k].barcodes.length?'▮ '+esc(DB.items[k].barcodes[0])+(DB.items[k].barcodes.length>1?' +'+(DB.items[k].barcodes.length-1):''):'–'}</span><span title="${esc((DB.items[k].packs||[]).filter(p=>p.bc).map(p=>p.bc+' = 1 '+p.unit+' ('+p.per+' '+DB.items[k].unit+')').join(', '))}">${DB.items[k].packs?.some(p=>p.bc)?(()=>{const a=DB.items[k].packs.filter(p=>p.bc);return'▮ '+esc(a[0].bc)+' ('+a[0].per+')'+(a.length>1?' +'+(a.length-1):'')})():'–'}</span><span>${esc(impaOf(iname(k))||'–')}</span><span>${ex?`<span class="tag bad">${fq(ex)} expired</span>`:'–'}</span><span>${next?expTag(next.expiry):'–'}</span></summary>
   <div class="gt in" style="--c:60px 170px 150px 110px minmax(140px,1fr) minmax(170px,1fr) 160px;--mw:960px"><div class="gh"><span>Take order</span><span>Expiry</span><span class="n">Qty</span><span>Received</span><span>Reference / batch</span><span>Held</span><span>Action</span></div>${lots.map((l,i)=>`<div class="gr lot2"><span>${i+1}</span><span>${expTag(l.expiry)}</span><span class="n">${esc(fmtQ(l.k,l.qty))}</span><span>${dmy(l.received)}</span><span>${esc(l.ref||'')}${l.batch?' · batch '+esc(l.batch):''}${l.loc?' · 📍 '+esc(l.loc):''}${l.wts?.length?`<br><small class="mut">⚖ ${wtSum(l.wts)}</small>`:''}</span><span>${H.get(l.id)?`<span class="tag warn">🔒 ${fq(H.get(l.id).qty)} held for ${Object.keys(H.get(l.id).by).map(esc).join(', ')}</span>`:'–'}</span><span class="acts"><button class="s" data-m="1">☰ Actions</button><span class="ahid" hidden><button class="s" data-s="adj" data-id="${l.id}">Edit qty / expiry</button><button class="s" data-s="trace" data-id="${l.id}">🔎 Trace</button><button class="s" data-s="lloc" data-id="${l.id}">📍 Lot location</button><button class="s d" data-s="ret" data-id="${l.id}">↩ Return to supplier</button><button class="s d" data-s="off" data-id="${l.id}">Write off</button></span></span></div>`).join('')||'<div class="gr lot2"><span style="grid-column:1/-1">No stock</span></div>'}</div>
-  <p class="row">${lots.length?'':'<button class="s p" data-m="1">☰ Item actions</button>'}<span class="ahid" hidden><button class="s" data-s="ren" data-id="${esc(k)}">✎ Change name</button><button class="s" data-s="issue" data-id="${esc(k)}">Issue (FEFO)</button><button class="s" data-s="add" data-id="${esc(k)}">Add stock</button><button class="s" data-s="bc" data-id="${esc(k)}">Add barcode</button><button class="s" data-s="cbc" data-id="${esc(k)}">▮ Carton barcode</button><button class="s" data-s="min" data-id="${esc(k)}">🔻 Min stock${DB.items[k].min?': '+fq(DB.items[k].min):''}</button><button class="s" data-s="loc" data-id="${esc(k)}">📍 Location${DB.items[k].loc?': '+esc(DB.items[k].loc):''}</button><button class="s" data-s="code" data-id="${esc(k)}">Code: ${esc(DB.items[k].code||'–')}</button><button class="s" data-s="impa" data-id="${esc(k)}">IMPA${DB.items[k].impa?': '+esc(DB.items[k].impa):''}</button><button class="s" data-s="uom" data-id="${esc(k)}">⚖ Units${DB.items[k].packs?.length?' ('+DB.items[k].packs.map(q=>'1 '+esc(q.unit)+' = '+q.per+' '+esc(DB.items[k].unit)).join(', ')+')':''}</button></span><span>${DB.items[k].barcodes.map(b=>`${esc(b)} <button class="s" data-s="unbc" data-id="${esc(k)}" data-b="${esc(b)}">✕</button>`).join(' ')}</span></p></details>`}).join('')+(list.length?'</div><p class="row" style="gap:8px;align-items:center"><b>Showing '+Math.min(stockMax,list.length)+' of '+list.length+' items</b>'+(list.length>stockMax?'<button class="s" id="stMore">Show more</button>':'')+'</p>':'<p>No stock to show</p>');
+  <p class="row">${lots.length?'':'<button class="s p" data-m="1">☰ Item actions</button>'}<span class="ahid" hidden><button class="s" data-s="ren" data-id="${esc(k)}">✎ Change name</button><button class="s" data-s="unit" data-id="${esc(k)}">✎ Edit unit (UOM)</button><button class="s d" data-s="delitem" data-id="${esc(k)}">🗑 Delete item</button><button class="s" data-s="issue" data-id="${esc(k)}">Issue (FEFO)</button><button class="s" data-s="add" data-id="${esc(k)}">Add stock</button><button class="s" data-s="bc" data-id="${esc(k)}">Add barcode</button><button class="s" data-s="cbc" data-id="${esc(k)}">▮ Carton barcode</button><button class="s" data-s="min" data-id="${esc(k)}">🔻 Min stock${DB.items[k].min?': '+fq(DB.items[k].min):''}</button><button class="s" data-s="loc" data-id="${esc(k)}">📍 Location${DB.items[k].loc?': '+esc(DB.items[k].loc):''}</button><button class="s" data-s="code" data-id="${esc(k)}">Code: ${esc(DB.items[k].code||'–')}</button><button class="s" data-s="impa" data-id="${esc(k)}">IMPA${DB.items[k].impa?': '+esc(DB.items[k].impa):''}</button><button class="s" data-s="uom" data-id="${esc(k)}">⚖ Units${DB.items[k].packs?.length?' ('+DB.items[k].packs.map(q=>'1 '+esc(q.unit)+' = '+q.per+' '+esc(DB.items[k].unit)).join(', ')+')':''}</button></span><span>${DB.items[k].barcodes.map(b=>`${esc(b)} <button class="s" data-s="unbc" data-id="${esc(k)}" data-b="${esc(b)}">✕</button>`).join(' ')}</span></p></details>`}).join('')+(list.length?'</div><p class="row" style="gap:8px;align-items:center"><b>Showing '+Math.min(stockMax,list.length)+' of '+list.length+' items</b>'+(list.length>stockMax?'<button class="s" id="stMore">Show more</button>':'')+'</p>':'<p>No stock to show</p>');
  if($('#stMore'))$('#stMore').onclick=()=>{stockMax+=300;stockList()};
  if(!can('stock.edit'))$$('#slist [data-s]').forEach(b=>b.remove());
  $$('#slist [data-m]').forEach(m=>m.onclick=()=>{const own=[...m.nextElementSibling.querySelectorAll('[data-s]')],det=m.closest('details'),itm=m.closest('.acts')?[...det.querySelectorAll(':scope > p.row .ahid [data-s]')]:[],B=own.concat(itm),mk=(b,i)=>`<button class="s ${b.classList.contains('d')?'d':''}" data-go="${i}">${b.innerHTML}</button>`;
   modal(`<h2>${esc(det.querySelector('summary b')?.textContent||'Actions')}</h2>${itm.length?'<h3 style="margin:6px 0">This lot</h3>':''}<div class="sact">${own.map((b,i)=>mk(b,i)).join('')}</div>${itm.length?`<h3 style="margin:10px 0 6px">Item</h3><div class="sact">${itm.map((b,i)=>mk(b,own.length+i)).join('')}</div>`:''}<p class="row"><button data-x>Close</button></p>`);$$('#dlg [data-go]').forEach(x=>x.onclick=()=>{closeModal();setTimeout(()=>{dlgBack=()=>m.isConnected?m.click():0;B[+x.dataset.go].click();setTimeout(()=>{dlgBack=null},50)},0)})});
  $$('#slist [data-s]').forEach(b=>b.onclick=async()=>{const id=b.dataset.id,a=b.dataset.s,lot=DB.lots.find(l=>l.id===id);
    if(a==='ren')return renameDlg(id);
+   if(a==='unit')return editUnitDlg(id);
+   if(a==='delitem')return deleteItem(id);
   if(a==='add')return addStockDlg(id);
   if(a==='uom')return uomDlg(id);
   if(a==='uomall')return uomAllDlg();
@@ -3104,7 +3147,8 @@ function merge(b,l,r){
  out.items={};
  for(const k of new Set([...Object.keys(r.items),...Object.keys(l.items)])){const v=pick(b.items[k],l.items[k],r.items[k],true);if(v)out.items[k]=v}
  const had=new Set([...b.moves,...r.moves].map(J));
- out.moves=[...r.moves,...l.moves.filter(v=>!had.has(J(v)))].sort((x,y)=>x.ts.localeCompare(y.ts));
+ const mine=new Set(l.moves.map(J)),dropped=new Set(b.moves.map(J).filter(x=>!mine.has(x)));
+  out.moves=[...r.moves.filter(v=>!dropped.has(J(v))),...l.moves.filter(v=>!had.has(J(v)))].sort((x,y)=>x.ts.localeCompare(y.ts));
  out.log=[...new Map([...(r.log||[]),...(l.log||[])].map(v=>[v.id,v])).values()].sort((x,y)=>x.ts.localeCompare(y.ts)).slice(-1000);
  out.access={};
  for(const k of new Set([...Object.keys(r.access||{}),...Object.keys(l.access||{})])){const v=pick(b.access?.[k],l.access?.[k],r.access?.[k],true);if(v)out.access[k]=v}
